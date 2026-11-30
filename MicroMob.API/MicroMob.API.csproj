@@ -13,7 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MicroMob.Core\MicroMob.Core.csproj" />
-    <ProjectReference Include="..\Infrastructure\MicroMob.Infra.csproj" />
+    <ProjectReference Include="..\MicroMob.Infra\MicroMob.Infra.csproj" />
   </ItemGroup>
 
 </Project>
