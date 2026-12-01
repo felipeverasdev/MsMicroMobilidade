@@ -12,12 +12,24 @@ public class ParkingSpace
     public bool IsOccupied { get; private set; }
     public VehicleType? CurrentVehicleType { get; private set; }
 
-    public ParkingSpace(string code, VehicleType allowedVehicleType, bool hasChargingPoint)
+    public long ParkingStationId { get; private set; }
+    public ParkingStation? ParkingStation {  get; private set; }
+
+    private ParkingSpace()
     {
+
+    }
+
+    public ParkingSpace(long parkingStationId, string code, VehicleType allowedVehicleType, bool hasChargingPoint)
+    {
+        if(parkingStationId <= 0)
+            throw new ParkingSpaceException("A vaga deve estar vinculada a uma estação válida.");
+
         if (string.IsNullOrWhiteSpace(code))
             throw new ParkingSpaceException($"O código da vaga é obrigatório.");
 
         Id = Guid.NewGuid();
+        ParkingStationId = parkingStationId;
         Code = code.Trim().ToUpper();
         AllowedVehicleType = allowedVehicleType;
         HasChargingPoint = hasChargingPoint;
