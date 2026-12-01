@@ -34,6 +34,8 @@ public class CreateSpaceService
 
         var parkingSpace = new Space(request.StationId, normalizedCode, request.AllowedVehicleType, request.HasChargingPoint);
 
+        station.AddSpace(parkingSpace);
+
         await _spaceRepository.AddAsync(parkingSpace);
 
         return new SpaceResponse(parkingSpace.Id, parkingSpace.StationId, parkingSpace.Code, parkingSpace.AllowedVehicleType, parkingSpace.HasChargingPoint, parkingSpace.IsOccupied, null);

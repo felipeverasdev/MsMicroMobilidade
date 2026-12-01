@@ -50,7 +50,7 @@ public class Station
         UpdatedAt = DateTime.UtcNow;
     }
 
-    public void AddParkingSpace(Space space)
+    public void AddSpace(Space space)
     {
         if (Status != StationStatus.Active)
             throw new StationException("Não é possível adicionar vagas a uma estação inativa ou em manutenção.");
