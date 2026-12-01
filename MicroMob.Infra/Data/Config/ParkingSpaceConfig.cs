@@ -15,8 +15,8 @@ public class ParkingSpaceConfig : IEntityTypeConfiguration<ParkingSpace>
             .HasMaxLength(20);
         builder.HasIndex(x => x.Code)
             .IsUnique();
-builder.Property(x => x.AllowedVehicleType)
-            .IsRequired();
+        builder.Property(x => x.AllowedVehicleType)
+                    .IsRequired();
         builder.Property(x => x.HasChargingPoint)
             .IsRequired();
 
@@ -24,9 +24,5 @@ builder.Property(x => x.AllowedVehicleType)
             .IsRequired();
         builder.Property(x => x.CurrentVehicleType)
             .IsRequired(false);
-
-        builder.Property(x => x.CreatedAt)
-            .IsRequired();
-        builder.Property(x => x.UpdatedAt)
-            .IsRequired();
+    }
     }
