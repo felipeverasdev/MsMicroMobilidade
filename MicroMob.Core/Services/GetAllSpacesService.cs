@@ -5,19 +5,20 @@ namespace MicroMob.Core.Services;
 
 public class GetAllSpacesService
 {
-    private readonly IParkingSpaceRepository _repository;
+    private readonly ISpaceRepository _repository;
 
-    public GetAllSpacesService(IParkingSpaceRepository repository)
+    public GetAllSpacesService(ISpaceRepository repository)
     {
         _repository = repository;
     }
 
-    public async Task<IEnumerable<ParkingSpaceResponse>> ExecuteAsync()
+    public async Task<IEnumerable<SpaceResponse>> ExecuteAsync()
     {
         var spaces = await _repository.GetAllAsync();
 
-        return spaces.Select(space => new ParkingSpaceResponse(
+        return spaces.Select(space => new SpaceResponse(
             space.Id,
+            space.StationId,
             space.Code,
             space.AllowedVehicleType,
             space.HasChargingPoint,

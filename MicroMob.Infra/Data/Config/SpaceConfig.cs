@@ -4,9 +4,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace MicroMob.Infra.Data.Config;
 
-public class ParkingSpaceConfig : IEntityTypeConfiguration<ParkingSpace>
+public class SpaceConfig : IEntityTypeConfiguration<Space>
 {
-    public void Configure(EntityTypeBuilder<ParkingSpace> builder)
+    public void Configure(EntityTypeBuilder<Space> builder)
     {
         builder.ToTable("ParkingSpaces");
         builder.HasKey(x => x.Id);

@@ -4,9 +4,9 @@ using MicroMob.Core.Models.Exceptions;
 
 namespace MicroMob.Core.Domain.Entities;
 
-public class ParkingStation
+public class Station
 {
-    private readonly List<ParkingSpace> _parkingSpaces = [];
+    private readonly List<Space> _parkingSpaces = [];
 
     public long Id { get; private set; }
     public string Name { get; private set; }
@@ -20,23 +20,23 @@ public class ParkingStation
     public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
 
-    public IReadOnlyCollection<ParkingSpace> ParkingSpaces => _parkingSpaces.AsReadOnly();
+    public IReadOnlyCollection<Space> ParkingSpaces => _parkingSpaces.AsReadOnly();
 
-    public ParkingStation()
+    public Station()
     {
 
     }
 
-    public ParkingStation(string name, Address stationAddress, int totalCapacity, bool is24Hours, TimeOnly? openingTime, TimeOnly? closingTime, StationStatus status, string? referencePoint = null)
+    public Station(string name, Address stationAddress, int totalCapacity, bool is24Hours, TimeOnly? openingTime, TimeOnly? closingTime, StationStatus status, string? referencePoint = null)
     {
         if (string.IsNullOrWhiteSpace(name))
-            throw new ParkingStationException("O nome da estação é obrigatório.", nameof(name));
+            throw new StationException("O nome da estação é obrigatório.", nameof(name));
 
         if(totalCapacity <= 0)
-            throw new ParkingStationException("A capacidade total da estação deve ser maior que zero.", nameof(totalCapacity));
+            throw new StationException("A capacidade total da estação deve ser maior que zero.", nameof(totalCapacity));
 
         if (!is24Hours && (openingTime == null || closingTime == null))
-            throw new ParkingStationException("Estações que não funcionam 24 horas devem informar horário de abertura e fechamento.");
+            throw new StationException("Estações que não funcionam 24 horas devem informar horário de abertura e fechamento.");
 
         Name = name.Trim();
         StationAddress = stationAddress ?? throw new ArgumentNullException(nameof(stationAddress));
@@ -50,13 +50,13 @@ public class ParkingStation
         UpdatedAt = DateTime.UtcNow;
     }
 
-    public void AddParkingSpace(ParkingSpace space)
+    public void AddParkingSpace(Space space)
     {
         if (Status != StationStatus.Active)
-            throw new ParkingStationException("Não é possível adicionar vagas a uma estação inativa ou em manutenção.");
+            throw new StationException("Não é possível adicionar vagas a uma estação inativa ou em manutenção.");
 
         if (_parkingSpaces.Count >= TotalCapacity)
-            throw new ParkingStationException($"A estação '{Name}' já atingiu sua capacidade máxima de {TotalCapacity} vagas.");
+            throw new StationException($"A estação '{Name}' já atingiu sua capacidade máxima de {TotalCapacity} vagas.");
 
         _parkingSpaces.Add(space);
     }
@@ -64,7 +64,7 @@ public class ParkingStation
     public void ChangeStatus(StationStatus newStatus)
     {
         if (newStatus == StationStatus.Inactive && _parkingSpaces.Any(s => s.IsOccupied))
-            throw new ParkingStationException("Não é possível desativar uma estação enquanto houver vagas ocupadas.");
+            throw new StationException("Não é possível desativar uma estação enquanto houver vagas ocupadas.");
 
         Status = newStatus;
     }

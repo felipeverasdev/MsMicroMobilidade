@@ -17,7 +17,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddScoped<IParkingSpaceRepository, EfParkingSpaceRepository>();
+builder.Services.AddScoped<ISpaceRepository, SpaceRepository>();
 builder.Services.AddScoped<CreateSpaceService>();
 builder.Services.AddScoped<GetAllSpacesService>();
 builder.Services.AddScoped<GetSpaceService>();

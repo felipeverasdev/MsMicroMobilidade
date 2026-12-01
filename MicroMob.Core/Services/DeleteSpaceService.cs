@@ -4,9 +4,9 @@ namespace MicroMob.Core.Services;
 
 public class DeleteSpaceService
 {
-    private readonly IParkingSpaceRepository _repository;
+    private readonly ISpaceRepository _repository;
 
-    public DeleteSpaceService(IParkingSpaceRepository repository)
+    public DeleteSpaceService(ISpaceRepository repository)
     {
         _repository = repository;
     }

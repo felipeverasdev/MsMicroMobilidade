@@ -69,7 +69,7 @@ public sealed record Address
             cleanZipCode);
     }
 
-    public string FormatedZipCode => $"{ZipCod[..5]}-{ZipCode[5..]}";
+    public string FormatedZipCode => $"{ZipCode[..5]}-{ZipCode[5..]}";
 
     public override string ToString()
     {

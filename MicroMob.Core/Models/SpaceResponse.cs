@@ -2,8 +2,9 @@
 
 namespace MicroMob.Core.Models;
 
-public record ParkingSpaceResponse(
+public record SpaceResponse(
     Guid Id,
+    long StationId,
     string Code,
     VehicleType AllowedVehicleType,
     bool HasChargingPoint,

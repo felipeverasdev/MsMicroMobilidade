@@ -5,16 +5,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MicroMob.Infra.Repositories;
 
-public class EfParkingSpaceRepository : IParkingSpaceRepository
+public class SpaceRepository : ISpaceRepository
 {
     private readonly AppDbContext _context;
 
-    public EfParkingSpaceRepository(AppDbContext context)
+    public SpaceRepository(AppDbContext context)
     {
         _context = context;
     }
 
-    public async Task AddAsync(ParkingSpace parkingSpace)
+    public async Task AddAsync(Space parkingSpace)
     {
         await _context.ParkingSpaces.AddAsync(parkingSpace);
         await _context.SaveChangesAsync();
@@ -26,20 +26,20 @@ public class EfParkingSpaceRepository : IParkingSpaceRepository
             .AnyAsync(s => s.Code == code);
     }
 
-    public async Task<IEnumerable<ParkingSpace>> GetAllAsync()
+    public async Task<IEnumerable<Space>> GetAllAsync()
     {
         return await _context.ParkingSpaces
             .AsNoTracking()
             .ToListAsync();
     }
 
-    public async Task<ParkingSpace?> GetByIdAsync(Guid id)
+    public async Task<Space?> GetByIdAsync(Guid id)
     {
         return await _context.ParkingSpaces
             .FirstOrDefaultAsync(s => s.Id == id);
     }
 
-    public async Task UpdateAsync(ParkingSpace parkingSpace)
+    public async Task UpdateAsync(Space parkingSpace)
     {
         _context.ParkingSpaces.Update(parkingSpace);
         await _context.SaveChangesAsync();

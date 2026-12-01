@@ -3,7 +3,7 @@ using MicroMob.Core.Domain.Enums;
 
 namespace MicroMob.Core.Domain.Entities;
 
-public class ParkingSpace
+public class Space
 {
     public Guid Id { get; private set; }
     public string Code { get; private set; }
@@ -12,24 +12,23 @@ public class ParkingSpace
     public bool IsOccupied { get; private set; }
     public VehicleType? CurrentVehicleType { get; private set; }
 
-    public long ParkingStationId { get; private set; }
-    public ParkingStation? ParkingStation {  get; private set; }
+    public long StationId { get; private set; }
+    public Station? Station {  get; private set; }
 
-    private ParkingSpace()
+    private Space()
     {
-
     }
 
-    public ParkingSpace(long parkingStationId, string code, VehicleType allowedVehicleType, bool hasChargingPoint)
+    public Space(long stationId, string code, VehicleType allowedVehicleType, bool hasChargingPoint)
     {
-        if(parkingStationId <= 0)
-            throw new ParkingSpaceException("A vaga deve estar vinculada a uma estação válida.");
+        if(stationId <= 0)
+            throw new SpaceException("A vaga deve estar vinculada a uma estação válida.");
 
         if (string.IsNullOrWhiteSpace(code))
-            throw new ParkingSpaceException($"O código da vaga é obrigatório.");
+            throw new SpaceException($"O código da vaga é obrigatório.");
 
         Id = Guid.NewGuid();
-        ParkingStationId = parkingStationId;
+        StationId = stationId;
         Code = code.Trim().ToUpper();
         AllowedVehicleType = allowedVehicleType;
         HasChargingPoint = hasChargingPoint;

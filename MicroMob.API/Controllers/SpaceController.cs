@@ -29,9 +29,9 @@ public class SpaceController : ControllerBase
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(ParkingSpaceResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Create([FromBody] CreateParkingSpaceRequest request)
+    public async Task<IActionResult> Create([FromBody] CreateSpaceRequest request)
     {
         var response = await _createUseCase.ExecuteAsync(request);
 
@@ -39,7 +39,7 @@ public class SpaceController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<ParkingSpaceResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(IEnumerable<SpaceResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAllSpaces()
     {
         var response = await _getAllSpacesUseCase.ExecuteAsync();
@@ -47,7 +47,7 @@ public class SpaceController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    [ProducesResponseType(typeof(ParkingSpaceResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetSpaceById(Guid id)
     {
@@ -60,7 +60,7 @@ public class SpaceController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    [ProducesResponseType(typeof(ParkingSpaceResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateSpaceRequest request)
@@ -74,7 +74,7 @@ public class SpaceController : ControllerBase
     }
 
     [HttpPatch("{id:guid}/occupy")]
-    [ProducesResponseType(typeof(ParkingSpaceResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Occupy(Guid id, [FromBody] OccupySpaceRequest request)
@@ -88,7 +88,7 @@ public class SpaceController : ControllerBase
     }
 
     [HttpPatch("{id:guid}/release")]
-    [ProducesResponseType(typeof(ParkingSpaceResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Release(Guid id)
     {

@@ -34,6 +34,11 @@ public class GlobalExceptionHandler : IExceptionHandler
             Instance = httpContext.Request.Path
         };
 
+        if(exception is DomainException domainException && !string.IsNullOrWhiteSpace(domainException.ParamName))
+        {
+            problemDetails.Extensions["field"] = domainException.ParamName;
+        }
+
         httpContext.Response.StatusCode = statusCode;
         await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
 
