@@ -2,4 +2,5 @@
   <Project Path="MicroMob.API/MicroMob.API.csproj" />
   <Project Path="MicroMob.Core/MicroMob.Core.csproj" />
   <Project Path="MicroMob.Infra/MicroMob.Infra.csproj" />
+  <Project Path="MicroMob.Tests/MicroMob.Tests.csproj" />
 </Solution>
