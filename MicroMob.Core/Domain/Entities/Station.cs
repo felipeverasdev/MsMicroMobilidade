@@ -24,7 +24,6 @@ public class Station
 
     public Station()
     {
-
     }
 
     public Station(string name, Address stationAddress, int totalCapacity, bool is24Hours, TimeOnly? openingTime, TimeOnly? closingTime, StationStatus status, string? referencePoint = null)
@@ -45,7 +44,7 @@ public class Station
         Is24Hours = is24Hours;
         OpeningTime = is24Hours ? null : openingTime;
         ClosingTime = is24Hours ? null : closingTime;
-        Status = StationStatus.Active;
+        Status = status;
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = DateTime.UtcNow;
     }
@@ -67,5 +66,15 @@ public class Station
             throw new StationException("Não é possível desativar uma estação enquanto houver vagas ocupadas.");
 
         Status = newStatus;
+    }
+
+    public int RegisteredSpacesCount()
+    {
+        return _parkingSpaces.Count;
+    }
+
+    public int AvailableSpacesCount()
+    {
+        return _parkingSpaces.Count(s => !s.IsOccupied);
     }
 }
