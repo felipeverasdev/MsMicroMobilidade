@@ -1,9 +1,7 @@
-﻿using MicroMob.Core.Domain.Entities;
-using MicroMob.Core.Domain.Enums;
-using MicroMob.Core.Domain.ValueObjects;
 using MicroMob.Core.Interfaces;
 using MicroMob.Core.Models;
 using MicroMob.Core.Models.Exceptions;
+using MicroMob.Core.Models.Mappings;
 
 namespace MicroMob.Core.Services;
 
@@ -18,13 +16,15 @@ public class CreateStationService
 
     public async Task<StationResponse> ExecuteAsync(CreateStationRequest request)
     {
-        if (await _repository.ExistsByNameAsync(request.Name.Trim()))
-            throw new StationException($"Já existe uma estação com o nome '{request.Name}'.", nameof(request.Name));
+        var normalizedName = request.Name?.Trim() ?? string.Empty;
 
-        var address = Address.Create(request.Address.Street, request.Address.Number, request.Address.Neighborhood, request.Address.City, request.Address.State, request.Address.ZipCode, request.Address.Complement);
-        var station = new Station(request.Name, address, request.TotalCapacity, request.Is24Hours, request.OpeningTime, request.ClosingTime, StationStatus.Active, request.ReferencePoint);
+        if (!string.IsNullOrWhiteSpace(normalizedName) && await _repository.ExistsByNameAsync(normalizedName))
+            throw new StationException($"Já existe uma estação com o nome '{normalizedName}'.", nameof(request.Name));
+
+        var station = request.ToDomain();
+
         await _repository.AddAsync(station);
 
-        return new StationResponse(station.Id, station.Name, station.StationAddress.ToString(), station.ReferencePoint, station.TotalCapacity, station.RegisteredSpacesCount(), station.AvailableSpacesCount(), station.Is24Hours, station.OpeningTime, station.ClosingTime, station.Status, station.CreatedAt, station.UpdatedAt);
+        return station.ToResponse();
     }
 }

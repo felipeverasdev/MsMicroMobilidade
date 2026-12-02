@@ -1,5 +1,7 @@
-﻿using MicroMob.Core.Models;
 using MicroMob.Core.Interfaces;
+using MicroMob.Core.Models;
+using MicroMob.Core.Models.Exceptions;
+using MicroMob.Core.Models.Mappings;
 
 namespace MicroMob.Core.Services;
 
@@ -16,19 +18,18 @@ public class UpdateSpaceService
     {
         var space = await _repository.GetByIdAsync(id);
 
-        if (space == null)
+        if (space is null)
             return null;
 
-        var normalizedCode = request.Code?.Trim().ToUpper() ?? string.Empty;
+        var normalizedCode = request.Code?.Trim().ToUpperInvariant() ?? string.Empty;
 
-        if (await _repository.ExistsByCodeExcludingIdAsync(normalizedCode, id))
-            throw new InvalidOperationException($"Já existe outra vaga cadastrada com o código '{normalizedCode}'.");
+        if (!string.IsNullOrWhiteSpace(normalizedCode) && await _repository.ExistsByCodeExcludingIdAsync(normalizedCode, id))
+            throw new SpaceException($"Já existe outra vaga cadastrada com o código '{normalizedCode}'.", nameof(request.Code));
 
         space.UpdateDetails(normalizedCode, request.AllowedVehicleType, request.HasChargingPoint);
 
         await _repository.UpdateAsync(space);
 
-        return new SpaceResponse(
-            space.Id, space.StationId,  space.Code, space.AllowedVehicleType, space.HasChargingPoint, space.IsOccupied, space.CurrentVehicleType);
+        return space.ToResponse();
     }
 }

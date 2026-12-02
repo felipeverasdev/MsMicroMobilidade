@@ -1,7 +1,8 @@
-﻿using MicroMob.Core.Models;
 using MicroMob.Core.Domain.Entities;
-using MicroMob.Core.Models.Exceptions;
 using MicroMob.Core.Interfaces;
+using MicroMob.Core.Models;
+using MicroMob.Core.Models.Exceptions;
+using MicroMob.Core.Models.Mappings;
 
 namespace MicroMob.Core.Services;
 
@@ -18,26 +19,22 @@ public class CreateSpaceService
 
     public async Task<SpaceResponse> ExecuteAsync(CreateSpaceRequest request)
     {
-        var normalizedCode = request.Code?.Trim().ToUpper() ?? string.Empty;
+        var normalizedCode = request.Code?.Trim().ToUpperInvariant() ?? string.Empty;
 
-        if (await _spaceRepository.ExistsByCodeAsync(normalizedCode))
-        {
-            throw new SpaceException($"Já existe uma vaga cadastrada com o código '{normalizedCode}'.");
-        }
+        if (!string.IsNullOrWhiteSpace(normalizedCode) && await _spaceRepository.ExistsByCodeAsync(normalizedCode))
+            throw new SpaceException($"Já existe uma vaga cadastrada com o código '{normalizedCode}'.", nameof(request.Code));
 
         var station = await _stationRepository.GetByIdWithSpacesAsync(request.StationId);
 
-        if (station == null)
-        {
-            throw new SpaceException($"Não foi possível encontrar a estação com o ID '{request.StationId}'.");
-        }
+        if (station is null)
+            throw new SpaceException($"Não foi possível encontrar a estação com o ID '{request.StationId}'.", nameof(request.StationId));
 
-        var parkingSpace = new Space(request.StationId, normalizedCode, request.AllowedVehicleType, request.HasChargingPoint);
+        var space = new Space(request.StationId, normalizedCode, request.AllowedVehicleType, request.HasChargingPoint);
 
-        station.AddSpace(parkingSpace);
+        station.AddSpace(space);
 
-        await _spaceRepository.AddAsync(parkingSpace);
+        await _spaceRepository.AddAsync(space);
 
-        return new SpaceResponse(parkingSpace.Id, parkingSpace.StationId, parkingSpace.Code, parkingSpace.AllowedVehicleType, parkingSpace.HasChargingPoint, parkingSpace.IsOccupied, null);
+        return space.ToResponse();
     }
 }

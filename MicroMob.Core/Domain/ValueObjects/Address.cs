@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 
 namespace MicroMob.Core.Domain.ValueObjects;
 
@@ -6,9 +6,9 @@ public sealed record Address
 {
     private static readonly HashSet<string> ValidStates = new(StringComparer.OrdinalIgnoreCase)
     {
-        "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA",
-        "PA", "PB", "PE", "PI", "RJ", "RN", "RO", "RR", "RS", "SC",
-        "SE", "SP", "TO"
+        "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO",
+        "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI",
+        "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"
     };
 
     public string Street { get; }
@@ -31,13 +31,13 @@ public sealed record Address
     }
 
     public static Address Create(
-    string street,
-    string number,
-    string neighborhood,
-    string city,
-    string state,
-    string zipCode,
-    string? complement = null)
+        string street,
+        string number,
+        string neighborhood,
+        string city,
+        string state,
+        string zipCode,
+        string? complement = null)
     {
         if (string.IsNullOrWhiteSpace(street))
             throw new ArgumentException("O logradouro é obrigatório.", nameof(street));
@@ -69,11 +69,11 @@ public sealed record Address
             cleanZipCode);
     }
 
-    public string FormatedZipCode => $"{ZipCode[..5]}-{ZipCode[5..]}";
+    public string FormattedZipCode => $"{ZipCode[..5]}-{ZipCode[5..]}";
 
     public override string ToString()
     {
         var complementPart = string.IsNullOrWhiteSpace(Complement) ? string.Empty : $" - {Complement}";
-        return $"{Street}, {Number}{complementPart}, {Neighborhood}, {City} - {State} - {FormatedZipCode}";
+        return $"{Street}, {Number}{complementPart}, {Neighborhood}, {City} - {State} - {FormattedZipCode}";
     }
 }

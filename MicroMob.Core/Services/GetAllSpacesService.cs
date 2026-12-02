@@ -1,5 +1,6 @@
-﻿using MicroMob.Core.Models;
 using MicroMob.Core.Interfaces;
+using MicroMob.Core.Models;
+using MicroMob.Core.Models.Mappings;
 
 namespace MicroMob.Core.Services;
 
@@ -12,18 +13,10 @@ public class GetAllSpacesService
         _repository = repository;
     }
 
-    public async Task<IEnumerable<SpaceResponse>> ExecuteAsync()
+    public async Task<IEnumerable<SpaceResponse>> ExecuteAsync(long? stationId = null)
     {
-        var spaces = await _repository.GetAllAsync();
+        var spaces = await _repository.GetAllAsync(stationId);
 
-        return spaces.Select(space => new SpaceResponse(
-            space.Id,
-            space.StationId,
-            space.Code,
-            space.AllowedVehicleType,
-            space.HasChargingPoint,
-            space.IsOccupied,
-            space.CurrentVehicleType
-            ));
+        return spaces.Select(space => space.ToResponse());
     }
 }

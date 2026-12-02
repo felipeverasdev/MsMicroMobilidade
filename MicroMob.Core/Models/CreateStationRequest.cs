@@ -1,13 +1,6 @@
-﻿namespace MicroMob.Core.Models;
+﻿using MicroMob.Core.Domain.Enums;
 
-public record AddressRequest(
-    string Street,
-    string Number,
-    string Neighborhood,
-    string City,
-    string State,
-    string ZipCode,
-    string? Complement = null);
+namespace MicroMob.Core.Models;
 
 public record CreateStationRequest(
     string Name,
@@ -16,4 +9,5 @@ public record CreateStationRequest(
     bool Is24Hours,
     TimeOnly? OpeningTime,
     TimeOnly? ClosingTime,
+    StationStatus Status,
     string? ReferencePoint);

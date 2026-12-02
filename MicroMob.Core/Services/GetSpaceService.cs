@@ -1,5 +1,6 @@
-﻿using MicroMob.Core.Models;
 using MicroMob.Core.Interfaces;
+using MicroMob.Core.Models;
+using MicroMob.Core.Models.Mappings;
 
 namespace MicroMob.Core.Services;
 
@@ -16,17 +17,9 @@ public class GetSpaceService
     {
         var space = await _repository.GetByIdAsync(id);
 
-        if (space == null)
+        if (space is null)
             return null;
 
-        return new SpaceResponse(
-            space.Id,
-            space.StationId,
-            space.Code,
-            space.AllowedVehicleType,
-            space.HasChargingPoint,
-            space.IsOccupied,
-            space.CurrentVehicleType
-            );
+        return space.ToResponse();
     }
 }

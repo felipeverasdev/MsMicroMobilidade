@@ -1,4 +1,4 @@
-﻿using MicroMob.Core.Domain.Enums;
+using MicroMob.Core.Domain.Enums;
 
 namespace MicroMob.Core.Models;
 
@@ -9,5 +9,7 @@ public record SpaceResponse(
     VehicleType AllowedVehicleType,
     bool HasChargingPoint,
     bool IsOccupied,
-    VehicleType? CurrentVehicleType
-    );
+    VehicleType? CurrentVehicleType,
+    DateTime CreatedAt,
+    DateTime UpdatedAt
+);

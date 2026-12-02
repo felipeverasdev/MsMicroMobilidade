@@ -1,5 +1,6 @@
-﻿using MicroMob.Core.Models;
 using MicroMob.Core.Interfaces;
+using MicroMob.Core.Models;
+using MicroMob.Core.Models.Mappings;
 
 namespace MicroMob.Core.Services;
 
@@ -23,7 +24,6 @@ public class ReleaseSpaceService
 
         await _repository.UpdateAsync(space);
 
-        return new SpaceResponse(
-            space.Id, space.StationId, space.Code, space.AllowedVehicleType, space.HasChargingPoint, space.IsOccupied, space.CurrentVehicleType);
+        return space.ToResponse();
     }
 }
