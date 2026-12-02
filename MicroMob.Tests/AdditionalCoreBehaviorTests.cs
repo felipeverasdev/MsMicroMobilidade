@@ -1,0 +1,150 @@
+using FluentAssertions;
+using MicroMob.Core.Domain.Entities;
+using MicroMob.Core.Domain.Enums;
+using MicroMob.Core.Domain.ValueObjects;
+using MicroMob.Core.Models.Exceptions;
+using MicroMob.Core.Models.Mappings;
+
+namespace MicroMob.Tests;
+
+public class AdditionalCoreBehaviorTests
+{
+    [Fact]
+    public void Station_Constructor_AcceptsConfiguredOperatingHours()
+    {
+        var station = new Station(
+            "Central",
+            ValidAddress(),
+            2,
+            is24Hours: false,
+            new TimeOnly(8, 0),
+            new TimeOnly(18, 0),
+            StationStatus.Active);
+
+        station.Is24Hours.Should().BeFalse();
+        station.OpeningTime.Should().Be(new TimeOnly(8, 0));
+        station.ClosingTime.Should().Be(new TimeOnly(18, 0));
+    }
+
+    [Fact]
+    public void Station_UpdateDetails_ClearsOperatingHoursWhenChangedToTwentyFourHours()
+    {
+        var station = NewStation();
+
+        station.UpdateDetails("Central", ValidAddress(), 2, true, new TimeOnly(8, 0), new TimeOnly(18, 0));
+
+        station.Is24Hours.Should().BeTrue();
+        station.OpeningTime.Should().BeNull();
+        station.ClosingTime.Should().BeNull();
+    }
+
+    [Fact]
+    public void Station_ChangeStatus_AllowsDeactivationWhenNoActiveSpaceIsOccupied()
+    {
+        var station = NewStation();
+        station.AddSpace(new Space(1, "A-01", VehicleType.Shared, false));
+
+        station.ChangeStatus(StationStatus.Inactive);
+
+        station.Status.Should().Be(StationStatus.Inactive);
+    }
+
+    [Fact]
+    public void Station_ChangeStatus_IgnoresInactiveSpaces()
+    {
+        var station = NewStation();
+        var space = new Space(1, "A-01", VehicleType.Shared, false);
+        station.AddSpace(space);
+        space.Deactivate();
+
+        station.ChangeStatus(StationStatus.Inactive);
+
+        station.Status.Should().Be(StationStatus.Inactive);
+    }
+
+    [Fact]
+    public void AddressMappings_ToResponse_PreservesEveryAddressField()
+    {
+        var address = Address.Create("Rua A", "1", "Centro", "Curitiba", "PR", "80000123", "Bloco B");
+
+        var response = address.ToResponse();
+
+        response.Street.Should().Be("Rua A");
+        response.Number.Should().Be("1");
+        response.Neighborhood.Should().Be("Centro");
+        response.City.Should().Be("Curitiba");
+        response.State.Should().Be("PR");
+        response.ZipCode.Should().Be("80000123");
+        response.Complement.Should().Be("Bloco B");
+    }
+
+    [Fact]
+    public void SpaceMappings_ToResponse_PreservesEverySpaceField()
+    {
+        var space = new Space(5, "A-01", VehicleType.Electric, true);
+
+        var response = space.ToResponse();
+
+        response.Id.Should().Be(space.Id);
+        response.StationId.Should().Be(5);
+        response.Code.Should().Be("A-01");
+        response.AllowedVehicleType.Should().Be(VehicleType.Electric);
+        response.HasChargingPoint.Should().BeTrue();
+        response.IsOccupied.Should().BeFalse();
+        response.CurrentVehicleType.Should().BeNull();
+        response.CreatedAt.Should().Be(space.CreatedAt);
+        response.UpdatedAt.Should().Be(space.UpdatedAt);
+    }
+
+    [Fact]
+    public void StationMappings_ToResponse_PreservesStationAndSpaceCounts()
+    {
+        var station = NewStation();
+        var space = new Space(1, "A-01", VehicleType.Shared, false);
+        station.AddSpace(space);
+        space.Occupy(VehicleType.Scooter);
+
+        var response = station.ToResponse();
+
+        response.Name.Should().Be("Central");
+        response.Address.Street.Should().Be("Rua A");
+        response.ReferencePoint.Should().Be("Entrada");
+        response.TotalCapacity.Should().Be(2);
+        response.RegisteredSpacesCount.Should().Be(1);
+        response.AvailableSpacesCount.Should().Be(0);
+        response.Is24Hours.Should().BeTrue();
+        response.OpeningTime.Should().BeNull();
+        response.ClosingTime.Should().BeNull();
+        response.Status.Should().Be(StationStatus.Active);
+        response.CreatedAt.Should().Be(station.CreatedAt);
+        response.UpdatedAt.Should().Be(station.UpdatedAt);
+    }
+
+    [Fact]
+    public void ExceptionTypes_PreserveConstructorArgumentsForBothDomainExceptions()
+    {
+        var inner = new InvalidOperationException("inner");
+        var spaceDefault = new SpaceException();
+        var stationDefault = new StationException();
+        var spaceMessage = new SpaceException("space message");
+        var stationMessage = new StationException("station message");
+        var spaceParameter = new SpaceException("space parameter", "code");
+        var stationParameter = new StationException("station parameter", "name");
+        var spaceInner = new SpaceException("space inner", inner);
+        var stationInner = new StationException("station inner", inner);
+
+        spaceDefault.ParamName.Should().BeNull();
+        stationDefault.ParamName.Should().BeNull();
+        spaceMessage.Message.Should().Be("space message");
+        stationMessage.Message.Should().Be("station message");
+        spaceParameter.ParamName.Should().Be("code");
+        stationParameter.ParamName.Should().Be("name");
+        spaceInner.InnerException.Should().BeSameAs(inner);
+        stationInner.InnerException.Should().BeSameAs(inner);
+    }
+
+    private static Address ValidAddress() => Address.Create("Rua A", "1", "Centro", "Curitiba", "PR", "80000123");
+
+    private static Station NewStation() =>
+        new("Central", ValidAddress(), 2, true, null, null, StationStatus.Active, "Entrada");
+}
