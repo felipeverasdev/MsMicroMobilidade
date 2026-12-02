@@ -1,31 +1,37 @@
-﻿using MicroMob.Core.Models;
+using MicroMob.Core.Models;
 using MicroMob.Core.Services;
 using Microsoft.AspNetCore.Mvc;
 
-namespace API.Controllers;
+namespace MicroMob.API.Controllers;
 
 [ApiController]
-[Route("api/v1/parking-spaces")]
+[Route("api/v1/spaces")]
 public class SpaceController : ControllerBase
 {
-    private readonly CreateSpaceService _createUseCase;
-    private readonly GetAllSpacesService _getAllSpacesUseCase;
-    private readonly GetSpaceService _getSpaceByIdUseCase;
-    private readonly UpdateSpaceService _updateSpaceUseCase;
-    private readonly OccupySpaceService _occupeSpaceUseCase;
-    private readonly ReleaseSpaceService _releaseSpaceUseCase;
-    private readonly DeleteSpaceService _deleteSpaceUseCase;
+    private readonly CreateSpaceService _createSpaceService;
+    private readonly GetAllSpacesService _getAllSpacesService;
+    private readonly GetSpaceService _getSpaceService;
+    private readonly UpdateSpaceService _updateSpaceService;
+    private readonly OccupySpaceService _occupySpaceService;
+    private readonly ReleaseSpaceService _releaseSpaceService;
+    private readonly DeleteSpaceService _deleteSpaceService;
 
-    public SpaceController(CreateSpaceService createUseCase, GetAllSpacesService getAllSpacesUseCase, GetSpaceService getSpaceByIdUseCase,
-        UpdateSpaceService updateSpaceUseCase, OccupySpaceService occupySpaceUseCase, ReleaseSpaceService releaseSpaceUseCase, DeleteSpaceService deleteSpaceUseCase)
+    public SpaceController(
+        CreateSpaceService createSpaceService,
+        GetAllSpacesService getAllSpacesService,
+        GetSpaceService getSpaceService,
+        UpdateSpaceService updateSpaceService,
+        OccupySpaceService occupySpaceService,
+        ReleaseSpaceService releaseSpaceService,
+        DeleteSpaceService deleteSpaceService)
     {
-        _createUseCase = createUseCase;
-        _getAllSpacesUseCase = getAllSpacesUseCase;
-        _getSpaceByIdUseCase = getSpaceByIdUseCase;
-        _updateSpaceUseCase = updateSpaceUseCase;
-        _occupeSpaceUseCase = occupySpaceUseCase;
-        _releaseSpaceUseCase = releaseSpaceUseCase;
-        _deleteSpaceUseCase = deleteSpaceUseCase;
+        _createSpaceService = createSpaceService;
+        _getAllSpacesService = getAllSpacesService;
+        _getSpaceService = getSpaceService;
+        _updateSpaceService = updateSpaceService;
+        _occupySpaceService = occupySpaceService;
+        _releaseSpaceService = releaseSpaceService;
+        _deleteSpaceService = deleteSpaceService;
     }
 
     [HttpPost]
@@ -33,16 +39,16 @@ public class SpaceController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Create([FromBody] CreateSpaceRequest request)
     {
-        var response = await _createUseCase.ExecuteAsync(request);
+        var response = await _createSpaceService.ExecuteAsync(request);
 
         return CreatedAtAction(nameof(GetSpaceById), new { id = response.Id }, response);
     }
 
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<SpaceResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAllSpaces()
+    public async Task<IActionResult> GetAllSpaces([FromQuery] long? stationId = null)
     {
-        var response = await _getAllSpacesUseCase.ExecuteAsync();
+        var response = await _getAllSpacesService.ExecuteAsync(stationId);
         return Ok(response);
     }
 
@@ -51,10 +57,10 @@ public class SpaceController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetSpaceById(Guid id)
     {
-        var response = await _getSpaceByIdUseCase.ExecuteAsync(id);
+        var response = await _getSpaceService.ExecuteAsync(id);
 
-        if (response == null)
-            return NotFound(new { error = $"Vaga não encontrada com ID: {id}." });
+        if (response is null)
+            return NotFound(new { error = $"Vaga com ID '{id}' não encontrada." });
 
         return Ok(response);
     }
@@ -65,7 +71,7 @@ public class SpaceController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateSpaceRequest request)
     {
-        var response = await _updateSpaceUseCase.ExecuteAsync(id, request);
+        var response = await _updateSpaceService.ExecuteAsync(id, request);
 
         if (response is null)
             return NotFound(new { error = $"Vaga com ID '{id}' não encontrada." });
@@ -79,7 +85,7 @@ public class SpaceController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Occupy(Guid id, [FromBody] OccupySpaceRequest request)
     {
-        var response = await _occupeSpaceUseCase.ExecuteAsync(id, request);
+        var response = await _occupySpaceService.ExecuteAsync(id, request);
 
         if (response is null)
             return NotFound(new { error = $"Vaga com ID '{id}' não encontrada." });
@@ -92,7 +98,7 @@ public class SpaceController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Release(Guid id)
     {
-        var response = await _releaseSpaceUseCase.ExecuteAsync(id);
+        var response = await _releaseSpaceService.ExecuteAsync(id);
 
         if (response is null)
             return NotFound(new { error = $"Vaga com ID '{id}' não encontrada." });
@@ -106,7 +112,7 @@ public class SpaceController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id)
     {
-        var deleted = await _deleteSpaceUseCase.ExecuteAsync(id);
+        var deleted = await _deleteSpaceService.ExecuteAsync(id);
 
         if (!deleted)
             return NotFound(new { error = $"Vaga com ID '{id}' não encontrada." });
