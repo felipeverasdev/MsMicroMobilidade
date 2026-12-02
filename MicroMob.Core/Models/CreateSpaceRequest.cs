@@ -2,7 +2,8 @@
 
 namespace MicroMob.Core.Models;
 
-public record CreateParkingSpaceRequest(
+public record CreateSpaceRequest(
+    long StationId,
     string Code,
     VehicleType AllowedVehicleType,
     bool HasChargingPoint

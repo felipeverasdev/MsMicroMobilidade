@@ -1,12 +1,12 @@
-﻿using MicroMob.Core.Interfaces;
+using MicroMob.Core.Interfaces;
 
 namespace MicroMob.Core.Services;
 
 public class DeleteSpaceService
 {
-    private readonly IParkingSpaceRepository _repository;
+    private readonly ISpaceRepository _repository;
 
-    public DeleteSpaceService(IParkingSpaceRepository repository)
+    public DeleteSpaceService(ISpaceRepository repository)
     {
         _repository = repository;
     }
@@ -18,10 +18,10 @@ public class DeleteSpaceService
         if (space is null)
             return false;
 
-        if (space.IsOccupied)
-            throw new InvalidOperationException($"Não é possível excluir uma vaga que está sendo ocupada.");
+        space.Deactivate();
 
-        await _repository.DeleteAsync(id);
+        await _repository.UpdateAsync(space);
+
         return true;
     }
 }

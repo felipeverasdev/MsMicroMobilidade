@@ -1,6 +1,98 @@
 @API_HostAddress = http://localhost:5117
 
-GET {{API_HostAddress}}/weatherforecast/
+### Criar estação
+POST {{API_HostAddress}}/api/v1/stations
+Content-Type: application/json
+
+{
+  "name": "Estação Paulista",
+  "address": {
+    "street": "Av. Paulista",
+    "number": "1000",
+    "neighborhood": "Bela Vista",
+    "city": "São Paulo",
+    "state": "SP",
+    "zipCode": "01310-100",
+    "complement": "Próximo ao metrô"
+  },
+  "totalCapacity": 10,
+  "is24Hours": true,
+  "openingTime": null,
+  "closingTime": null,
+  "status": "Active",
+  "referencePoint": "Em frente ao shopping"
+}
+
+### Listar todas as estações
+GET {{API_HostAddress}}/api/v1/stations
 Accept: application/json
 
-###
+### Buscar estação por ID
+GET {{API_HostAddress}}/api/v1/stations/1
+Accept: application/json
+
+### Listar vagas de uma estação
+GET {{API_HostAddress}}/api/v1/stations/1/spaces
+Accept: application/json
+
+### Atualizar estação
+PUT {{API_HostAddress}}/api/v1/stations/1
+Content-Type: application/json
+
+{
+  "name": "Estação Paulista Central",
+  "address": {
+    "street": "Av. Paulista",
+    "number": "1000",
+    "neighborhood": "Bela Vista",
+    "city": "São Paulo",
+    "state": "SP",
+    "zipCode": "01310-100",
+    "complement": "Saída A"
+  },
+  "totalCapacity": 12,
+  "is24Hours": false,
+  "openingTime": "06:00:00",
+  "closingTime": "22:00:00",
+  "referencePoint": "Em frente ao metrô Trianon"
+}
+
+### Alterar status da estação
+PATCH {{API_HostAddress}}/api/v1/stations/1/status
+Content-Type: application/json
+
+{
+  "status": "Maintenance"
+}
+
+### Excluir estação (soft delete)
+DELETE {{API_HostAddress}}/api/v1/stations/1
+
+### Criar vaga
+POST {{API_HostAddress}}/api/v1/spaces
+Content-Type: application/json
+
+{
+  "stationId": 1,
+  "code": "A-01",
+  "allowedVehicleType": "Shared",
+  "hasChargingPoint": true
+}
+
+### Listar todas as vagas
+GET {{API_HostAddress}}/api/v1/spaces
+Accept: application/json
+
+### Ocupar vaga
+PATCH {{API_HostAddress}}/api/v1/spaces/00000000-0000-0000-0000-000000000000/occupy
+Content-Type: application/json
+
+{
+  "vehicleType": "Electric"
+}
+
+### Liberar vaga
+PATCH {{API_HostAddress}}/api/v1/spaces/00000000-0000-0000-0000-000000000000/release
+
+### Excluir vaga (soft delete)
+DELETE {{API_HostAddress}}/api/v1/spaces/00000000-0000-0000-0000-000000000000

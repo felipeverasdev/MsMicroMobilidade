@@ -1,13 +1,18 @@
-using API.Middlewares;
+using System.Text.Json.Serialization;
+using MicroMob.API.Middlewares;
 using MicroMob.Core.Interfaces;
-using MicroMob.Infra.Repositories;
 using MicroMob.Core.Services;
 using MicroMob.Infra.Data;
+using MicroMob.Infra.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 
 builder.Services.AddOpenApi();
 
@@ -17,7 +22,19 @@ builder.Services.AddProblemDetails();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddScoped<IParkingSpaceRepository, EfParkingSpaceRepository>();
+// Repositories
+builder.Services.AddScoped<IStationRepository, StationRepository>();
+builder.Services.AddScoped<ISpaceRepository, SpaceRepository>();
+
+// Station Services
+builder.Services.AddScoped<CreateStationService>();
+builder.Services.AddScoped<GetAllStationsService>();
+builder.Services.AddScoped<GetStationService>();
+builder.Services.AddScoped<UpdateStationService>();
+builder.Services.AddScoped<ChangeStationStatusService>();
+builder.Services.AddScoped<DeleteStationService>();
+
+// Space Services
 builder.Services.AddScoped<CreateSpaceService>();
 builder.Services.AddScoped<GetAllSpacesService>();
 builder.Services.AddScoped<GetSpaceService>();
@@ -35,7 +52,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint("/openapi/v1.json", "Microsserviço gerenciador de vagas para bicicletas e patinetes - API v1");
+        options.SwaggerEndpoint("/openapi/v1.json", "Microsserviço gerenciador de estações e vagas de micromobilidade - API v1");
     });
 }
 
@@ -43,6 +60,4 @@ app.UseHttpsRedirection();
 
 app.MapControllers();
 
-
 app.Run();
-

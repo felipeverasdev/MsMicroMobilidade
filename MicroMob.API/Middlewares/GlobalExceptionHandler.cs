@@ -1,8 +1,8 @@
-﻿using MicroMob.Core.Models.Exceptions;
+using MicroMob.Core.Models.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
-namespace API.Middlewares;
+namespace MicroMob.API.Middlewares;
 
 public class GlobalExceptionHandler : IExceptionHandler
 {
@@ -15,7 +15,7 @@ public class GlobalExceptionHandler : IExceptionHandler
 
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        _logger.LogError(exception, $"An error occurred: {exception.Message}", exception.Message);
+        _logger.LogError(exception, "An error occurred: {Message}", exception.Message);
 
         var (statusCode, title) = exception switch
         {
@@ -29,10 +29,19 @@ public class GlobalExceptionHandler : IExceptionHandler
             Status = statusCode,
             Title = title,
             Detail = statusCode == StatusCodes.Status500InternalServerError
-            ? "Ocorreu um erro inesperado, tente novamente."
-            : exception.Message,
+                ? "Ocorreu um erro inesperado, tente novamente."
+                : exception.Message,
             Instance = httpContext.Request.Path
         };
+
+        if (exception is DomainException domainException && !string.IsNullOrWhiteSpace(domainException.ParamName))
+        {
+            problemDetails.Extensions["field"] = domainException.ParamName;
+        }
+        else if (exception is ArgumentException argumentException && !string.IsNullOrWhiteSpace(argumentException.ParamName))
+        {
+            problemDetails.Extensions["field"] = argumentException.ParamName;
+        }
 
         httpContext.Response.StatusCode = statusCode;
         await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);

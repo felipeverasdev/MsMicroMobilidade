@@ -10,7 +10,8 @@ public class AppDbContext : DbContext
     {
     }
 
-    public DbSet<ParkingSpace> ParkingSpaces => Set<ParkingSpace>();
+    public DbSet<Space> Spaces => Set<Space>();
+    public DbSet<Station> Stations => Set<Station>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,28 +1,22 @@
-﻿using MicroMob.Core.Models;
 using MicroMob.Core.Interfaces;
+using MicroMob.Core.Models;
+using MicroMob.Core.Models.Mappings;
 
 namespace MicroMob.Core.Services;
 
 public class GetAllSpacesService
 {
-    private readonly IParkingSpaceRepository _repository;
+    private readonly ISpaceRepository _repository;
 
-    public GetAllSpacesService(IParkingSpaceRepository repository)
+    public GetAllSpacesService(ISpaceRepository repository)
     {
         _repository = repository;
     }
 
-    public async Task<IEnumerable<ParkingSpaceResponse>> ExecuteAsync()
+    public async Task<IEnumerable<SpaceResponse>> ExecuteAsync(long? stationId = null)
     {
-        var spaces = await _repository.GetAllAsync();
+        var spaces = await _repository.GetAllAsync(stationId);
 
-        return spaces.Select(space => new ParkingSpaceResponse(
-            space.Id,
-            space.Code,
-            space.AllowedVehicleType,
-            space.HasChargingPoint,
-            space.IsOccupied,
-            space.CurrentVehicleType
-            ));
+        return spaces.Select(space => space.ToResponse());
     }
 }

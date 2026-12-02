@@ -1,43 +1,40 @@
-﻿using MicroMob.Core.Models;
 using MicroMob.Core.Domain.Entities;
-using MicroMob.Core.Models.Exceptions;
 using MicroMob.Core.Interfaces;
+using MicroMob.Core.Models;
+using MicroMob.Core.Models.Exceptions;
+using MicroMob.Core.Models.Mappings;
 
 namespace MicroMob.Core.Services;
 
 public class CreateSpaceService
 {
-    private readonly IParkingSpaceRepository _repository;
+    private readonly ISpaceRepository _spaceRepository;
+    private readonly IStationRepository _stationRepository;
 
-    public CreateSpaceService(IParkingSpaceRepository repository)
+    public CreateSpaceService(ISpaceRepository spaceRepository, IStationRepository stationRepository)
     {
-        _repository = repository;
+        _spaceRepository = spaceRepository;
+        _stationRepository = stationRepository;
     }
 
-public async Task<ParkingSpaceResponse> ExecuteAsync(CreateParkingSpaceRequest request)
+    public async Task<SpaceResponse> ExecuteAsync(CreateSpaceRequest request)
     {
-        var normalizedCode = request.Code?.Trim().ToUpper() ?? string.Empty;
+        var normalizedCode = request.Code?.Trim().ToUpperInvariant() ?? string.Empty;
 
-        if(await _repository.ExistsByCodeAsync(normalizedCode))
-        {
-            throw new ParkingSpaceException($"Já existe uma vaga cadastrada com o código '{normalizedCode}'.");
-        }
+        if (!string.IsNullOrWhiteSpace(normalizedCode) && await _spaceRepository.ExistsByCodeAsync(normalizedCode))
+            throw new SpaceException($"Já existe uma vaga cadastrada com o código '{normalizedCode}'.", nameof(request.Code));
 
-        var parkingSpace = new ParkingSpace(
-            normalizedCode,
-            request.AllowedVehicleType,
-            request.HasChargingPoint
-            );
+        var station = await _stationRepository.GetByIdWithSpacesAsync(request.StationId);
 
-        await _repository.AddAsync(parkingSpace);
+        if (station is null)
+            throw new SpaceException($"Não foi possível encontrar a estação com o ID '{request.StationId}'.", nameof(request.StationId));
 
-        return new ParkingSpaceResponse(
-            parkingSpace.Id,
-            parkingSpace.Code,
-            parkingSpace.AllowedVehicleType,
-            parkingSpace.HasChargingPoint,
-            parkingSpace.IsOccupied,
-            null
-            );
+        var space = new Space(request.StationId, normalizedCode, request.AllowedVehicleType, request.HasChargingPoint);
+
+        station.AddSpace(space);
+
+        await _spaceRepository.AddAsync(space);
+
+        return space.ToResponse();
     }
 }
