@@ -37,6 +37,8 @@ public class SpaceController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create([FromBody] CreateSpaceRequest request)
     {
         var response = await _createSpaceService.ExecuteAsync(request);
@@ -58,10 +60,6 @@ public class SpaceController : ControllerBase
     public async Task<IActionResult> GetSpaceById(Guid id)
     {
         var response = await _getSpaceService.ExecuteAsync(id);
-
-        if (response is null)
-            return NotFound(new { error = $"Vaga com ID '{id}' não encontrada." });
-
         return Ok(response);
     }
 
@@ -69,13 +67,10 @@ public class SpaceController : ControllerBase
     [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateSpaceRequest request)
     {
         var response = await _updateSpaceService.ExecuteAsync(id, request);
-
-        if (response is null)
-            return NotFound(new { error = $"Vaga com ID '{id}' não encontrada." });
-
         return Ok(response);
     }
 
@@ -86,10 +81,6 @@ public class SpaceController : ControllerBase
     public async Task<IActionResult> Occupy(Guid id, [FromBody] OccupySpaceRequest request)
     {
         var response = await _occupySpaceService.ExecuteAsync(id, request);
-
-        if (response is null)
-            return NotFound(new { error = $"Vaga com ID '{id}' não encontrada." });
-
         return Ok(response);
     }
 
@@ -99,10 +90,6 @@ public class SpaceController : ControllerBase
     public async Task<IActionResult> Release(Guid id)
     {
         var response = await _releaseSpaceService.ExecuteAsync(id);
-
-        if (response is null)
-            return NotFound(new { error = $"Vaga com ID '{id}' não encontrada." });
-
         return Ok(response);
     }
 
@@ -112,11 +99,7 @@ public class SpaceController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id)
     {
-        var deleted = await _deleteSpaceService.ExecuteAsync(id);
-
-        if (!deleted)
-            return NotFound(new { error = $"Vaga com ID '{id}' não encontrada." });
-
+        await _deleteSpaceService.ExecuteAsync(id);
         return NoContent();
     }
 }

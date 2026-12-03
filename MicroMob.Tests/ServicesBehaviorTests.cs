@@ -6,6 +6,7 @@ using MicroMob.Core.Interfaces;
 using MicroMob.Core.Models;
 using MicroMob.Core.Models.Exceptions;
 using MicroMob.Core.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace MicroMob.Tests;
@@ -17,11 +18,11 @@ public class ServicesBehaviorTests
     {
         var repository = Substitute.For<IStationRepository>();
         repository.ExistsByNameAsync("Central").Returns(true);
-        var service = new CreateStationService(repository);
+        var service = new CreateStationService(repository, NullLogger<CreateStationService>.Instance);
 
         var act = () => service.ExecuteAsync(StationRequest(name: " Central "));
 
-        await act.Should().ThrowAsync<StationException>();
+        await act.Should().ThrowAsync<ConflictException>();
         await repository.DidNotReceive().AddAsync(Arg.Any<Station>());
         await repository.Received(1).ExistsByNameAsync("Central");
     }
@@ -30,7 +31,7 @@ public class ServicesBehaviorTests
     public async Task CreateStationService_SkipsDuplicateLookupForBlankNameAndPropagatesValidationError()
     {
         var repository = Substitute.For<IStationRepository>();
-        var service = new CreateStationService(repository);
+        var service = new CreateStationService(repository, NullLogger<CreateStationService>.Instance);
 
         var act = () => service.ExecuteAsync(StationRequest(name: "  "));
 
@@ -43,7 +44,7 @@ public class ServicesBehaviorTests
     public async Task CreateStationService_AddsValidStationAndReturnsMappedResponse()
     {
         var repository = Substitute.For<IStationRepository>();
-        var service = new CreateStationService(repository);
+        var service = new CreateStationService(repository, NullLogger<CreateStationService>.Instance);
 
         var response = await service.ExecuteAsync(StationRequest(name: " Central ", referencePoint: " Entrance "));
 
@@ -58,7 +59,7 @@ public class ServicesBehaviorTests
     public async Task CreateStationService_RejectsNullAddress()
     {
         var repository = Substitute.For<IStationRepository>();
-        var service = new CreateStationService(repository);
+        var service = new CreateStationService(repository, NullLogger<CreateStationService>.Instance);
 
         var act = () => service.ExecuteAsync(new CreateStationRequest("Central", null!, 4, true, null, null, StationStatus.Active, null));
 
@@ -67,15 +68,15 @@ public class ServicesBehaviorTests
     }
 
     [Fact]
-    public async Task UpdateStationService_ReturnsNullWhenStationIsMissingWithoutOtherCalls()
+    public async Task UpdateStationService_ThrowsWhenStationIsMissingWithoutOtherCalls()
     {
         var repository = Substitute.For<IStationRepository>();
         repository.GetByIdWithSpacesAsync(7).Returns((Station?)null);
-        var service = new UpdateStationService(repository);
+        var service = new UpdateStationService(repository, NullLogger<UpdateStationService>.Instance);
 
-        var result = await service.ExecuteAsync(7, UpdateStationRequest());
+        var act = () => service.ExecuteAsync(7, UpdateStationRequest());
 
-        result.Should().BeNull();
+        await act.Should().ThrowAsync<NotFoundException>();
         await repository.DidNotReceive().ExistsByNameExcludingIdAsync(Arg.Any<string>(), Arg.Any<long>());
         await repository.DidNotReceive().UpdateAsync(Arg.Any<Station>());
     }
@@ -86,11 +87,11 @@ public class ServicesBehaviorTests
         var repository = Substitute.For<IStationRepository>();
         repository.GetByIdWithSpacesAsync(7).Returns(NewStation());
         repository.ExistsByNameExcludingIdAsync("Changed", 7).Returns(true);
-        var service = new UpdateStationService(repository);
+        var service = new UpdateStationService(repository, NullLogger<UpdateStationService>.Instance);
 
         var act = () => service.ExecuteAsync(7, UpdateStationRequest(name: " Changed "));
 
-        await act.Should().ThrowAsync<StationException>();
+        await act.Should().ThrowAsync<ConflictException>();
         await repository.DidNotReceive().UpdateAsync(Arg.Any<Station>());
     }
 
@@ -99,7 +100,7 @@ public class ServicesBehaviorTests
     {
         var repository = Substitute.For<IStationRepository>();
         repository.GetByIdWithSpacesAsync(7).Returns(NewStation());
-        var service = new UpdateStationService(repository);
+        var service = new UpdateStationService(repository, NullLogger<UpdateStationService>.Instance);
 
         var act = () => service.ExecuteAsync(7, new UpdateStationRequest(" ", null!, 4, true, null, null, null));
 
@@ -114,7 +115,7 @@ public class ServicesBehaviorTests
         var repository = Substitute.For<IStationRepository>();
         var station = NewStation();
         repository.GetByIdWithSpacesAsync(7).Returns(station);
-        var service = new UpdateStationService(repository);
+        var service = new UpdateStationService(repository, NullLogger<UpdateStationService>.Instance);
 
         var response = await service.ExecuteAsync(7, UpdateStationRequest(name: " Updated ", referencePoint: " Gate "));
 
@@ -126,15 +127,15 @@ public class ServicesBehaviorTests
     }
 
     [Fact]
-    public async Task DeleteStationService_ReturnsFalseWhenMissing()
+    public async Task DeleteStationService_ThrowsWhenMissing()
     {
         var repository = Substitute.For<IStationRepository>();
         repository.GetByIdWithSpacesAsync(9).Returns((Station?)null);
-        var service = new DeleteStationService(repository);
+        var service = new DeleteStationService(repository, NullLogger<DeleteStationService>.Instance);
 
-        var result = await service.ExecuteAsync(9);
+        var act = () => service.ExecuteAsync(9);
 
-        result.Should().BeFalse();
+        await act.Should().ThrowAsync<NotFoundException>();
         await repository.DidNotReceive().UpdateAsync(Arg.Any<Station>());
     }
 
@@ -144,25 +145,24 @@ public class ServicesBehaviorTests
         var repository = Substitute.For<IStationRepository>();
         var station = NewStation();
         repository.GetByIdWithSpacesAsync(9).Returns(station);
-        var service = new DeleteStationService(repository);
+        var service = new DeleteStationService(repository, NullLogger<DeleteStationService>.Instance);
 
-        var result = await service.ExecuteAsync(9);
+        await service.ExecuteAsync(9);
 
-        result.Should().BeTrue();
         station.IsActive.Should().BeFalse();
         await repository.Received(1).UpdateAsync(station);
     }
 
     [Fact]
-    public async Task GetStationService_ReturnsNullWhenMissing()
+    public async Task GetStationService_ThrowsWhenMissing()
     {
         var repository = Substitute.For<IStationRepository>();
         repository.GetByIdWithSpacesAsync(9).Returns((Station?)null);
-        var service = new GetStationService(repository);
+        var service = new GetStationService(repository, NullLogger<GetStationService>.Instance);
 
-        var result = await service.ExecuteAsync(9);
+        var act = () => service.ExecuteAsync(9);
 
-        result.Should().BeNull();
+        await act.Should().ThrowAsync<NotFoundException>();
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public class ServicesBehaviorTests
     {
         var repository = Substitute.For<IStationRepository>();
         repository.GetByIdWithSpacesAsync(9).Returns(NewStation());
-        var service = new GetStationService(repository);
+        var service = new GetStationService(repository, NullLogger<GetStationService>.Instance);
 
         var result = await service.ExecuteAsync(9);
 
@@ -184,7 +184,7 @@ public class ServicesBehaviorTests
     {
         var repository = Substitute.For<IStationRepository>();
         repository.GetAllAsync().Returns([NewStation("One"), NewStation("Two")]);
-        var service = new GetAllStationsService(repository);
+        var service = new GetAllStationsService(repository, NullLogger<GetAllStationsService>.Instance);
 
         var result = (await service.ExecuteAsync()).ToArray();
 
@@ -192,15 +192,15 @@ public class ServicesBehaviorTests
     }
 
     [Fact]
-    public async Task ChangeStationStatusService_ReturnsNullWhenMissing()
+    public async Task ChangeStationStatusService_ThrowsWhenMissing()
     {
         var repository = Substitute.For<IStationRepository>();
         repository.GetByIdWithSpacesAsync(9).Returns((Station?)null);
-        var service = new ChangeStationStatusService(repository);
+        var service = new ChangeStationStatusService(repository, NullLogger<ChangeStationStatusService>.Instance);
 
-        var result = await service.ExecuteAsync(9, new UpdateStationStatusRequest(StationStatus.Maintenance));
+        var act = () => service.ExecuteAsync(9, new UpdateStationStatusRequest(StationStatus.Maintenance));
 
-        result.Should().BeNull();
+        await act.Should().ThrowAsync<NotFoundException>();
         await repository.DidNotReceive().UpdateAsync(Arg.Any<Station>());
     }
 
@@ -210,7 +210,7 @@ public class ServicesBehaviorTests
         var repository = Substitute.For<IStationRepository>();
         var station = NewStation();
         repository.GetByIdWithSpacesAsync(9).Returns(station);
-        var service = new ChangeStationStatusService(repository);
+        var service = new ChangeStationStatusService(repository, NullLogger<ChangeStationStatusService>.Instance);
 
         var result = await service.ExecuteAsync(9, new UpdateStationStatusRequest(StationStatus.Maintenance));
 
@@ -225,11 +225,11 @@ public class ServicesBehaviorTests
         var spaceRepository = Substitute.For<ISpaceRepository>();
         var stationRepository = Substitute.For<IStationRepository>();
         spaceRepository.ExistsByCodeAsync("A-01").Returns(true);
-        var service = new CreateSpaceService(spaceRepository, stationRepository);
+        var service = new CreateSpaceService(spaceRepository, stationRepository, NullLogger<CreateSpaceService>.Instance);
 
         var act = () => service.ExecuteAsync(SpaceRequest(code: " a-01 "));
 
-        await act.Should().ThrowAsync<SpaceException>();
+        await act.Should().ThrowAsync<ConflictException>();
         await stationRepository.DidNotReceive().GetByIdWithSpacesAsync(Arg.Any<long>());
         await spaceRepository.DidNotReceive().AddAsync(Arg.Any<Space>());
     }
@@ -240,11 +240,11 @@ public class ServicesBehaviorTests
         var spaceRepository = Substitute.For<ISpaceRepository>();
         var stationRepository = Substitute.For<IStationRepository>();
         stationRepository.GetByIdWithSpacesAsync(3).Returns((Station?)null);
-        var service = new CreateSpaceService(spaceRepository, stationRepository);
+        var service = new CreateSpaceService(spaceRepository, stationRepository, NullLogger<CreateSpaceService>.Instance);
 
         var act = () => service.ExecuteAsync(SpaceRequest());
 
-        (await act.Should().ThrowAsync<SpaceException>()).Which.ParamName.Should().Be("StationId");
+        (await act.Should().ThrowAsync<NotFoundException>()).Which.ParamName.Should().Be("StationId");
         await spaceRepository.DidNotReceive().AddAsync(Arg.Any<Space>());
     }
 
@@ -255,7 +255,7 @@ public class ServicesBehaviorTests
         var stationRepository = Substitute.For<IStationRepository>();
         var station = NewStation();
         stationRepository.GetByIdWithSpacesAsync(3).Returns(station);
-        var service = new CreateSpaceService(spaceRepository, stationRepository);
+        var service = new CreateSpaceService(spaceRepository, stationRepository, NullLogger<CreateSpaceService>.Instance);
 
         var result = await service.ExecuteAsync(SpaceRequest(code: " a-01 "));
 
@@ -272,7 +272,7 @@ public class ServicesBehaviorTests
         var spaceRepository = Substitute.For<ISpaceRepository>();
         var stationRepository = Substitute.For<IStationRepository>();
         stationRepository.GetByIdWithSpacesAsync(3).Returns(NewStation());
-        var service = new CreateSpaceService(spaceRepository, stationRepository);
+        var service = new CreateSpaceService(spaceRepository, stationRepository, NullLogger<CreateSpaceService>.Instance);
 
         var act = () => service.ExecuteAsync(SpaceRequest(code: " "));
 
@@ -282,16 +282,16 @@ public class ServicesBehaviorTests
     }
 
     [Fact]
-    public async Task UpdateSpaceService_ReturnsNullWhenMissingWithoutCheckingUniqueness()
+    public async Task UpdateSpaceService_ThrowsWhenMissingWithoutCheckingUniqueness()
     {
         var repository = Substitute.For<ISpaceRepository>();
         var id = Guid.NewGuid();
         repository.GetByIdAsync(id).Returns((Space?)null);
-        var service = new UpdateSpaceService(repository);
+        var service = new UpdateSpaceService(repository, NullLogger<UpdateSpaceService>.Instance);
 
-        var result = await service.ExecuteAsync(id, SpaceUpdateRequest());
+        var act = () => service.ExecuteAsync(id, SpaceUpdateRequest());
 
-        result.Should().BeNull();
+        await act.Should().ThrowAsync<NotFoundException>();
         await repository.DidNotReceive().ExistsByCodeExcludingIdAsync(Arg.Any<string>(), Arg.Any<Guid>());
         await repository.DidNotReceive().UpdateAsync(Arg.Any<Space>());
     }
@@ -303,11 +303,11 @@ public class ServicesBehaviorTests
         var space = NewSpace();
         repository.GetByIdAsync(space.Id).Returns(space);
         repository.ExistsByCodeExcludingIdAsync("B-02", space.Id).Returns(true);
-        var service = new UpdateSpaceService(repository);
+        var service = new UpdateSpaceService(repository, NullLogger<UpdateSpaceService>.Instance);
 
         var act = () => service.ExecuteAsync(space.Id, SpaceUpdateRequest(code: " b-02 "));
 
-        await act.Should().ThrowAsync<SpaceException>();
+        await act.Should().ThrowAsync<ConflictException>();
         await repository.DidNotReceive().UpdateAsync(Arg.Any<Space>());
     }
 
@@ -317,7 +317,7 @@ public class ServicesBehaviorTests
         var repository = Substitute.For<ISpaceRepository>();
         var space = NewSpace();
         repository.GetByIdAsync(space.Id).Returns(space);
-        var service = new UpdateSpaceService(repository);
+        var service = new UpdateSpaceService(repository, NullLogger<UpdateSpaceService>.Instance);
 
         var result = await service.ExecuteAsync(space.Id, SpaceUpdateRequest(code: " b-02 "));
 
@@ -334,7 +334,7 @@ public class ServicesBehaviorTests
         var repository = Substitute.For<ISpaceRepository>();
         var space = NewSpace();
         repository.GetByIdAsync(space.Id).Returns(space);
-        var service = new UpdateSpaceService(repository);
+        var service = new UpdateSpaceService(repository, NullLogger<UpdateSpaceService>.Instance);
 
         var act = () => service.ExecuteAsync(space.Id, SpaceUpdateRequest(code: " "));
 
@@ -344,16 +344,16 @@ public class ServicesBehaviorTests
     }
 
     [Fact]
-    public async Task DeleteSpaceService_ReturnsFalseWhenMissing()
+    public async Task DeleteSpaceService_ThrowsWhenMissing()
     {
         var repository = Substitute.For<ISpaceRepository>();
         var id = Guid.NewGuid();
         repository.GetByIdAsync(id).Returns((Space?)null);
-        var service = new DeleteSpaceService(repository);
+        var service = new DeleteSpaceService(repository, NullLogger<DeleteSpaceService>.Instance);
 
-        var result = await service.ExecuteAsync(id);
+        var act = () => service.ExecuteAsync(id);
 
-        result.Should().BeFalse();
+        await act.Should().ThrowAsync<NotFoundException>();
         await repository.DidNotReceive().UpdateAsync(Arg.Any<Space>());
     }
 
@@ -363,26 +363,25 @@ public class ServicesBehaviorTests
         var repository = Substitute.For<ISpaceRepository>();
         var space = NewSpace();
         repository.GetByIdAsync(space.Id).Returns(space);
-        var service = new DeleteSpaceService(repository);
+        var service = new DeleteSpaceService(repository, NullLogger<DeleteSpaceService>.Instance);
 
-        var result = await service.ExecuteAsync(space.Id);
+        await service.ExecuteAsync(space.Id);
 
-        result.Should().BeTrue();
         space.IsActive.Should().BeFalse();
         await repository.Received(1).UpdateAsync(space);
     }
 
     [Fact]
-    public async Task GetSpaceService_ReturnsNullWhenMissing()
+    public async Task GetSpaceService_ThrowsWhenMissing()
     {
         var repository = Substitute.For<ISpaceRepository>();
         var id = Guid.NewGuid();
         repository.GetByIdAsync(id).Returns((Space?)null);
-        var service = new GetSpaceService(repository);
+        var service = new GetSpaceService(repository, NullLogger<GetSpaceService>.Instance);
 
-        var result = await service.ExecuteAsync(id);
+        var act = () => service.ExecuteAsync(id);
 
-        result.Should().BeNull();
+        await act.Should().ThrowAsync<NotFoundException>();
     }
 
     [Fact]
@@ -391,7 +390,7 @@ public class ServicesBehaviorTests
         var repository = Substitute.For<ISpaceRepository>();
         var space = NewSpace();
         repository.GetByIdAsync(space.Id).Returns(space);
-        var service = new GetSpaceService(repository);
+        var service = new GetSpaceService(repository, NullLogger<GetSpaceService>.Instance);
 
         var result = await service.ExecuteAsync(space.Id);
 
@@ -407,7 +406,7 @@ public class ServicesBehaviorTests
     {
         var repository = Substitute.For<ISpaceRepository>();
         repository.GetAllAsync(stationId).Returns([NewSpace("A-01"), NewSpace("B-02")]);
-        var service = new GetAllSpacesService(repository);
+        var service = new GetAllSpacesService(repository, NullLogger<GetAllSpacesService>.Instance);
 
         var results = (await service.ExecuteAsync(stationId)).ToArray();
 
@@ -416,16 +415,16 @@ public class ServicesBehaviorTests
     }
 
     [Fact]
-    public async Task ReleaseSpaceService_ReturnsNullWhenMissing()
+    public async Task ReleaseSpaceService_ThrowsWhenMissing()
     {
         var repository = Substitute.For<ISpaceRepository>();
         var id = Guid.NewGuid();
         repository.GetByIdAsync(id).Returns((Space?)null);
-        var service = new ReleaseSpaceService(repository);
+        var service = new ReleaseSpaceService(repository, NullLogger<ReleaseSpaceService>.Instance);
 
-        var result = await service.ExecuteAsync(id);
+        var act = () => service.ExecuteAsync(id);
 
-        result.Should().BeNull();
+        await act.Should().ThrowAsync<NotFoundException>();
         await repository.DidNotReceive().UpdateAsync(Arg.Any<Space>());
     }
 
@@ -436,7 +435,7 @@ public class ServicesBehaviorTests
         var space = NewSpace();
         space.Occupy(VehicleType.Scooter);
         repository.GetByIdAsync(space.Id).Returns(space);
-        var service = new ReleaseSpaceService(repository);
+        var service = new ReleaseSpaceService(repository, NullLogger<ReleaseSpaceService>.Instance);
 
         var result = await service.ExecuteAsync(space.Id);
 
@@ -452,12 +451,67 @@ public class ServicesBehaviorTests
         var repository = Substitute.For<ISpaceRepository>();
         var space = new Space(3, "A-01", VehicleType.Bicycle, false);
         repository.GetByIdAsync(space.Id).Returns(space);
-        var service = new OccupySpaceService(repository);
+        var service = new OccupySpaceService(repository, NullLogger<OccupySpaceService>.Instance);
 
         var act = () => service.ExecuteAsync(space.Id, new OccupySpaceRequest(VehicleType.Scooter));
 
         await act.Should().ThrowAsync<SpaceException>();
         await repository.DidNotReceive().UpdateAsync(Arg.Any<Space>());
+    }
+
+    [Fact]
+    public async Task CreateStationService_PropagatesInvalidAddressArgumentException()
+    {
+        var repository = Substitute.For<IStationRepository>();
+        var service = new CreateStationService(repository, NullLogger<CreateStationService>.Instance);
+        var invalidAddress = new AddressRequest("Rua A", "1", "Centro", "Curitiba", "XX", "80000123", null);
+
+        var act = () => service.ExecuteAsync(StationRequest(address: invalidAddress));
+
+        (await act.Should().ThrowAsync<ArgumentException>()).WithParameterName("state");
+        await repository.DidNotReceive().AddAsync(Arg.Any<Station>());
+    }
+
+    [Fact]
+    public async Task UpdateStationService_PropagatesInvalidAddressArgumentException()
+    {
+        var repository = Substitute.For<IStationRepository>();
+        repository.GetByIdWithSpacesAsync(7).Returns(NewStation());
+        var service = new UpdateStationService(repository, NullLogger<UpdateStationService>.Instance);
+        var invalidAddress = new AddressRequest("Rua A", "1", "Centro", "Curitiba", "PR", "123", null);
+
+        var act = () => service.ExecuteAsync(7, UpdateStationRequest(address: invalidAddress));
+
+        (await act.Should().ThrowAsync<ArgumentException>()).WithParameterName("zipCode");
+        await repository.DidNotReceive().UpdateAsync(Arg.Any<Station>());
+    }
+
+    [Fact]
+    public async Task CreateSpaceService_PropagatesStationExceptionWhenStationCannotAcceptSpace()
+    {
+        var spaceRepository = Substitute.For<ISpaceRepository>();
+        var stationRepository = Substitute.For<IStationRepository>();
+        var maintenanceStation = new Station("Central", ValidAddress(), 4, true, null, null, StationStatus.Maintenance);
+        stationRepository.GetByIdWithSpacesAsync(3).Returns(maintenanceStation);
+        var service = new CreateSpaceService(spaceRepository, stationRepository, NullLogger<CreateSpaceService>.Instance);
+
+        var act = () => service.ExecuteAsync(SpaceRequest());
+
+        await act.Should().ThrowAsync<StationException>().WithMessage("*inativa ou em manutenção*");
+        await spaceRepository.DidNotReceive().AddAsync(Arg.Any<Space>());
+    }
+
+    [Fact]
+    public async Task GetStationService_PropagatesUnexpectedRepositoryExceptionWithoutWrapping()
+    {
+        var repository = Substitute.For<IStationRepository>();
+        repository.GetByIdWithSpacesAsync(9)
+            .Returns<Task<Station?>>(_ => throw new InvalidOperationException("Database unavailable"));
+        var service = new GetStationService(repository, NullLogger<GetStationService>.Instance);
+
+        var act = () => service.ExecuteAsync(9);
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Database unavailable");
     }
 
     private static AddressRequest AddressRequest() => new("Rua A", "1", "Centro", "Curitiba", "PR", "80000123", null);
