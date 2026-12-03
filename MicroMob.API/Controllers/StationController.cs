@@ -37,6 +37,7 @@ public class StationController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(StationResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create([FromBody] CreateStationRequest request)
     {
         var response = await _createStationService.ExecuteAsync(request);
@@ -58,10 +59,6 @@ public class StationController : ControllerBase
     public async Task<IActionResult> GetStationById(long id)
     {
         var response = await _getStationService.ExecuteAsync(id);
-
-        if (response is null)
-            return NotFound(new { error = $"Estação com ID '{id}' não encontrada." });
-
         return Ok(response);
     }
 
@@ -70,10 +67,7 @@ public class StationController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetSpacesByStation(long id)
     {
-        var station = await _getStationService.ExecuteAsync(id);
-
-        if (station is null)
-            return NotFound(new { error = $"Estação com ID '{id}' não encontrada." });
+        await _getStationService.ExecuteAsync(id);
 
         var spaces = await _getAllSpacesService.ExecuteAsync(id);
         return Ok(spaces);
@@ -83,13 +77,10 @@ public class StationController : ControllerBase
     [ProducesResponseType(typeof(StationResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Update(long id, [FromBody] UpdateStationRequest request)
     {
         var response = await _updateStationService.ExecuteAsync(id, request);
-
-        if (response is null)
-            return NotFound(new { error = $"Estação com ID '{id}' não encontrada." });
-
         return Ok(response);
     }
 
@@ -100,10 +91,6 @@ public class StationController : ControllerBase
     public async Task<IActionResult> ChangeStatus(long id, [FromBody] UpdateStationStatusRequest request)
     {
         var response = await _changeStationStatusService.ExecuteAsync(id, request);
-
-        if (response is null)
-            return NotFound(new { error = $"Estação com ID '{id}' não encontrada." });
-
         return Ok(response);
     }
 
@@ -113,11 +100,7 @@ public class StationController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(long id)
     {
-        var deleted = await _deleteStationService.ExecuteAsync(id);
-
-        if (!deleted)
-            return NotFound(new { error = $"Estação com ID '{id}' não encontrada." });
-
+        await _deleteStationService.ExecuteAsync(id);
         return NoContent();
     }
 }

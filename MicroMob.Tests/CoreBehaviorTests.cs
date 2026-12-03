@@ -6,6 +6,7 @@ using MicroMob.Core.Interfaces;
 using MicroMob.Core.Models;
 using MicroMob.Core.Models.Exceptions;
 using MicroMob.Core.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace MicroMob.Tests;
@@ -82,16 +83,16 @@ public class CoreBehaviorTests
     }
 
     [Fact]
-    public async Task OccupySpaceService_ExecuteAsync_WhenSpaceDoesNotExist_ReturnsNullWithoutUpdating()
+    public async Task OccupySpaceService_ExecuteAsync_WhenSpaceDoesNotExist_ThrowsWithoutUpdating()
     {
         var repository = Substitute.For<ISpaceRepository>();
         var id = Guid.NewGuid();
         repository.GetByIdAsync(id).Returns((Space?)null);
-        var service = new OccupySpaceService(repository);
+        var service = new OccupySpaceService(repository, NullLogger<OccupySpaceService>.Instance);
 
-        var result = await service.ExecuteAsync(id, new OccupySpaceRequest(VehicleType.Scooter));
+        var act = () => service.ExecuteAsync(id, new OccupySpaceRequest(VehicleType.Scooter));
 
-        result.Should().BeNull();
+        await act.Should().ThrowAsync<NotFoundException>();
         await repository.DidNotReceive().UpdateAsync(Arg.Any<Space>());
     }
 
@@ -101,7 +102,7 @@ public class CoreBehaviorTests
         var repository = Substitute.For<ISpaceRepository>();
         var space = new Space(1, "A-01", VehicleType.Shared, hasChargingPoint: false);
         repository.GetByIdAsync(space.Id).Returns(space);
-        var service = new OccupySpaceService(repository);
+        var service = new OccupySpaceService(repository, NullLogger<OccupySpaceService>.Instance);
 
         var result = await service.ExecuteAsync(space.Id, new OccupySpaceRequest(VehicleType.Scooter));
 
