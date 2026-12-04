@@ -17,8 +17,9 @@ public class ServicesBehaviorTests
     public async Task CreateStationService_RejectsDuplicateNormalizedNameWithoutAdding()
     {
         var repository = Substitute.For<IStationRepository>();
+        var userRepository = Substitute.For<IUserRepository>();
         repository.ExistsByNameAsync("Central").Returns(true);
-        var service = new CreateStationService(repository, NullLogger<CreateStationService>.Instance);
+        var service = new CreateStationService(repository, userRepository, NullLogger<CreateStationService>.Instance);
 
         var act = () => service.ExecuteAsync(StationRequest(name: " Central "));
 
@@ -31,7 +32,9 @@ public class ServicesBehaviorTests
     public async Task CreateStationService_SkipsDuplicateLookupForBlankNameAndPropagatesValidationError()
     {
         var repository = Substitute.For<IStationRepository>();
-        var service = new CreateStationService(repository, NullLogger<CreateStationService>.Instance);
+        var userRepository = Substitute.For<IUserRepository>();
+        userRepository.GetByIdWithStationsAsync(1).Returns(NewUser());
+        var service = new CreateStationService(repository, userRepository, NullLogger<CreateStationService>.Instance);
 
         var act = () => service.ExecuteAsync(StationRequest(name: "  "));
 
@@ -41,27 +44,71 @@ public class ServicesBehaviorTests
     }
 
     [Fact]
-    public async Task CreateStationService_AddsValidStationAndReturnsMappedResponse()
+    public async Task CreateStationService_AddsValidStationPromotesCustomerToOperatorAndReturnsMappedResponse()
     {
         var repository = Substitute.For<IStationRepository>();
-        var service = new CreateStationService(repository, NullLogger<CreateStationService>.Instance);
+        var userRepository = Substitute.For<IUserRepository>();
+        var customer = NewUser(UserRole.Customer);
+        userRepository.GetByIdWithStationsAsync(1).Returns(customer);
+        var service = new CreateStationService(repository, userRepository, NullLogger<CreateStationService>.Instance);
 
         var response = await service.ExecuteAsync(StationRequest(name: " Central ", referencePoint: " Entrance "));
 
+        response.UserId.Should().Be(1);
         response.Name.Should().Be("Central");
         response.ReferencePoint.Should().Be("Entrance");
         response.TotalCapacity.Should().Be(4);
         response.Address.ZipCode.Should().Be("80000123");
-        await repository.Received(1).AddAsync(Arg.Is<Station>(station => station.Name == "Central"));
+        customer.Role.Should().Be(UserRole.Operator);
+        customer.Stations.Should().HaveCount(1);
+        await repository.Received(1).AddAsync(Arg.Is<Station>(station => station.Name == "Central" && station.UserId == 1));
+        await userRepository.Received(1).UpdateAsync(customer);
+    }
+
+    [Fact]
+    public async Task CreateStationService_PreservesAdminRoleWithoutDemotingOrExtraUserUpdate()
+    {
+        var repository = Substitute.For<IStationRepository>();
+        var userRepository = Substitute.For<IUserRepository>();
+        var admin = NewUser(UserRole.Admin);
+        userRepository.GetByIdWithStationsAsync(1).Returns(admin);
+        var service = new CreateStationService(repository, userRepository, NullLogger<CreateStationService>.Instance);
+
+        await service.ExecuteAsync(StationRequest());
+
+        admin.Role.Should().Be(UserRole.Admin);
+        admin.Stations.Should().HaveCount(1);
+        await repository.Received(1).AddAsync(Arg.Any<Station>());
+        await userRepository.DidNotReceive().UpdateAsync(Arg.Any<User>());
+    }
+
+    [Fact]
+    public async Task CreateStationService_RejectsMissingUserAndInactiveUser()
+    {
+        var repository = Substitute.For<IStationRepository>();
+        var userRepository = Substitute.For<IUserRepository>();
+        userRepository.GetByIdWithStationsAsync(99).Returns((User?)null);
+        var inactiveUser = NewUser(UserRole.Customer);
+        inactiveUser.ChangeStatus(UserStatus.Inactive);
+        userRepository.GetByIdWithStationsAsync(2).Returns(inactiveUser);
+        var service = new CreateStationService(repository, userRepository, NullLogger<CreateStationService>.Instance);
+
+        await FluentActions.Invoking(() => service.ExecuteAsync(StationRequest(userId: 99)))
+            .Should().ThrowAsync<NotFoundException>();
+        await FluentActions.Invoking(() => service.ExecuteAsync(StationRequest(userId: 2)))
+            .Should().ThrowAsync<UserException>();
+        await repository.DidNotReceive().AddAsync(Arg.Any<Station>());
     }
 
     [Fact]
     public async Task CreateStationService_RejectsNullAddress()
     {
         var repository = Substitute.For<IStationRepository>();
-        var service = new CreateStationService(repository, NullLogger<CreateStationService>.Instance);
+        var userRepository = Substitute.For<IUserRepository>();
+        userRepository.GetByIdWithStationsAsync(1).Returns(NewUser());
+        var service = new CreateStationService(repository, userRepository, NullLogger<CreateStationService>.Instance);
 
-        var act = () => service.ExecuteAsync(new CreateStationRequest("Central", null!, 4, true, null, null, StationStatus.Active, null));
+        var act = () => service.ExecuteAsync(new CreateStationRequest(1, "Central", null!, 4, true, null, null, StationStatus.Active, null));
 
         (await act.Should().ThrowAsync<StationException>()).Which.ParamName.Should().Be("Address");
         await repository.DidNotReceive().AddAsync(Arg.Any<Station>());
@@ -463,7 +510,9 @@ public class ServicesBehaviorTests
     public async Task CreateStationService_PropagatesInvalidAddressArgumentException()
     {
         var repository = Substitute.For<IStationRepository>();
-        var service = new CreateStationService(repository, NullLogger<CreateStationService>.Instance);
+        var userRepository = Substitute.For<IUserRepository>();
+        userRepository.GetByIdWithStationsAsync(1).Returns(NewUser());
+        var service = new CreateStationService(repository, userRepository, NullLogger<CreateStationService>.Instance);
         var invalidAddress = new AddressRequest("Rua A", "1", "Centro", "Curitiba", "XX", "80000123", null);
 
         var act = () => service.ExecuteAsync(StationRequest(address: invalidAddress));
@@ -491,7 +540,7 @@ public class ServicesBehaviorTests
     {
         var spaceRepository = Substitute.For<ISpaceRepository>();
         var stationRepository = Substitute.For<IStationRepository>();
-        var maintenanceStation = new Station("Central", ValidAddress(), 4, true, null, null, StationStatus.Maintenance);
+        var maintenanceStation = new Station(1, "Central", ValidAddress(), 4, true, null, null, StationStatus.Maintenance);
         stationRepository.GetByIdWithSpacesAsync(3).Returns(maintenanceStation);
         var service = new CreateSpaceService(spaceRepository, stationRepository, NullLogger<CreateSpaceService>.Instance);
 
@@ -519,8 +568,9 @@ public class ServicesBehaviorTests
     private static CreateStationRequest StationRequest(
         string name = "Central",
         AddressRequest? address = null,
-        string? referencePoint = null) =>
-        new(name, address ?? AddressRequest(), 4, true, null, null, StationStatus.Active, referencePoint);
+        string? referencePoint = null,
+        long userId = 1) =>
+        new(userId, name, address ?? AddressRequest(), 4, true, null, null, StationStatus.Active, referencePoint);
 
     private static UpdateStationRequest UpdateStationRequest(
         string name = "Changed",
@@ -537,7 +587,10 @@ public class ServicesBehaviorTests
     private static Address ValidAddress() => Address.Create("Rua A", "1", "Centro", "Curitiba", "PR", "80000123");
 
     private static Station NewStation(string name = "Central") =>
-        new(name, ValidAddress(), 4, true, null, null, StationStatus.Active);
+        new(1, name, ValidAddress(), 4, true, null, null, StationStatus.Active);
+
+    private static User NewUser(UserRole role = UserRole.Customer) =>
+        new("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create("52998224725"), ValidAddress(), role);
 
     private static Space NewSpace(string code = "A-01") => new(3, code, VehicleType.Shared, false);
 }

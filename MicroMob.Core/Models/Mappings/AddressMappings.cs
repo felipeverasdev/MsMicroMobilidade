@@ -1,4 +1,4 @@
-﻿using MicroMob.Core.Domain.ValueObjects;
+using MicroMob.Core.Domain.ValueObjects;
 
 namespace MicroMob.Core.Models.Mappings;
 

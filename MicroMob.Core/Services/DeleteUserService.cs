@@ -1,0 +1,50 @@
+using MicroMob.Core.Interfaces;
+using MicroMob.Core.Models.Exceptions;
+using Microsoft.Extensions.Logging;
+
+namespace MicroMob.Core.Services;
+
+public class DeleteUserService
+{
+    private readonly IUserRepository _repository;
+    private readonly ILogger<DeleteUserService> _logger;
+
+    public DeleteUserService(IUserRepository repository, ILogger<DeleteUserService> logger)
+    {
+        _repository = repository;
+        _logger = logger;
+    }
+
+    public async Task ExecuteAsync(long id)
+    {
+        try
+        {
+            _logger.LogDebug("Attempting to delete user with ID {UserId}", id);
+            var user = await _repository.GetByIdWithStationsAsync(id);
+
+            if (user is null)
+                throw new NotFoundException($"Não foi possível encontrar o usuário com o ID '{id}'.", nameof(id));
+
+            user.Deactivate();
+
+            await _repository.UpdateAsync(user);
+
+            _logger.LogInformation("User with ID {UserId} deleted successfully", id);
+        }
+        catch (NotFoundException)
+        {
+            _logger.LogWarning("User with ID {UserId} not found", id);
+            throw;
+        }
+        catch (UserException ex)
+        {
+            _logger.LogWarning("Business rule violation while deleting user {UserId} on field {Field}", id, ex.ParamName);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An unexpected error occurred while deleting user with ID {UserId}", id);
+            throw;
+        }
+    }
+}
