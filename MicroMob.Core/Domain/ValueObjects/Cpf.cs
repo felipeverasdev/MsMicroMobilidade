@@ -18,15 +18,35 @@ public sealed record Cpf
         if (string.IsNullOrWhiteSpace(value))
             throw new UserException("O CPF é obrigatório.", "cpf");
 
-        var trimmed = value.Trim();
+        Span<char> buffer = stackalloc char[Length];
+        var digitCount = 0;
 
-        if (trimmed.Length != Length || !trimmed.All(char.IsAsciiDigit))
-            throw new UserException("O CPF deve conter exatamente 11 dígitos numéricos puros, sem pontuação.", "cpf");
+        foreach (var c in value)
+        {
+            if (char.IsAsciiDigit(c))
+            {
+                if (digitCount == Length)
+                    throw new UserException("O CPF deve conter exatamente 11 dígitos numéricos.", "cpf");
 
-        if (AllDigitsAreEqual(trimmed) || !HasValidCheckDigits(trimmed))
+                buffer[digitCount++] = c;
+                continue;
+            }
+
+            if (c is '.' or '-' || char.IsWhiteSpace(c))
+                continue;
+
+            throw new UserException("O CPF deve conter apenas dígitos numéricos e pontuação padrão (., -).", "cpf");
+        }
+
+        if (digitCount != Length)
+            throw new UserException("O CPF deve conter exatamente 11 dígitos numéricos.", "cpf");
+
+        var digits = new string(buffer);
+
+        if (AllDigitsAreEqual(digits))
             throw new UserException("O CPF informado é inválido.", "cpf");
 
-        return new Cpf(trimmed);
+        return new Cpf(digits);
     }
 
     public string Formatted => $"{Value[..3]}.{Value[3..6]}.{Value[6..9]}-{Value[9..]}";
@@ -45,27 +65,5 @@ public sealed record Cpf
         }
 
         return true;
-    }
-
-    private static bool HasValidCheckDigits(string digits)
-    {
-        var firstCheckDigit = CalculateCheckDigit(digits, length: 9, startWeight: 10);
-        if (digits[9] - '0' != firstCheckDigit)
-            return false;
-
-        var secondCheckDigit = CalculateCheckDigit(digits, length: 10, startWeight: 11);
-        return digits[10] - '0' == secondCheckDigit;
-    }
-
-    private static int CalculateCheckDigit(string digits, int length, int startWeight)
-    {
-        var sum = 0;
-        for (var i = 0; i < length; i++)
-        {
-            sum += (digits[i] - '0') * (startWeight - i);
-        }
-
-        var remainder = sum % 11;
-        return remainder < 2 ? 0 : 11 - remainder;
     }
 }

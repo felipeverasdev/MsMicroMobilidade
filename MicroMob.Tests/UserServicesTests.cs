@@ -71,7 +71,24 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task CreateUserService_RejectsFormattedCpfBeforeQueryingRepository()
+    public async Task CreateUserService_NormalizesFormattedCpfWhenCreatingUser()
+    {
+        var repository = Substitute.For<IUserRepository>();
+        var service = new CreateUserService(repository, NullLogger<CreateUserService>.Instance);
+
+        var response = await service.ExecuteAsync(new CreateUserRequest(
+            "Maria Silva",
+            "maria@micromob.com",
+            ValidCpf1Formatted,
+            SampleAddressRequest(),
+            UserRole.Customer));
+
+        response.Cpf.Should().Be("***.982.247-**");
+        await repository.Received(1).AddAsync(Arg.Is<User>(u => u.Cpf.Value == ValidCpf1));
+    }
+
+    [Fact]
+    public async Task CreateUserService_RejectsInvalidCpfBeforeQueryingRepository()
     {
         var repository = Substitute.For<IUserRepository>();
         var service = new CreateUserService(repository, NullLogger<CreateUserService>.Instance);
@@ -79,7 +96,7 @@ public class UserServicesTests
         var act = () => service.ExecuteAsync(new CreateUserRequest(
             "Maria Silva",
             "maria@micromob.com",
-            ValidCpf1Formatted,
+            "11111111111",
             SampleAddressRequest(),
             UserRole.Customer));
 

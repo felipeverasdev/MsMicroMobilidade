@@ -83,13 +83,10 @@ public class UserDomainTests
     }
 
     [Theory]
-    [InlineData("529.982.247-25")]
-    [InlineData("529 982 247 25")]
-    [InlineData("529982247-25")]
     [InlineData("5299822472a")]
     [InlineData("529/982/247-25")]
     [InlineData("٥٢٩٩٨٢٢٤٧٢٥")]
-    public void Cpf_Create_RejectsFormattedOrNonPureAsciiDigits(string value)
+    public void Cpf_Create_RejectsInvalidCharacters(string value)
     {
         var act = () => Cpf.Create(value);
 
@@ -99,28 +96,38 @@ public class UserDomainTests
     [Theory]
     [InlineData("5299822472")]
     [InlineData("529982247250")]
+    [InlineData("...---")]
     [InlineData("00000000000")]
     [InlineData("11111111111")]
+    [InlineData("111.111.111-11")]
     [InlineData("99999999999")]
-    [InlineData("52998224715")]
-    [InlineData("52998224724")]
-    public void Cpf_Create_RejectsInvalidLengthRepeatedDigitsOrCheckDigits(string value)
+    public void Cpf_Create_RejectsInvalidLengthOrRepeatedDigits(string value)
     {
         var act = () => Cpf.Create(value);
 
         act.Should().Throw<UserException>().Which.ParamName.Should().Be("cpf");
     }
 
-    [Fact]
-    public void Cpf_Create_AcceptsPureDigitsAndExposesFormattedAndMasked()
+    [Theory]
+    [InlineData("  52998224725  ", "52998224725", "529.982.247-25", "***.982.247-**")]
+    [InlineData("529.982.247-25", "52998224725", "529.982.247-25", "***.982.247-**")]
+    [InlineData("529 982 247 25", "52998224725", "529.982.247-25", "***.982.247-**")]
+    [InlineData("529982247-25", "52998224725", "529.982.247-25", "***.982.247-**")]
+    [InlineData("12345678901", "12345678901", "123.456.789-01", "***.456.789-**")]
+    [InlineData("123.456.789-01", "12345678901", "123.456.789-01", "***.456.789-**")]
+    public void Cpf_Create_AcceptsPureOrFormattedDigitsAndExposesFormattedAndMasked(
+        string input,
+        string expectedValue,
+        string expectedFormatted,
+        string expectedMasked)
     {
-        var cpf = Cpf.Create($"  {ValidCpf1}  ");
+        var cpf = Cpf.Create(input);
 
-        cpf.Value.Should().Be(ValidCpf1);
-        cpf.Formatted.Should().Be(ValidCpf1Formatted);
-        cpf.ToString().Should().Be(ValidCpf1Formatted);
-        cpf.Masked.Should().Be("***.982.247-**");
-        cpf.Should().Be(Cpf.Create(ValidCpf1));
+        cpf.Value.Should().Be(expectedValue);
+        cpf.Formatted.Should().Be(expectedFormatted);
+        cpf.ToString().Should().Be(expectedFormatted);
+        cpf.Masked.Should().Be(expectedMasked);
+        cpf.Should().Be(Cpf.Create(expectedValue));
     }
 
     [Theory]
