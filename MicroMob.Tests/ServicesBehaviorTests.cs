@@ -332,14 +332,14 @@ public class ServicesBehaviorTests
     public async Task UpdateSpaceService_ThrowsWhenMissingWithoutCheckingUniqueness()
     {
         var repository = Substitute.For<ISpaceRepository>();
-        var id = Guid.NewGuid();
+        const long id = 10;
         repository.GetByIdAsync(id).Returns((Space?)null);
         var service = new UpdateSpaceService(repository, NullLogger<UpdateSpaceService>.Instance);
 
         var act = () => service.ExecuteAsync(id, SpaceUpdateRequest());
 
         await act.Should().ThrowAsync<NotFoundException>();
-        await repository.DidNotReceive().ExistsByCodeExcludingIdAsync(Arg.Any<string>(), Arg.Any<Guid>());
+        await repository.DidNotReceive().ExistsByCodeExcludingIdAsync(Arg.Any<string>(), Arg.Any<long>());
         await repository.DidNotReceive().UpdateAsync(Arg.Any<Space>());
     }
 
@@ -386,7 +386,7 @@ public class ServicesBehaviorTests
         var act = () => service.ExecuteAsync(space.Id, SpaceUpdateRequest(code: " "));
 
         await act.Should().ThrowAsync<SpaceException>();
-        await repository.DidNotReceive().ExistsByCodeExcludingIdAsync(Arg.Any<string>(), Arg.Any<Guid>());
+        await repository.DidNotReceive().ExistsByCodeExcludingIdAsync(Arg.Any<string>(), Arg.Any<long>());
         await repository.DidNotReceive().UpdateAsync(Arg.Any<Space>());
     }
 
@@ -394,7 +394,7 @@ public class ServicesBehaviorTests
     public async Task DeleteSpaceService_ThrowsWhenMissing()
     {
         var repository = Substitute.For<ISpaceRepository>();
-        var id = Guid.NewGuid();
+        const long id = 11;
         repository.GetByIdAsync(id).Returns((Space?)null);
         var service = new DeleteSpaceService(repository, NullLogger<DeleteSpaceService>.Instance);
 
@@ -422,7 +422,7 @@ public class ServicesBehaviorTests
     public async Task GetSpaceService_ThrowsWhenMissing()
     {
         var repository = Substitute.For<ISpaceRepository>();
-        var id = Guid.NewGuid();
+        const long id = 12;
         repository.GetByIdAsync(id).Returns((Space?)null);
         var service = new GetSpaceService(repository, NullLogger<GetSpaceService>.Instance);
 
@@ -465,7 +465,7 @@ public class ServicesBehaviorTests
     public async Task ReleaseSpaceService_ThrowsWhenMissing()
     {
         var repository = Substitute.For<ISpaceRepository>();
-        var id = Guid.NewGuid();
+        const long id = 13;
         repository.GetByIdAsync(id).Returns((Space?)null);
         var service = new ReleaseSpaceService(repository, NullLogger<ReleaseSpaceService>.Instance);
 

@@ -89,7 +89,7 @@ GET {{API_HostAddress}}/api/v1/spaces
 Accept: application/json
 
 ### Ocupar vaga
-PATCH {{API_HostAddress}}/api/v1/spaces/00000000-0000-0000-0000-000000000000/occupy
+PATCH {{API_HostAddress}}/api/v1/spaces/1/occupy
 Content-Type: application/json
 X-User-Id: 1
 
@@ -98,11 +98,11 @@ X-User-Id: 1
 }
 
 ### Liberar vaga
-PATCH {{API_HostAddress}}/api/v1/spaces/00000000-0000-0000-0000-000000000000/release
+PATCH {{API_HostAddress}}/api/v1/spaces/1/release
 X-User-Id: 1
 
 ### Excluir vaga (soft delete)
-DELETE {{API_HostAddress}}/api/v1/spaces/00000000-0000-0000-0000-000000000000
+DELETE {{API_HostAddress}}/api/v1/spaces/1
 X-User-Id: 1
 
 ### Criar usuário

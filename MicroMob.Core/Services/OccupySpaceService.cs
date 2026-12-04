@@ -17,7 +17,7 @@ public class OccupySpaceService
         _logger = logger;
     }
 
-    public async Task<SpaceResponse> ExecuteAsync(Guid id, OccupySpaceRequest request)
+    public async Task<SpaceResponse> ExecuteAsync(long id, OccupySpaceRequest request)
     {
         try
         {

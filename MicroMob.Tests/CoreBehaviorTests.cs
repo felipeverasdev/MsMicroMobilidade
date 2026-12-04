@@ -86,7 +86,7 @@ public class CoreBehaviorTests
     public async Task OccupySpaceService_ExecuteAsync_WhenSpaceDoesNotExist_ThrowsWithoutUpdating()
     {
         var repository = Substitute.For<ISpaceRepository>();
-        var id = Guid.NewGuid();
+        const long id = 99;
         repository.GetByIdAsync(id).Returns((Space?)null);
         var service = new OccupySpaceService(repository, NullLogger<OccupySpaceService>.Instance);
 

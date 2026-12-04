@@ -15,7 +15,7 @@ public class DeleteSpaceService
         _logger = logger;
     }
 
-    public async Task ExecuteAsync(Guid id)
+    public async Task ExecuteAsync(long id)
     {
         try
         {

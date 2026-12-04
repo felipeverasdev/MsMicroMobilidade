@@ -17,7 +17,7 @@ public class GetSpaceService
         _logger = logger;
     }
 
-    public async Task<SpaceResponse> ExecuteAsync(Guid id)
+    public async Task<SpaceResponse> ExecuteAsync(long id)
     {
         try
         {

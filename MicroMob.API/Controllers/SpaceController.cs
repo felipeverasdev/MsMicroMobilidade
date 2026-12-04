@@ -58,58 +58,58 @@ public class SpaceController : ControllerBase
         return Ok(response);
     }
 
-    [HttpGet("{id:guid}")]
+    [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetSpaceById(Guid id)
+    public async Task<IActionResult> GetSpaceById(long id)
     {
         var response = await _getSpaceService.ExecuteAsync(id);
         return Ok(response);
     }
 
-    [HttpPut("{id:guid}")]
+    [HttpPut("{id:long}")]
     [RequireUserRole(UserRole.Operator, UserRole.Admin)]
     [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateSpaceRequest request)
+    public async Task<IActionResult> Update(long id, [FromBody] UpdateSpaceRequest request)
     {
         var response = await _updateSpaceService.ExecuteAsync(id, request);
         return Ok(response);
     }
 
-    [HttpPatch("{id:guid}/occupy")]
+    [HttpPatch("{id:long}/occupy")]
     [RequireUserRole(UserRole.Customer, UserRole.Operator, UserRole.Admin)]
     [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Occupy(Guid id, [FromBody] OccupySpaceRequest request)
+    public async Task<IActionResult> Occupy(long id, [FromBody] OccupySpaceRequest request)
     {
         var response = await _occupySpaceService.ExecuteAsync(id, request);
         return Ok(response);
     }
 
-    [HttpPatch("{id:guid}/release")]
+    [HttpPatch("{id:long}/release")]
     [RequireUserRole(UserRole.Customer, UserRole.Operator, UserRole.Admin)]
     [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Release(Guid id)
+    public async Task<IActionResult> Release(long id)
     {
         var response = await _releaseSpaceService.ExecuteAsync(id);
         return Ok(response);
     }
 
-    [HttpDelete("{id:guid}")]
+    [HttpDelete("{id:long}")]
     [RequireUserRole(UserRole.Operator, UserRole.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(Guid id)
+    public async Task<IActionResult> Delete(long id)
     {
         await _deleteSpaceService.ExecuteAsync(id);
         return NoContent();

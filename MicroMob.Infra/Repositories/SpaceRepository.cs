@@ -26,7 +26,7 @@ public class SpaceRepository : ISpaceRepository
             .AnyAsync(s => s.Code == code);
     }
 
-    public async Task<bool> ExistsByCodeExcludingIdAsync(string code, Guid excludedId)
+    public async Task<bool> ExistsByCodeExcludingIdAsync(string code, long excludedId)
     {
         return await _context.Spaces
             .AnyAsync(s => s.Code == code && s.Id != excludedId);
@@ -42,7 +42,7 @@ public class SpaceRepository : ISpaceRepository
         return await query.ToListAsync();
     }
 
-    public async Task<Space?> GetByIdAsync(Guid id)
+    public async Task<Space?> GetByIdAsync(long id)
     {
         return await _context.Spaces
             .Include(s => s.Station)
