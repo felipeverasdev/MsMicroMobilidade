@@ -19,9 +19,9 @@ namespace MicroMob.Infra.Migrations
 
             modelBuilder.Entity("MicroMob.Core.Domain.Entities.Space", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("AllowedVehicleType")
                         .HasColumnType("INTEGER");

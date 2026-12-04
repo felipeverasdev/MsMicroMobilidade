@@ -6,8 +6,8 @@ public interface ISpaceRepository
 {
     Task AddAsync(Space space);
     Task<bool> ExistsByCodeAsync(string code);
-    Task<bool> ExistsByCodeExcludingIdAsync(string code, Guid excludedId);
+    Task<bool> ExistsByCodeExcludingIdAsync(string code, long excludedId);
     Task<IEnumerable<Space>> GetAllAsync(long? stationId = null);
-    Task<Space?> GetByIdAsync(Guid id);
+    Task<Space?> GetByIdAsync(long id);
     Task UpdateAsync(Space space);
 }

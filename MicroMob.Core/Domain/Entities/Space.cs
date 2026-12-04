@@ -5,7 +5,7 @@ namespace MicroMob.Core.Domain.Entities;
 
 public class Space : BaseEntity
 {
-    public Guid Id { get; private set; }
+    public long Id { get; private set; }
     public string Code { get; private set; } = null!;
     public VehicleType AllowedVehicleType { get; private set; }
     public bool HasChargingPoint { get; private set; }
@@ -26,7 +26,6 @@ public class Space : BaseEntity
 
         ValidateDetails(code, allowedVehicleType, hasChargingPoint);
 
-        Id = Guid.NewGuid();
         StationId = stationId;
         Code = code.Trim().ToUpperInvariant();
         AllowedVehicleType = allowedVehicleType;
