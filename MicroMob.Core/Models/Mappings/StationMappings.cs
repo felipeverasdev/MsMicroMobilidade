@@ -11,6 +11,7 @@ public static class StationMappings
             throw new StationException("O endereço da estação é obrigatório.", nameof(request.Address));
 
         return new Station(
+            request.UserId,
             request.Name,
             request.Address.ToDomain(),
             request.TotalCapacity,
@@ -24,6 +25,7 @@ public static class StationMappings
     public static StationResponse ToResponse(this Station station)
         => new StationResponse(
             station.Id,
+            station.UserId,
             station.Name,
             station.Address.ToResponse(),
             station.ReferencePoint,

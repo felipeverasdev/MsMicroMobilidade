@@ -9,6 +9,8 @@ public class Station : BaseEntity
     private readonly List<Space> _spaces = [];
 
     public long Id { get; private set; }
+    public long UserId { get; private set; }
+    public User? User { get; private set; }
     public string Name { get; private set; } = null!;
     public Address Address { get; private set; } = null!;
     public string? ReferencePoint { get; private set; }
@@ -28,6 +30,7 @@ public class Station : BaseEntity
     }
 
     public Station(
+        long userId,
         string name,
         Address address,
         int totalCapacity,
@@ -37,9 +40,13 @@ public class Station : BaseEntity
         StationStatus status,
         string? referencePoint = null)
     {
+        if (userId <= 0)
+            throw new StationException("A estação deve estar vinculada a um usuário válido.", nameof(userId));
+
         ValidateDetails(name, address, totalCapacity, is24Hours, openingTime, closingTime);
         ValidateStatus(status);
 
+        UserId = userId;
         Name = name.Trim();
         Address = address;
         ReferencePoint = string.IsNullOrWhiteSpace(referencePoint) ? null : referencePoint.Trim();

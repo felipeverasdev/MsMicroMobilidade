@@ -9,6 +9,8 @@ public class User : BaseEntity
     public const int MinFullNameLength = 3;
     public const int MaxFullNameLength = 150;
 
+    private readonly List<Station> _stations = [];
+
     public long Id { get; private set; }
     public string FullName { get; private set; } = null!;
     public Email Email { get; private set; } = null!;
@@ -16,6 +18,8 @@ public class User : BaseEntity
     public Address Address { get; private set; } = null!;
     public UserRole Role { get; private set; }
     public UserStatus Status { get; private set; }
+
+    public IReadOnlyCollection<Station> Stations => _stations.AsReadOnly();
 
     private User()
     {
@@ -37,6 +41,31 @@ public class User : BaseEntity
         IsActive = true;
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = CreatedAt;
+    }
+
+    public void AddStation(Station station)
+    {
+        if (station is null)
+            throw new UserException("A estação informada é obrigatória.", nameof(station));
+
+        if (!IsActive || Status != UserStatus.Active)
+            throw new UserException("Apenas usuários ativos podem criar ou gerenciar estações.");
+
+        PromoteToOperator();
+        _stations.Add(station);
+        MarkAsUpdated();
+    }
+
+    public void PromoteToOperator()
+    {
+        if (!IsActive || Status != UserStatus.Active)
+            throw new UserException("Apenas usuários ativos podem ser promovidos a operador.");
+
+        if (Role == UserRole.Customer)
+        {
+            Role = UserRole.Operator;
+            MarkAsUpdated();
+        }
     }
 
     public void UpdateDetails(string fullName, Email email, Address address, UserRole role)
@@ -71,6 +100,9 @@ public class User : BaseEntity
     {
         if (!IsActive)
             return;
+
+        if (_stations.Any(s => s.IsActive))
+            throw new UserException("Não é possível excluir um usuário que ainda possui estações ativas vinculadas.");
 
         Status = UserStatus.Inactive;
         MarkAsInactive();

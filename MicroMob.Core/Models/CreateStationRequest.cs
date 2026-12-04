@@ -1,8 +1,9 @@
-﻿using MicroMob.Core.Domain.Enums;
+using MicroMob.Core.Domain.Enums;
 
 namespace MicroMob.Core.Models;
 
 public record CreateStationRequest(
+    long UserId,
     string Name,
     AddressRequest Address,
     int TotalCapacity,

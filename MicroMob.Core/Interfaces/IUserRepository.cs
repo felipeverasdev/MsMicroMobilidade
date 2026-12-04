@@ -12,5 +12,6 @@ public interface IUserRepository
     Task<bool> ExistsByCpfAsync(Cpf cpf);
     Task<IEnumerable<User>> GetAllAsync(UserRole? role = null, UserStatus? status = null);
     Task<User?> GetByIdAsync(long id);
+    Task<User?> GetByIdWithStationsAsync(long id);
     Task UpdateAsync(User user);
 }

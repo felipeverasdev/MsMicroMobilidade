@@ -20,7 +20,7 @@ public class DeleteUserService
         try
         {
             _logger.LogDebug("Attempting to delete user with ID {UserId}", id);
-            var user = await _repository.GetByIdAsync(id);
+            var user = await _repository.GetByIdWithStationsAsync(id);
 
             if (user is null)
                 throw new NotFoundException($"Não foi possível encontrar o usuário com o ID '{id}'.", nameof(id));
