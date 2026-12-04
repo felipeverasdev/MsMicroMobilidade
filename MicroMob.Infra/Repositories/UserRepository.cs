@@ -51,6 +51,11 @@ public class UserRepository : IUserRepository
         => await _context.Users
             .FirstOrDefaultAsync(u => u.Id == id);
 
+    public async Task<User?> GetByIdWithStationsAsync(long id)
+        => await _context.Users
+            .Include(u => u.Stations)
+            .FirstOrDefaultAsync(u => u.Id == id);
+
     public async Task UpdateAsync(User user)
     {
         _context.Users.Update(user);

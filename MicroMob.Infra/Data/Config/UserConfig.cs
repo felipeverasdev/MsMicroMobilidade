@@ -95,6 +95,14 @@ public class UserConfig : IEntityTypeConfiguration<User>
         builder.Property(x => x.UpdatedAt)
             .IsRequired();
 
+        builder.HasMany(x => x.Stations)
+            .WithOne(x => x.User)
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Navigation(x => x.Stations)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
         builder.HasQueryFilter(x => x.IsActive);
     }
 }

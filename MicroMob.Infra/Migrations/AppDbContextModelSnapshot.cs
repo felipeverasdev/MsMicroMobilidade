@@ -106,11 +106,16 @@ namespace MicroMob.Infra.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<long>("UserId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
                         .IsUnique()
                         .HasFilter("\"IsActive\" = 1");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("Stations", (string)null);
                 });
@@ -179,6 +184,12 @@ namespace MicroMob.Infra.Migrations
 
             modelBuilder.Entity("MicroMob.Core.Domain.Entities.Station", b =>
                 {
+                    b.HasOne("MicroMob.Core.Domain.Entities.User", "User")
+                        .WithMany("Stations")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.OwnsOne("MicroMob.Core.Domain.ValueObjects.Address", "Address", b1 =>
                         {
                             b1.Property<long>("StationId")
@@ -235,6 +246,8 @@ namespace MicroMob.Infra.Migrations
 
                     b.Navigation("Address")
                         .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("MicroMob.Core.Domain.Entities.User", b =>
@@ -300,6 +313,11 @@ namespace MicroMob.Infra.Migrations
             modelBuilder.Entity("MicroMob.Core.Domain.Entities.Station", b =>
                 {
                     b.Navigation("Spaces");
+                });
+
+            modelBuilder.Entity("MicroMob.Core.Domain.Entities.User", b =>
+                {
+                    b.Navigation("Stations");
                 });
 #pragma warning restore 612, 618
         }
