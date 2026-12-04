@@ -9,7 +9,7 @@ public class User : BaseEntity
     public const int MinFullNameLength = 3;
     public const int MaxFullNameLength = 150;
 
-    public Guid Id { get; private set; }
+    public long Id { get; private set; }
     public string FullName { get; private set; } = null!;
     public Email Email { get; private set; } = null!;
     public Cpf Cpf { get; private set; } = null!;
@@ -28,7 +28,6 @@ public class User : BaseEntity
         if (cpf is null)
             throw new UserException("O CPF do usuário é obrigatório.", nameof(cpf));
 
-        Id = Guid.NewGuid();
         FullName = fullName.Trim();
         Email = email;
         Cpf = cpf;

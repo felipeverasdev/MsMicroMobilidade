@@ -71,32 +71,9 @@ public sealed record Address
 
     public string FormattedZipCode => $"{ZipCode[..5]}-{ZipCode[5..]}";
 
-    public string MaskedStreet => MaskPrefix(Street, visibleChars: 3);
-    public string MaskedNumber => "***";
-    public string? MaskedComplement => string.IsNullOrWhiteSpace(Complement) ? null : "***";
-    public string MaskedNeighborhood => MaskPrefix(Neighborhood, visibleChars: 3);
-    public string MaskedZipCode => $"{ZipCode[..5]}-***";
-
-    public string Masked
-    {
-        get
-        {
-            var complementPart = string.IsNullOrWhiteSpace(MaskedComplement) ? string.Empty : $" - {MaskedComplement}";
-            return $"{MaskedStreet}, {MaskedNumber}{complementPart}, {MaskedNeighborhood}, {City} - {State} - {MaskedZipCode}";
-        }
-    }
-
     public override string ToString()
     {
         var complementPart = string.IsNullOrWhiteSpace(Complement) ? string.Empty : $" - {Complement}";
         return $"{Street}, {Number}{complementPart}, {Neighborhood}, {City} - {State} - {FormattedZipCode}";
-    }
-
-    private static string MaskPrefix(string value, int visibleChars)
-    {
-        if (value.Length <= visibleChars)
-            return "***";
-
-        return $"{value[..visibleChars]}***";
     }
 }

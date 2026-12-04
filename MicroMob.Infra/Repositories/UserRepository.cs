@@ -26,7 +26,7 @@ public class UserRepository : IUserRepository
         => await _context.Users
             .AnyAsync(u => u.Email == email);
 
-    public async Task<bool> ExistsByEmailExcludingIdAsync(Email email, Guid excludedId)
+    public async Task<bool> ExistsByEmailExcludingIdAsync(Email email, long excludedId)
         => await _context.Users
             .AnyAsync(u => u.Email == email && u.Id != excludedId);
 
@@ -47,7 +47,7 @@ public class UserRepository : IUserRepository
         return await query.ToListAsync();
     }
 
-    public async Task<User?> GetByIdAsync(Guid id)
+    public async Task<User?> GetByIdAsync(long id)
         => await _context.Users
             .FirstOrDefaultAsync(u => u.Id == id);
 

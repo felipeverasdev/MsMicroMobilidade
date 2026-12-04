@@ -17,7 +17,7 @@ public class ChangeUserStatusService
         _logger = logger;
     }
 
-    public async Task<UserResponse> ExecuteAsync(Guid id, UpdateUserStatusRequest request)
+    public async Task<UserResponse> ExecuteAsync(long id, UpdateUserStatusRequest request)
     {
         try
         {
@@ -52,7 +52,7 @@ public class ChangeUserStatusService
         }
         catch (UserException ex)
         {
-            _logger.LogWarning("Business rule violation while changing status for user {UserId}: {Message}", id, ex.Message);
+            _logger.LogWarning("Business rule violation while changing status for user {UserId} on field {Field}", id, ex.ParamName);
             throw;
         }
         catch (Exception ex)

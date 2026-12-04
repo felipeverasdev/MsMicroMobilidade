@@ -18,7 +18,7 @@ public class GetAllUsersService
         _logger = logger;
     }
 
-    public async Task<IEnumerable<UserResponse>> ExecuteAsync(UserRole? role = null, UserStatus? status = null)
+    public async Task<IEnumerable<UserSummaryResponse>> ExecuteAsync(UserRole? role = null, UserStatus? status = null)
     {
         try
         {
@@ -31,11 +31,11 @@ public class GetAllUsersService
             _logger.LogDebug("Fetching users with filters Role={UserRole}, Status={UserStatus}", role, status);
 
             var users = await _repository.GetAllAsync(role, status);
-            return users.Select(user => user.ToResponse());
+            return users.Select(user => user.ToSummaryResponse());
         }
         catch (UserException ex)
         {
-            _logger.LogWarning("Invalid filter while fetching users: {Message}", ex.Message);
+            _logger.LogWarning("Invalid filter while fetching users on field {Field}", ex.ParamName);
             throw;
         }
         catch (Exception ex)

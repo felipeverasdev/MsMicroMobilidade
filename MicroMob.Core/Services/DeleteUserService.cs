@@ -15,7 +15,7 @@ public class DeleteUserService
         _logger = logger;
     }
 
-    public async Task ExecuteAsync(Guid id)
+    public async Task ExecuteAsync(long id)
     {
         try
         {
@@ -38,7 +38,7 @@ public class DeleteUserService
         }
         catch (UserException ex)
         {
-            _logger.LogWarning("Business rule violation while deleting user {UserId}: {Message}", id, ex.Message);
+            _logger.LogWarning("Business rule violation while deleting user {UserId} on field {Field}", id, ex.ParamName);
             throw;
         }
         catch (Exception ex)

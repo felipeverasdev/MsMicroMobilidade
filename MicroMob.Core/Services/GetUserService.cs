@@ -17,7 +17,7 @@ public class GetUserService
         _logger = logger;
     }
 
-    public async Task<UserResponse> ExecuteAsync(Guid id)
+    public async Task<UserResponse> ExecuteAsync(long id)
     {
         try
         {

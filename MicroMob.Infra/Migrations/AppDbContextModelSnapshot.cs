@@ -117,9 +117,9 @@ namespace MicroMob.Infra.Migrations
 
             modelBuilder.Entity("MicroMob.Core.Domain.Entities.User", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Cpf")
                         .IsRequired()
@@ -241,8 +241,8 @@ namespace MicroMob.Infra.Migrations
                 {
                     b.OwnsOne("MicroMob.Core.Domain.ValueObjects.Address", "Address", b1 =>
                         {
-                            b1.Property<Guid>("UserId")
-                                .HasColumnType("TEXT");
+                            b1.Property<long>("UserId")
+                                .HasColumnType("INTEGER");
 
                             b1.Property<string>("City")
                                 .IsRequired()

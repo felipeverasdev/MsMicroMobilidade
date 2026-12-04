@@ -1,4 +1,4 @@
-﻿using MicroMob.Core.Domain.ValueObjects;
+using MicroMob.Core.Domain.ValueObjects;
 
 namespace MicroMob.Core.Models.Mappings;
 
@@ -9,14 +9,4 @@ public static class AddressMappings
 
     public static AddressResponse ToResponse(this Address address)
         => new AddressResponse(address.Street, address.Number, address.Neighborhood, address.City, address.State, address.ZipCode, address.Complement);
-
-    public static AddressResponse ToMaskedResponse(this Address address)
-        => new AddressResponse(
-            address.MaskedStreet,
-            address.MaskedNumber,
-            address.MaskedNeighborhood,
-            address.City,
-            address.State,
-            address.MaskedZipCode,
-            address.MaskedComplement);
 }

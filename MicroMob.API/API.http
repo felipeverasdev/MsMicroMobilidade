@@ -126,11 +126,11 @@ GET {{API_HostAddress}}/api/v1/users?role=Customer&status=Active
 Accept: application/json
 
 ### Buscar usuário por ID
-GET {{API_HostAddress}}/api/v1/users/00000000-0000-0000-0000-000000000000
+GET {{API_HostAddress}}/api/v1/users/1
 Accept: application/json
 
 ### Atualizar usuário
-PUT {{API_HostAddress}}/api/v1/users/00000000-0000-0000-0000-000000000000
+PUT {{API_HostAddress}}/api/v1/users/1
 Content-Type: application/json
 
 {
@@ -149,7 +149,7 @@ Content-Type: application/json
 }
 
 ### Alterar status do usuário
-PATCH {{API_HostAddress}}/api/v1/users/00000000-0000-0000-0000-000000000000/status
+PATCH {{API_HostAddress}}/api/v1/users/1/status
 Content-Type: application/json
 
 {
@@ -157,4 +157,4 @@ Content-Type: application/json
 }
 
 ### Excluir usuário (soft delete)
-DELETE {{API_HostAddress}}/api/v1/users/00000000-0000-0000-0000-000000000000
+DELETE {{API_HostAddress}}/api/v1/users/1

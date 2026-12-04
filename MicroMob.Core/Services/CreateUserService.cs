@@ -41,12 +41,12 @@ public class CreateUserService
         }
         catch (ConflictException ex)
         {
-            _logger.LogWarning("Conflict while creating user on field {Field}: {Message}", ex.ParamName, ex.Message);
+            _logger.LogWarning("Conflict while creating user on field {Field}", ex.ParamName);
             throw;
         }
         catch (UserException ex)
         {
-            _logger.LogWarning("Business rule violation while creating user on field {Field}: {Message}", ex.ParamName, ex.Message);
+            _logger.LogWarning("Business rule violation while creating user on field {Field}", ex.ParamName);
             throw;
         }
         catch (ArgumentException ex)

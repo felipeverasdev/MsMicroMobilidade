@@ -8,9 +8,9 @@ public interface IUserRepository
 {
     Task AddAsync(User user);
     Task<bool> ExistsByEmailAsync(Email email);
-    Task<bool> ExistsByEmailExcludingIdAsync(Email email, Guid excludedId);
+    Task<bool> ExistsByEmailExcludingIdAsync(Email email, long excludedId);
     Task<bool> ExistsByCpfAsync(Cpf cpf);
     Task<IEnumerable<User>> GetAllAsync(UserRole? role = null, UserStatus? status = null);
-    Task<User?> GetByIdAsync(Guid id);
+    Task<User?> GetByIdAsync(long id);
     Task UpdateAsync(User user);
 }

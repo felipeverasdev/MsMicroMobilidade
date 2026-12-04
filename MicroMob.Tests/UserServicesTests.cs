@@ -6,6 +6,7 @@ using MicroMob.Core.Interfaces;
 using MicroMob.Core.Models;
 using MicroMob.Core.Models.Exceptions;
 using MicroMob.Core.Services;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -24,7 +25,7 @@ public class UserServicesTests
         => new("Av. Paulista", "1000", "Bela Vista", "São Paulo", "SP", "01310100", complement);
 
     [Fact]
-    public async Task CreateUserService_CreatesValidUserAndReturnsMaskedPiiResponse()
+    public async Task CreateUserService_CreatesValidUserAndReturnsFullDetailsWithMaskedCpf()
     {
         var repository = Substitute.For<IUserRepository>();
         var service = new CreateUserService(repository, NullLogger<CreateUserService>.Instance);
@@ -36,17 +37,16 @@ public class UserServicesTests
             SampleAddressRequest(),
             UserRole.Customer));
 
-        response.Id.Should().NotBe(Guid.Empty);
         response.FullName.Should().Be("Maria Silva");
-        response.Email.Should().Be("m***@micromob.com");
+        response.Email.Should().Be("maria.silva@micromob.com");
         response.Cpf.Should().Be("***.982.247-**");
-        response.Address.Street.Should().Be("Av.***");
-        response.Address.Number.Should().Be("***");
-        response.Address.Neighborhood.Should().Be("Bel***");
+        response.Address.Street.Should().Be("Av. Paulista");
+        response.Address.Number.Should().Be("1000");
+        response.Address.Neighborhood.Should().Be("Bela Vista");
         response.Address.City.Should().Be("São Paulo");
         response.Address.State.Should().Be("SP");
-        response.Address.ZipCode.Should().Be("01310-***");
-        response.Address.Complement.Should().Be("***");
+        response.Address.ZipCode.Should().Be("01310100");
+        response.Address.Complement.Should().Be("Apto 42");
         response.Role.Should().Be(UserRole.Customer);
         response.Status.Should().Be(UserStatus.Active);
         await repository.Received(1).AddAsync(Arg.Is<User>(u =>
@@ -155,13 +155,55 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task GetAllUsersService_ReturnsMaskedUsersAndPassesFilters()
+    public async Task CreateUserService_NeverLogsConfidentialUserData()
+    {
+        var repository = Substitute.For<IUserRepository>();
+        var logger = new CapturingLogger<CreateUserService>();
+        var service = new CreateUserService(repository, logger);
+
+        await service.ExecuteAsync(new CreateUserRequest(
+            "Maria Confidencial",
+            "maria.secreta@micromob.com",
+            ValidCpf1,
+            new AddressRequest("Rua Secreta", "999", "Bairro Privado", "São Paulo", "SP", "01310100", "Bloco Z"),
+            UserRole.Customer));
+
+        repository.ExistsByEmailAsync(Arg.Any<Email>()).Returns(true);
+        var conflictAct = () => service.ExecuteAsync(new CreateUserRequest(
+            "Maria Confidencial",
+            "maria.secreta@micromob.com",
+            ValidCpf1,
+            SampleAddressRequest(),
+            UserRole.Customer));
+        await conflictAct.Should().ThrowAsync<ConflictException>();
+
+        var invalidAddressAct = () => service.ExecuteAsync(new CreateUserRequest(
+            "Maria Confidencial",
+            "maria.secreta@micromob.com",
+            ValidCpf1,
+            new AddressRequest("Rua Secreta", "999", "Bairro Privado", "São Paulo", "ZZ", "01310100", "Bloco Z"),
+            UserRole.Customer));
+        await invalidAddressAct.Should().ThrowAsync<ArgumentException>();
+
+        var allLogs = string.Join(Environment.NewLine, logger.Messages);
+        allLogs.Should().NotContain("Maria Confidencial");
+        allLogs.Should().NotContain("maria.secreta@micromob.com");
+        allLogs.Should().NotContain(ValidCpf1);
+        allLogs.Should().NotContain("Rua Secreta");
+        allLogs.Should().NotContain("Bairro Privado");
+        allLogs.Should().NotContain("01310100");
+        allLogs.Should().NotContain("Bloco Z");
+        allLogs.Should().NotContain("ZZ");
+    }
+
+    [Fact]
+    public async Task GetAllUsersService_ReturnsCompactSummaryUsersAndPassesFilters()
     {
         var repository = Substitute.For<IUserRepository>();
         var users = new[]
         {
             new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer),
-            new User("Carlos Lima", Email.Create("carlos@micromob.com"), Cpf.Create(ValidCpf2), SampleAddress(complement: null), UserRole.Customer)
+            new User("Carlos Lima", Email.Create("carlos@micromob.com"), Cpf.Create(ValidCpf2), SampleAddress(complement: null), UserRole.Operator)
         };
         repository.GetAllAsync(UserRole.Customer, UserStatus.Active).Returns(users);
         var service = new GetAllUsersService(repository, NullLogger<GetAllUsersService>.Instance);
@@ -169,12 +211,9 @@ public class UserServicesTests
         var response = (await service.ExecuteAsync(UserRole.Customer, UserStatus.Active)).ToList();
 
         response.Should().HaveCount(2);
-        response[0].Email.Should().Be("m***@micromob.com");
-        response[0].Cpf.Should().Be("***.982.247-**");
-        response[0].Address.ZipCode.Should().Be("01310-***");
-        response[1].Email.Should().Be("c***@micromob.com");
-        response[1].Cpf.Should().Be("***.444.777-**");
-        response[1].Address.Complement.Should().BeNull();
+        response.Should().AllBeOfType<UserSummaryResponse>();
+        response[0].Should().BeEquivalentTo(new UserSummaryResponse(0, "Maria Silva", "maria@micromob.com", UserRole.Customer));
+        response[1].Should().BeEquivalentTo(new UserSummaryResponse(0, "Carlos Lima", "carlos@micromob.com", UserRole.Operator));
         await repository.Received(1).GetAllAsync(UserRole.Customer, UserStatus.Active);
     }
 
@@ -207,32 +246,34 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task GetUserService_ReturnsMappedMaskedUserWhenFound()
+    public async Task GetUserService_ReturnsFullUserWithMaskedCpfWhenFound()
     {
+        const long userId = 10;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Admin);
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdAsync(user.Id).Returns(user);
+        repository.GetByIdAsync(userId).Returns(user);
         var service = new GetUserService(repository, NullLogger<GetUserService>.Instance);
 
-        var response = await service.ExecuteAsync(user.Id);
+        var response = await service.ExecuteAsync(userId);
 
-        response.Id.Should().Be(user.Id);
         response.FullName.Should().Be("Maria Silva");
-        response.Email.Should().Be("m***@micromob.com");
+        response.Email.Should().Be("maria@micromob.com");
         response.Cpf.Should().Be("***.982.247-**");
-        response.Address.Street.Should().Be("Av.***");
+        response.Address.Street.Should().Be("Av. Paulista");
+        response.Address.Number.Should().Be("1000");
+        response.Address.ZipCode.Should().Be("01310100");
         response.Role.Should().Be(UserRole.Admin);
     }
 
     [Fact]
     public async Task GetUserService_ThrowsNotFoundWhenMissing()
     {
-        var id = Guid.NewGuid();
+        const long userId = 999;
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdAsync(id).Returns((User?)null);
+        repository.GetByIdAsync(userId).Returns((User?)null);
         var service = new GetUserService(repository, NullLogger<GetUserService>.Instance);
 
-        var act = () => service.ExecuteAsync(id);
+        var act = () => service.ExecuteAsync(userId);
 
         await act.Should().ThrowAsync<NotFoundException>();
     }
@@ -240,37 +281,42 @@ public class UserServicesTests
     [Fact]
     public async Task UpdateUserService_UpdatesUserAndChecksEmailConflictWhenEmailChanges()
     {
+        const long userId = 5;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
         var newEmail = Email.Create("maria.souza@micromob.com");
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdAsync(user.Id).Returns(user);
-        repository.ExistsByEmailExcludingIdAsync(newEmail, user.Id).Returns(false);
+        repository.GetByIdAsync(userId).Returns(user);
+        repository.ExistsByEmailExcludingIdAsync(newEmail, userId).Returns(false);
         var service = new UpdateUserService(repository, NullLogger<UpdateUserService>.Instance);
 
-        var response = await service.ExecuteAsync(user.Id, new UpdateUserRequest(
+        var response = await service.ExecuteAsync(userId, new UpdateUserRequest(
             "Maria Souza",
             "MARIA.SOUZA@micromob.com",
             new AddressRequest("Rua Augusta", "500", "Consolação", "São Paulo", "SP", "01305000", null),
             UserRole.Operator));
 
         response.FullName.Should().Be("Maria Souza");
-        response.Email.Should().Be("m***@micromob.com");
-        response.Address.Street.Should().Be("Rua***");
-        response.Address.ZipCode.Should().Be("01305-***");
+        response.Email.Should().Be("maria.souza@micromob.com");
+        response.Cpf.Should().Be("***.982.247-**");
+        response.Address.Street.Should().Be("Rua Augusta");
+        response.Address.Number.Should().Be("500");
+        response.Address.ZipCode.Should().Be("01305000");
+        response.Address.Complement.Should().BeNull();
         response.Role.Should().Be(UserRole.Operator);
-        await repository.Received(1).ExistsByEmailExcludingIdAsync(newEmail, user.Id);
+        await repository.Received(1).ExistsByEmailExcludingIdAsync(newEmail, userId);
         await repository.Received(1).UpdateAsync(user);
     }
 
     [Fact]
     public async Task UpdateUserService_SkipsEmailConflictLookupWhenEmailIsUnchanged()
     {
+        const long userId = 5;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdAsync(user.Id).Returns(user);
+        repository.GetByIdAsync(userId).Returns(user);
         var service = new UpdateUserService(repository, NullLogger<UpdateUserService>.Instance);
 
-        var response = await service.ExecuteAsync(user.Id, new UpdateUserRequest(
+        var response = await service.ExecuteAsync(userId, new UpdateUserRequest(
             "Maria Silva Atualizada",
             "  MARIA@micromob.com  ",
             SampleAddressRequest(),
@@ -278,20 +324,21 @@ public class UserServicesTests
 
         response.FullName.Should().Be("Maria Silva Atualizada");
         response.Role.Should().Be(UserRole.Operator);
-        await repository.DidNotReceive().ExistsByEmailExcludingIdAsync(Arg.Any<Email>(), Arg.Any<Guid>());
+        await repository.DidNotReceive().ExistsByEmailExcludingIdAsync(Arg.Any<Email>(), Arg.Any<long>());
         await repository.Received(1).UpdateAsync(user);
     }
 
     [Fact]
     public async Task UpdateUserService_RejectsNullOrInvalidAddressWithoutConflictLookupOrUpdate()
     {
+        const long userId = 5;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdAsync(user.Id).Returns(user);
+        repository.GetByIdAsync(userId).Returns(user);
         var service = new UpdateUserService(repository, NullLogger<UpdateUserService>.Instance);
 
-        var actNull = () => service.ExecuteAsync(user.Id, new UpdateUserRequest("Maria Silva", "novo@micromob.com", null!, UserRole.Customer));
-        var actInvalid = () => service.ExecuteAsync(user.Id, new UpdateUserRequest(
+        var actNull = () => service.ExecuteAsync(userId, new UpdateUserRequest("Maria Silva", "novo@micromob.com", null!, UserRole.Customer));
+        var actInvalid = () => service.ExecuteAsync(userId, new UpdateUserRequest(
             "Maria Silva",
             "novo@micromob.com",
             new AddressRequest("Rua A", "10", "Centro", "Curitiba", "ZZ", "80000123", null),
@@ -299,21 +346,22 @@ public class UserServicesTests
 
         (await actNull.Should().ThrowAsync<UserException>()).Which.ParamName.Should().Be("Address");
         await actInvalid.Should().ThrowAsync<ArgumentException>();
-        await repository.DidNotReceive().ExistsByEmailExcludingIdAsync(Arg.Any<Email>(), Arg.Any<Guid>());
+        await repository.DidNotReceive().ExistsByEmailExcludingIdAsync(Arg.Any<Email>(), Arg.Any<long>());
         await repository.DidNotReceive().UpdateAsync(Arg.Any<User>());
     }
 
     [Fact]
     public async Task UpdateUserService_RejectsConflictingEmailWithoutUpdating()
     {
+        const long userId = 5;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
         var takenEmail = Email.Create("carlos@micromob.com");
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdAsync(user.Id).Returns(user);
-        repository.ExistsByEmailExcludingIdAsync(takenEmail, user.Id).Returns(true);
+        repository.GetByIdAsync(userId).Returns(user);
+        repository.ExistsByEmailExcludingIdAsync(takenEmail, userId).Returns(true);
         var service = new UpdateUserService(repository, NullLogger<UpdateUserService>.Instance);
 
-        var act = () => service.ExecuteAsync(user.Id, new UpdateUserRequest("Maria Silva", "carlos@micromob.com", SampleAddressRequest(), UserRole.Customer));
+        var act = () => service.ExecuteAsync(userId, new UpdateUserRequest("Maria Silva", "carlos@micromob.com", SampleAddressRequest(), UserRole.Customer));
 
         (await act.Should().ThrowAsync<ConflictException>()).Which.ParamName.Should().Be("Email");
         user.Email.Value.Should().Be("maria@micromob.com");
@@ -323,12 +371,12 @@ public class UserServicesTests
     [Fact]
     public async Task UpdateUserService_ThrowsNotFoundWhenMissing()
     {
-        var id = Guid.NewGuid();
+        const long userId = 999;
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdAsync(id).Returns((User?)null);
+        repository.GetByIdAsync(userId).Returns((User?)null);
         var service = new UpdateUserService(repository, NullLogger<UpdateUserService>.Instance);
 
-        var act = () => service.ExecuteAsync(id, new UpdateUserRequest("Maria Silva", "maria@micromob.com", SampleAddressRequest(), UserRole.Customer));
+        var act = () => service.ExecuteAsync(userId, new UpdateUserRequest("Maria Silva", "maria@micromob.com", SampleAddressRequest(), UserRole.Customer));
 
         await act.Should().ThrowAsync<NotFoundException>();
         await repository.DidNotReceive().UpdateAsync(Arg.Any<User>());
@@ -337,12 +385,13 @@ public class UserServicesTests
     [Fact]
     public async Task ChangeUserStatusService_UpdatesStatusWhenDifferent()
     {
+        const long userId = 8;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdAsync(user.Id).Returns(user);
+        repository.GetByIdAsync(userId).Returns(user);
         var service = new ChangeUserStatusService(repository, NullLogger<ChangeUserStatusService>.Instance);
 
-        var response = await service.ExecuteAsync(user.Id, new UpdateUserStatusRequest(UserStatus.Inactive));
+        var response = await service.ExecuteAsync(userId, new UpdateUserStatusRequest(UserStatus.Inactive));
 
         response.Status.Should().Be(UserStatus.Inactive);
         await repository.Received(1).UpdateAsync(user);
@@ -351,12 +400,13 @@ public class UserServicesTests
     [Fact]
     public async Task ChangeUserStatusService_SkipsPersistenceWhenStatusIsUnchanged()
     {
+        const long userId = 8;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdAsync(user.Id).Returns(user);
+        repository.GetByIdAsync(userId).Returns(user);
         var service = new ChangeUserStatusService(repository, NullLogger<ChangeUserStatusService>.Instance);
 
-        var response = await service.ExecuteAsync(user.Id, new UpdateUserStatusRequest(UserStatus.Active));
+        var response = await service.ExecuteAsync(userId, new UpdateUserStatusRequest(UserStatus.Active));
 
         response.Status.Should().Be(UserStatus.Active);
         await repository.DidNotReceive().UpdateAsync(Arg.Any<User>());
@@ -365,12 +415,12 @@ public class UserServicesTests
     [Fact]
     public async Task ChangeUserStatusService_ThrowsNotFoundWhenMissing()
     {
-        var id = Guid.NewGuid();
+        const long userId = 999;
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdAsync(id).Returns((User?)null);
+        repository.GetByIdAsync(userId).Returns((User?)null);
         var service = new ChangeUserStatusService(repository, NullLogger<ChangeUserStatusService>.Instance);
 
-        var act = () => service.ExecuteAsync(id, new UpdateUserStatusRequest(UserStatus.Inactive));
+        var act = () => service.ExecuteAsync(userId, new UpdateUserStatusRequest(UserStatus.Inactive));
 
         await act.Should().ThrowAsync<NotFoundException>();
     }
@@ -380,12 +430,13 @@ public class UserServicesTests
     [InlineData((UserStatus)99)]
     public async Task ChangeUserStatusService_RejectsInvalidStatusWithoutUpdating(UserStatus invalidStatus)
     {
+        const long userId = 8;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdAsync(user.Id).Returns(user);
+        repository.GetByIdAsync(userId).Returns(user);
         var service = new ChangeUserStatusService(repository, NullLogger<ChangeUserStatusService>.Instance);
 
-        var act = () => service.ExecuteAsync(user.Id, new UpdateUserStatusRequest(invalidStatus));
+        var act = () => service.ExecuteAsync(userId, new UpdateUserStatusRequest(invalidStatus));
 
         await act.Should().ThrowAsync<UserException>();
         await repository.DidNotReceive().UpdateAsync(Arg.Any<User>());
@@ -394,12 +445,13 @@ public class UserServicesTests
     [Fact]
     public async Task DeleteUserService_DeactivatesUserAndPersists()
     {
+        const long userId = 12;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdAsync(user.Id).Returns(user);
+        repository.GetByIdAsync(userId).Returns(user);
         var service = new DeleteUserService(repository, NullLogger<DeleteUserService>.Instance);
 
-        await service.ExecuteAsync(user.Id);
+        await service.ExecuteAsync(userId);
 
         user.IsActive.Should().BeFalse();
         user.Status.Should().Be(UserStatus.Inactive);
@@ -409,14 +461,33 @@ public class UserServicesTests
     [Fact]
     public async Task DeleteUserService_ThrowsNotFoundWhenMissing()
     {
-        var id = Guid.NewGuid();
+        const long userId = 999;
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdAsync(id).Returns((User?)null);
+        repository.GetByIdAsync(userId).Returns((User?)null);
         var service = new DeleteUserService(repository, NullLogger<DeleteUserService>.Instance);
 
-        var act = () => service.ExecuteAsync(id);
+        var act = () => service.ExecuteAsync(userId);
 
         await act.Should().ThrowAsync<NotFoundException>();
         await repository.DidNotReceive().UpdateAsync(Arg.Any<User>());
+    }
+
+    private sealed class CapturingLogger<T> : ILogger<T>
+    {
+        public List<string> Messages { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            Messages.Add(formatter(state, exception));
+        }
     }
 }

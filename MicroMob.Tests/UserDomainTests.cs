@@ -3,7 +3,6 @@ using MicroMob.Core.Domain.Entities;
 using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Domain.ValueObjects;
 using MicroMob.Core.Models.Exceptions;
-using MicroMob.Core.Models.Mappings;
 
 namespace MicroMob.Tests;
 
@@ -124,36 +123,6 @@ public class UserDomainTests
         cpf.Should().Be(Cpf.Create(ValidCpf1));
     }
 
-    [Fact]
-    public void Address_Masking_ProtectsSensitiveFieldsAndKeepsCityAndState()
-    {
-        var address = SampleAddress(complement: "Apto 42");
-        var masked = address.ToMaskedResponse();
-
-        masked.Street.Should().Be("Av.***");
-        masked.Number.Should().Be("***");
-        masked.Neighborhood.Should().Be("Bel***");
-        masked.City.Should().Be("São Paulo");
-        masked.State.Should().Be("SP");
-        masked.ZipCode.Should().Be("01310-***");
-        masked.Complement.Should().Be("***");
-        address.Masked.Should().Be("Av.***, *** - ***, Bel***, São Paulo - SP - 01310-***");
-    }
-
-    [Fact]
-    public void Address_Masking_HandlesShortValuesAndNullComplement()
-    {
-        var address = Address.Create("AB", "10", "Sul", "Curitiba", "PR", "80000123", complement: null);
-        var masked = address.ToMaskedResponse();
-
-        masked.Street.Should().Be("***");
-        masked.Number.Should().Be("***");
-        masked.Neighborhood.Should().Be("***");
-        masked.ZipCode.Should().Be("80000-***");
-        masked.Complement.Should().BeNull();
-        address.Masked.Should().Be("***, ***, ***, Curitiba - PR - 80000-***");
-    }
-
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -203,7 +172,7 @@ public class UserDomainTests
         var address = SampleAddress();
         var user = new User("  Maria Silva  ", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), address, UserRole.Customer);
 
-        user.Id.Should().NotBe(Guid.Empty);
+        user.Id.Should().Be(0);
         user.FullName.Should().Be("Maria Silva");
         user.Email.Value.Should().Be("maria@micromob.com");
         user.Cpf.Value.Should().Be(ValidCpf1);

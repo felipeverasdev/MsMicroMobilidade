@@ -3,7 +3,7 @@ using MicroMob.Core.Domain.Enums;
 namespace MicroMob.Core.Models;
 
 public record UserResponse(
-    Guid Id,
+    long Id,
     string FullName,
     string Email,
     string Cpf,

@@ -44,7 +44,7 @@ public class UserController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<UserResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(IEnumerable<UserSummaryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetAllUsers(
         [FromQuery] UserRole? role = null,
@@ -54,40 +54,40 @@ public class UserController : ControllerBase
         return Ok(response);
     }
 
-    [HttpGet("{id:guid}")]
+    [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetUserById(Guid id)
+    public async Task<IActionResult> GetUserById(long id)
     {
         var response = await _getUserService.ExecuteAsync(id);
         return Ok(response);
     }
 
-    [HttpPut("{id:guid}")]
+    [HttpPut("{id:long}")]
     [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateUserRequest request)
+    public async Task<IActionResult> Update(long id, [FromBody] UpdateUserRequest request)
     {
         var response = await _updateUserService.ExecuteAsync(id, request);
         return Ok(response);
     }
 
-    [HttpPatch("{id:guid}/status")]
+    [HttpPatch("{id:long}/status")]
     [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ChangeStatus(Guid id, [FromBody] UpdateUserStatusRequest request)
+    public async Task<IActionResult> ChangeStatus(long id, [FromBody] UpdateUserStatusRequest request)
     {
         var response = await _changeUserStatusService.ExecuteAsync(id, request);
         return Ok(response);
     }
 
-    [HttpDelete("{id:guid}")]
+    [HttpDelete("{id:long}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(Guid id)
+    public async Task<IActionResult> Delete(long id)
     {
         await _deleteUserService.ExecuteAsync(id);
         return NoContent();

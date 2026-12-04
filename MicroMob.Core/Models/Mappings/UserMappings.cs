@@ -27,11 +27,18 @@ public static class UserMappings
         => new UserResponse(
             user.Id,
             user.FullName,
-            user.Email.Masked,
+            user.Email.Value,
             user.Cpf.Masked,
-            user.Address.ToMaskedResponse(),
+            user.Address.ToResponse(),
             user.Role,
             user.Status,
             user.CreatedAt,
             user.UpdatedAt);
+
+    public static UserSummaryResponse ToSummaryResponse(this User user)
+        => new UserSummaryResponse(
+            user.Id,
+            user.FullName,
+            user.Email.Value,
+            user.Role);
 }

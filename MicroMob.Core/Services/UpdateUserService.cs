@@ -18,7 +18,7 @@ public class UpdateUserService
         _logger = logger;
     }
 
-    public async Task<UserResponse> ExecuteAsync(Guid id, UpdateUserRequest request)
+    public async Task<UserResponse> ExecuteAsync(long id, UpdateUserRequest request)
     {
         try
         {
@@ -54,12 +54,12 @@ public class UpdateUserService
         }
         catch (ConflictException ex)
         {
-            _logger.LogWarning("Conflict while updating user {UserId} on field {Field}: {Message}", id, ex.ParamName, ex.Message);
+            _logger.LogWarning("Conflict while updating user {UserId} on field {Field}", id, ex.ParamName);
             throw;
         }
         catch (UserException ex)
         {
-            _logger.LogWarning("Business rule violation while updating user {UserId} on field {Field}: {Message}", id, ex.ParamName, ex.Message);
+            _logger.LogWarning("Business rule violation while updating user {UserId} on field {Field}", id, ex.ParamName);
             throw;
         }
         catch (ArgumentException ex)
