@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using MicroMob.Core.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +12,7 @@ public class AppDbContext : DbContext
 
     public DbSet<Space> Spaces => Set<Space>();
     public DbSet<Station> Stations => Set<Station>();
+    public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
