@@ -1,0 +1,95 @@
+using MicroMob.Core.Domain.Enums;
+using MicroMob.Core.Models;
+using MicroMob.Core.Services;
+using Microsoft.AspNetCore.Mvc;
+
+namespace MicroMob.API.Controllers;
+
+[ApiController]
+[Route("api/v1/users")]
+public class UserController : ControllerBase
+{
+    private readonly CreateUserService _createUserService;
+    private readonly GetAllUsersService _getAllUsersService;
+    private readonly GetUserService _getUserService;
+    private readonly UpdateUserService _updateUserService;
+    private readonly ChangeUserStatusService _changeUserStatusService;
+    private readonly DeleteUserService _deleteUserService;
+
+    public UserController(
+        CreateUserService createUserService,
+        GetAllUsersService getAllUsersService,
+        GetUserService getUserService,
+        UpdateUserService updateUserService,
+        ChangeUserStatusService changeUserStatusService,
+        DeleteUserService deleteUserService)
+    {
+        _createUserService = createUserService;
+        _getAllUsersService = getAllUsersService;
+        _getUserService = getUserService;
+        _updateUserService = updateUserService;
+        _changeUserStatusService = changeUserStatusService;
+        _deleteUserService = deleteUserService;
+    }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(UserResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Create([FromBody] CreateUserRequest request)
+    {
+        var response = await _createUserService.ExecuteAsync(request);
+
+        return CreatedAtAction(nameof(GetUserById), new { id = response.Id }, response);
+    }
+
+    [HttpGet]
+    [ProducesResponseType(typeof(IEnumerable<UserResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetAllUsers(
+        [FromQuery] UserRole? role = null,
+        [FromQuery] UserStatus? status = null)
+    {
+        var response = await _getAllUsersService.ExecuteAsync(role, status);
+        return Ok(response);
+    }
+
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetUserById(Guid id)
+    {
+        var response = await _getUserService.ExecuteAsync(id);
+        return Ok(response);
+    }
+
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateUserRequest request)
+    {
+        var response = await _updateUserService.ExecuteAsync(id, request);
+        return Ok(response);
+    }
+
+    [HttpPatch("{id:guid}/status")]
+    [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ChangeStatus(Guid id, [FromBody] UpdateUserStatusRequest request)
+    {
+        var response = await _changeUserStatusService.ExecuteAsync(id, request);
+        return Ok(response);
+    }
+
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        await _deleteUserService.ExecuteAsync(id);
+        return NoContent();
+    }
+}

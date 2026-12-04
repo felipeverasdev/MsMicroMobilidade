@@ -96,3 +96,65 @@ PATCH {{API_HostAddress}}/api/v1/spaces/00000000-0000-0000-0000-000000000000/rel
 
 ### Excluir vaga (soft delete)
 DELETE {{API_HostAddress}}/api/v1/spaces/00000000-0000-0000-0000-000000000000
+
+### Criar usuário
+POST {{API_HostAddress}}/api/v1/users
+Content-Type: application/json
+
+{
+  "fullName": "Maria Silva",
+  "email": "maria.silva@micromob.com",
+  "cpf": "52998224725",
+  "address": {
+    "street": "Av. Paulista",
+    "number": "1000",
+    "neighborhood": "Bela Vista",
+    "city": "São Paulo",
+    "state": "SP",
+    "zipCode": "01310100",
+    "complement": "Apto 42"
+  },
+  "role": "Customer"
+}
+
+### Listar todos os usuários
+GET {{API_HostAddress}}/api/v1/users
+Accept: application/json
+
+### Filtrar usuários por perfil e status
+GET {{API_HostAddress}}/api/v1/users?role=Customer&status=Active
+Accept: application/json
+
+### Buscar usuário por ID
+GET {{API_HostAddress}}/api/v1/users/00000000-0000-0000-0000-000000000000
+Accept: application/json
+
+### Atualizar usuário
+PUT {{API_HostAddress}}/api/v1/users/00000000-0000-0000-0000-000000000000
+Content-Type: application/json
+
+{
+  "fullName": "Maria Silva Souza",
+  "email": "maria.souza@micromob.com",
+  "address": {
+    "street": "Rua Augusta",
+    "number": "500",
+    "neighborhood": "Consolação",
+    "city": "São Paulo",
+    "state": "SP",
+    "zipCode": "01305000",
+    "complement": null
+  },
+  "role": "Operator"
+}
+
+### Alterar status do usuário
+PATCH {{API_HostAddress}}/api/v1/users/00000000-0000-0000-0000-000000000000/status
+Content-Type: application/json
+
+{
+  "status": "Inactive"
+}
+
+### Excluir usuário (soft delete)
+DELETE {{API_HostAddress}}/api/v1/users/00000000-0000-0000-0000-000000000000
