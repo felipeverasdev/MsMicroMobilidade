@@ -448,7 +448,7 @@ public class UserServicesTests
         const long userId = 12;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdAsync(userId).Returns(user);
+        repository.GetByIdWithStationsAsync(userId).Returns(user);
         var service = new DeleteUserService(repository, NullLogger<DeleteUserService>.Instance);
 
         await service.ExecuteAsync(userId);
@@ -459,17 +459,84 @@ public class UserServicesTests
     }
 
     [Fact]
+    public async Task DeleteUserService_RejectsUserWithActiveStationWithoutPersisting()
+    {
+        const long userId = 12;
+        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        user.AddStation(new Station(userId, "Estação Central", SampleAddress(), 10, true, null, null, StationStatus.Active));
+        var repository = Substitute.For<IUserRepository>();
+        repository.GetByIdWithStationsAsync(userId).Returns(user);
+        var service = new DeleteUserService(repository, NullLogger<DeleteUserService>.Instance);
+
+        var act = () => service.ExecuteAsync(userId);
+
+        await act.Should().ThrowAsync<UserException>();
+        await repository.DidNotReceive().UpdateAsync(Arg.Any<User>());
+    }
+
+    [Fact]
     public async Task DeleteUserService_ThrowsNotFoundWhenMissing()
     {
         const long userId = 999;
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdAsync(userId).Returns((User?)null);
+        repository.GetByIdWithStationsAsync(userId).Returns((User?)null);
         var service = new DeleteUserService(repository, NullLogger<DeleteUserService>.Instance);
 
         var act = () => service.ExecuteAsync(userId);
 
         await act.Should().ThrowAsync<NotFoundException>();
         await repository.DidNotReceive().UpdateAsync(Arg.Any<User>());
+    }
+
+    [Fact]
+    public async Task UserAuthorizationService_AllowsCustomerForOccupyAndReleaseButDeniesAdminAndOperatorOperations()
+    {
+        const long customerId = 1;
+        var customer = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        var repository = Substitute.For<IUserRepository>();
+        repository.GetByIdAsync(customerId).Returns(customer);
+        var service = new UserAuthorizationService(repository, NullLogger<UserAuthorizationService>.Instance);
+
+        var allowOccupyOrRelease = () => service.EnsureUserHasRoleAsync(customerId, UserRole.Customer, UserRole.Operator, UserRole.Admin);
+        var denyManagement = () => service.EnsureUserHasRoleAsync(customerId, UserRole.Operator, UserRole.Admin);
+
+        await allowOccupyOrRelease.Should().NotThrowAsync();
+        await denyManagement.Should().ThrowAsync<ForbiddenException>();
+    }
+
+    [Theory]
+    [InlineData(UserRole.Operator)]
+    [InlineData(UserRole.Admin)]
+    public async Task UserAuthorizationService_AllowsActiveOperatorAndAdminForManagementAndOccupancy(UserRole role)
+    {
+        const long userId = 2;
+        var user = new User("Carlos Lima", Email.Create("carlos@micromob.com"), Cpf.Create(ValidCpf2), SampleAddress(), role);
+        var repository = Substitute.For<IUserRepository>();
+        repository.GetByIdAsync(userId).Returns(user);
+        var service = new UserAuthorizationService(repository, NullLogger<UserAuthorizationService>.Instance);
+
+        await FluentActions.Invoking(() => service.EnsureUserHasRoleAsync(userId, UserRole.Operator, UserRole.Admin))
+            .Should().NotThrowAsync();
+        await FluentActions.Invoking(() => service.EnsureUserHasRoleAsync(userId, UserRole.Customer, UserRole.Operator, UserRole.Admin))
+            .Should().NotThrowAsync();
+    }
+
+    [Fact]
+    public async Task UserAuthorizationService_RejectsInvalidIdMissingUserAndInactiveUser()
+    {
+        var inactiveOperator = new User("Carlos Lima", Email.Create("carlos@micromob.com"), Cpf.Create(ValidCpf2), SampleAddress(), UserRole.Operator);
+        inactiveOperator.ChangeStatus(UserStatus.Inactive);
+        var repository = Substitute.For<IUserRepository>();
+        repository.GetByIdAsync(999).Returns((User?)null);
+        repository.GetByIdAsync(3).Returns(inactiveOperator);
+        var service = new UserAuthorizationService(repository, NullLogger<UserAuthorizationService>.Instance);
+
+        await FluentActions.Invoking(() => service.EnsureUserHasRoleAsync(0, UserRole.Customer))
+            .Should().ThrowAsync<ForbiddenException>();
+        await FluentActions.Invoking(() => service.EnsureUserHasRoleAsync(999, UserRole.Customer))
+            .Should().ThrowAsync<ForbiddenException>();
+        await FluentActions.Invoking(() => service.EnsureUserHasRoleAsync(3, UserRole.Operator))
+            .Should().ThrowAsync<ForbiddenException>();
     }
 
     private sealed class CapturingLogger<T> : ILogger<T>

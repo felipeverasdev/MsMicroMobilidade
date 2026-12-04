@@ -300,12 +300,22 @@ public class DomainBehaviorTests
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Station_Constructor_RejectsNonPositiveUserId(long userId)
+    {
+        var act = () => new Station(userId, "Central", ValidAddress(), 2, true, null, null, StationStatus.Active);
+
+        act.Should().Throw<StationException>().Which.ParamName.Should().Be("userId");
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("  ")]
     public void Station_Constructor_RejectsBlankName(string? name)
     {
-        var act = () => new Station(name!, ValidAddress(), 2, true, null, null, StationStatus.Active);
+        var act = () => new Station(1, name!, ValidAddress(), 2, true, null, null, StationStatus.Active);
 
         act.Should().Throw<StationException>().Which.ParamName.Should().Be("name");
     }
@@ -313,7 +323,7 @@ public class DomainBehaviorTests
     [Fact]
     public void Station_Constructor_RejectsNullAddress()
     {
-        var act = () => new Station("Central", null!, 2, true, null, null, StationStatus.Active);
+        var act = () => new Station(1, "Central", null!, 2, true, null, null, StationStatus.Active);
 
         act.Should().Throw<StationException>().Which.ParamName.Should().Be("address");
     }
@@ -323,7 +333,7 @@ public class DomainBehaviorTests
     [InlineData(-1)]
     public void Station_Constructor_RejectsNonPositiveCapacity(int capacity)
     {
-        var act = () => new Station("Central", ValidAddress(), capacity, true, null, null, StationStatus.Active);
+        var act = () => new Station(1, "Central", ValidAddress(), capacity, true, null, null, StationStatus.Active);
 
         act.Should().Throw<StationException>().Which.ParamName.Should().Be("totalCapacity");
     }
@@ -331,8 +341,8 @@ public class DomainBehaviorTests
     [Fact]
     public void Station_Constructor_RequiresBothHoursWhenNotOpenAllDay()
     {
-        var missingOpening = () => new Station("Central", ValidAddress(), 2, false, null, new TimeOnly(18, 0), StationStatus.Active);
-        var missingClosing = () => new Station("Central", ValidAddress(), 2, false, new TimeOnly(8, 0), null, StationStatus.Active);
+        var missingOpening = () => new Station(1, "Central", ValidAddress(), 2, false, null, new TimeOnly(18, 0), StationStatus.Active);
+        var missingClosing = () => new Station(1, "Central", ValidAddress(), 2, false, new TimeOnly(8, 0), null, StationStatus.Active);
 
         missingOpening.Should().Throw<StationException>();
         missingClosing.Should().Throw<StationException>();
@@ -341,7 +351,7 @@ public class DomainBehaviorTests
     [Fact]
     public void Station_Constructor_RejectsEqualOpeningAndClosingTimes()
     {
-        var act = () => new Station("Central", ValidAddress(), 2, false, new TimeOnly(8, 0), new TimeOnly(8, 0), StationStatus.Active);
+        var act = () => new Station(1, "Central", ValidAddress(), 2, false, new TimeOnly(8, 0), new TimeOnly(8, 0), StationStatus.Active);
 
         act.Should().Throw<StationException>();
     }
@@ -351,7 +361,7 @@ public class DomainBehaviorTests
     [InlineData((StationStatus)99)]
     public void Station_Constructor_RejectsInvalidStatus(StationStatus status)
     {
-        var act = () => new Station("Central", ValidAddress(), 2, true, null, null, status);
+        var act = () => new Station(1, "Central", ValidAddress(), 2, true, null, null, status);
 
         act.Should().Throw<StationException>().Which.ParamName.Should().Be("status");
     }
@@ -528,7 +538,7 @@ public class DomainBehaviorTests
         TimeOnly? closingTime = null,
         StationStatus status = StationStatus.Active,
         string? referencePoint = null) =>
-        new(" Estação Central ", ValidAddress(), capacity, is24Hours, openingTime, closingTime, status, referencePoint);
+        new(1, " Estação Central ", ValidAddress(), capacity, is24Hours, openingTime, closingTime, status, referencePoint);
 
     private static Space NewSpace(string code = "A-01") => new(1, code, VehicleType.Shared, false);
 }

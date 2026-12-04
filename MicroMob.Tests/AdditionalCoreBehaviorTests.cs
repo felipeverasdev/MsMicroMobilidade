@@ -13,6 +13,7 @@ public class AdditionalCoreBehaviorTests
     public void Station_Constructor_AcceptsConfiguredOperatingHours()
     {
         var station = new Station(
+            1,
             "Central",
             ValidAddress(),
             2,
@@ -146,5 +147,5 @@ public class AdditionalCoreBehaviorTests
     private static Address ValidAddress() => Address.Create("Rua A", "1", "Centro", "Curitiba", "PR", "80000123");
 
     private static Station NewStation() =>
-        new("Central", ValidAddress(), 2, true, null, null, StationStatus.Active, "Entrada");
+        new(1, "Central", ValidAddress(), 2, true, null, null, StationStatus.Active, "Entrada");
 }

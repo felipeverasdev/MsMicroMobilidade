@@ -273,4 +273,50 @@ public class UserDomainTests
         user.Deactivate();
         user.UpdatedAt.Should().Be(updatedAfterFirstDeactivate);
     }
+
+    [Fact]
+    public void User_AddStation_PromotesCustomerToOperatorAndLinksStation()
+    {
+        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        var station = new Station(1, "Estação Central", SampleAddress(), 10, true, null, null, StationStatus.Active);
+
+        user.AddStation(station);
+
+        user.Role.Should().Be(UserRole.Operator);
+        user.Stations.Should().ContainSingle().Which.Should().BeSameAs(station);
+    }
+
+    [Fact]
+    public void User_AddStation_PreservesAdminRoleAndRejectsInactiveUser()
+    {
+        var admin = new User("Admin User", Email.Create("admin@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Admin);
+        var station = new Station(1, "Estação Admin", SampleAddress(), 10, true, null, null, StationStatus.Active);
+
+        admin.AddStation(station);
+        admin.Role.Should().Be(UserRole.Admin);
+
+        var inactive = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        inactive.ChangeStatus(UserStatus.Inactive);
+
+        var act = () => inactive.AddStation(station);
+        act.Should().Throw<UserException>();
+    }
+
+    [Fact]
+    public void User_Deactivate_RejectsWhenUserHasActiveStationsAndAllowsWhenAllStationsAreInactive()
+    {
+        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        var station = new Station(1, "Estação Central", SampleAddress(), 10, true, null, null, StationStatus.Active);
+        user.AddStation(station);
+
+        var actBlocked = () => user.Deactivate();
+        actBlocked.Should().Throw<UserException>().WithMessage("*estações ativas vinculadas*");
+        user.IsActive.Should().BeTrue();
+
+        station.Deactivate();
+        user.Deactivate();
+
+        user.IsActive.Should().BeFalse();
+        user.Status.Should().Be(UserStatus.Inactive);
+    }
 }
