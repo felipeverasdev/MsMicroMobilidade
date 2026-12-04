@@ -1,10 +1,11 @@
 @API_HostAddress = http://localhost:5117
 
-### Criar estação
+### Criar estação (promove Customer para Operator)
 POST {{API_HostAddress}}/api/v1/stations
 Content-Type: application/json
 
 {
+  "userId": 1,
   "name": "Estação Paulista",
   "address": {
     "street": "Av. Paulista",
@@ -38,6 +39,7 @@ Accept: application/json
 ### Atualizar estação
 PUT {{API_HostAddress}}/api/v1/stations/1
 Content-Type: application/json
+X-User-Id: 1
 
 {
   "name": "Estação Paulista Central",
@@ -60,6 +62,7 @@ Content-Type: application/json
 ### Alterar status da estação
 PATCH {{API_HostAddress}}/api/v1/stations/1/status
 Content-Type: application/json
+X-User-Id: 1
 
 {
   "status": "Maintenance"
@@ -67,10 +70,12 @@ Content-Type: application/json
 
 ### Excluir estação (soft delete)
 DELETE {{API_HostAddress}}/api/v1/stations/1
+X-User-Id: 1
 
 ### Criar vaga
 POST {{API_HostAddress}}/api/v1/spaces
 Content-Type: application/json
+X-User-Id: 1
 
 {
   "stationId": 1,
@@ -86,6 +91,7 @@ Accept: application/json
 ### Ocupar vaga
 PATCH {{API_HostAddress}}/api/v1/spaces/00000000-0000-0000-0000-000000000000/occupy
 Content-Type: application/json
+X-User-Id: 1
 
 {
   "vehicleType": "Electric"
@@ -93,9 +99,11 @@ Content-Type: application/json
 
 ### Liberar vaga
 PATCH {{API_HostAddress}}/api/v1/spaces/00000000-0000-0000-0000-000000000000/release
+X-User-Id: 1
 
 ### Excluir vaga (soft delete)
 DELETE {{API_HostAddress}}/api/v1/spaces/00000000-0000-0000-0000-000000000000
+X-User-Id: 1
 
 ### Criar usuário
 POST {{API_HostAddress}}/api/v1/users

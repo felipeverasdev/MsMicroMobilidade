@@ -1,3 +1,5 @@
+using MicroMob.API.Filters;
+using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Models;
 using MicroMob.Core.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -35,8 +37,10 @@ public class SpaceController : ControllerBase
     }
 
     [HttpPost]
+    [RequireUserRole(UserRole.Operator, UserRole.Admin)]
     [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create([FromBody] CreateSpaceRequest request)
@@ -64,8 +68,10 @@ public class SpaceController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [RequireUserRole(UserRole.Operator, UserRole.Admin)]
     [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateSpaceRequest request)
@@ -75,8 +81,10 @@ public class SpaceController : ControllerBase
     }
 
     [HttpPatch("{id:guid}/occupy")]
+    [RequireUserRole(UserRole.Customer, UserRole.Operator, UserRole.Admin)]
     [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Occupy(Guid id, [FromBody] OccupySpaceRequest request)
     {
@@ -85,7 +93,9 @@ public class SpaceController : ControllerBase
     }
 
     [HttpPatch("{id:guid}/release")]
+    [RequireUserRole(UserRole.Customer, UserRole.Operator, UserRole.Admin)]
     [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Release(Guid id)
     {
@@ -94,8 +104,10 @@ public class SpaceController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [RequireUserRole(UserRole.Operator, UserRole.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id)
     {

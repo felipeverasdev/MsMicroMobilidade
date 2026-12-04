@@ -59,6 +59,7 @@ builder.Services.AddScoped<GetUserService>();
 builder.Services.AddScoped<UpdateUserService>();
 builder.Services.AddScoped<ChangeUserStatusService>();
 builder.Services.AddScoped<DeleteUserService>();
+builder.Services.AddScoped<UserAuthorizationService>();
 
 var app = builder.Build();
 
