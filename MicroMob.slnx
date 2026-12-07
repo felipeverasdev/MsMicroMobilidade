@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="MicroMob.API/MicroMob.API.csproj" />
   <Project Path="MicroMob.Core/MicroMob.Core.csproj" />
+  <Project Path="MicroMob.Front/MicroMob.Front.csproj" Id="0d01c439-c114-4011-a0a0-4e62229b19df" />
   <Project Path="MicroMob.Infra/MicroMob.Infra.csproj" />
   <Project Path="MicroMob.Tests/MicroMob.Tests.csproj" />
 </Solution>

@@ -16,6 +16,16 @@ builder.Logging.AddSimpleConsole(options =>
     options.SingleLine = true;
 });
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -30,12 +40,10 @@ builder.Services.AddProblemDetails();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Repositories
 builder.Services.AddScoped<IStationRepository, StationRepository>();
 builder.Services.AddScoped<ISpaceRepository, SpaceRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 
-// Station Services
 builder.Services.AddScoped<CreateStationService>();
 builder.Services.AddScoped<GetAllStationsService>();
 builder.Services.AddScoped<GetStationService>();
@@ -43,7 +51,6 @@ builder.Services.AddScoped<UpdateStationService>();
 builder.Services.AddScoped<ChangeStationStatusService>();
 builder.Services.AddScoped<DeleteStationService>();
 
-// Space Services
 builder.Services.AddScoped<CreateSpaceService>();
 builder.Services.AddScoped<GetAllSpacesService>();
 builder.Services.AddScoped<GetSpaceService>();
@@ -52,7 +59,6 @@ builder.Services.AddScoped<OccupySpaceService>();
 builder.Services.AddScoped<ReleaseSpaceService>();
 builder.Services.AddScoped<DeleteSpaceService>();
 
-// User Services
 builder.Services.AddScoped<CreateUserService>();
 builder.Services.AddScoped<GetAllUsersService>();
 builder.Services.AddScoped<GetUserService>();
@@ -75,6 +81,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("AllowFrontend");
 
 app.MapControllers();
 
