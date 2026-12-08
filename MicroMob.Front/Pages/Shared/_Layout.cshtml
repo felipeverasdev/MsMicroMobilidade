@@ -1,32 +1,50 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-br">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Serviço de Micro Mobilidade</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] - MicroMob</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/MicroMob.Front.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
+<body class="d-flex flex-column min-vh-100">
+    <header class="border-bottom bg-light">
+        <nav class="navbar navbar-expand-md" aria-label="Navegação principal">
+            <div class="container">
+                <a class="navbar-brand" asp-page="/Index">MicroMob</a>
+                <ul class="navbar-nav me-auto flex-row gap-3">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#users">Usuários</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#stations">Estações</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#spaces">Vagas</a>
+                    </li>
+                </ul>
+                <div class="d-flex align-items-center gap-2">
+                    <label for="active-user-id" class="form-label mb-0 small text-nowrap">X-User-Id:</label>
+                    <input type="number" id="active-user-id" class="form-control form-control-sm header-user-input" min="1" placeholder="ID" />
+                </div>
+            </div>
+        </nav>
     </header>
-    <div class="container">
-        <main class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
+    <main class="container py-4 flex-grow-1">
+        <output id="feedback" class="alert d-none" role="status" aria-live="polite"></output>
+        @RenderBody()
+    </main>
+
+    <footer class="border-top py-3 text-muted small">
         <div class="container">
             &copy; 2026 - MicroMob
         </div>
     </footer>
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://jsdelivr.net"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.7.9/dist/axios.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)

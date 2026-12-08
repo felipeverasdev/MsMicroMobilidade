@@ -1,6 +1,347 @@
-﻿@page
+@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Início";
+    ViewData["Title"] = "Painel";
 }
 
+<datalist id="brazilian-states">
+    <option value="AC"></option>
+    <option value="AL"></option>
+    <option value="AP"></option>
+    <option value="AM"></option>
+    <option value="BA"></option>
+    <option value="CE"></option>
+    <option value="DF"></option>
+    <option value="ES"></option>
+    <option value="GO"></option>
+    <option value="MA"></option>
+    <option value="MT"></option>
+    <option value="MS"></option>
+    <option value="MG"></option>
+    <option value="PA"></option>
+    <option value="PB"></option>
+    <option value="PR"></option>
+    <option value="PE"></option>
+    <option value="PI"></option>
+    <option value="RJ"></option>
+    <option value="RN"></option>
+    <option value="RS"></option>
+    <option value="RO"></option>
+    <option value="RR"></option>
+    <option value="SC"></option>
+    <option value="SP"></option>
+    <option value="SE"></option>
+    <option value="TO"></option>
+</datalist>
+
+<section id="users" class="mb-5" aria-labelledby="users-heading">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 id="users-heading" class="h4 mb-0">Usuários</h2>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-users">Atualizar</button>
+    </div>
+
+    <details class="border rounded p-3 mb-3">
+        <summary class="fw-semibold">Cadastrar usuário</summary>
+        <form id="user-form" class="mt-3">
+            <fieldset class="mb-3">
+                <legend class="fs-6">Dados pessoais</legend>
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <label for="user-full-name" class="form-label">Nome completo</label>
+                        <input type="text" id="user-full-name" name="fullName" class="form-control" required minlength="3" maxlength="150" />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="user-email" class="form-label">E-mail</label>
+                        <input type="email" id="user-email" name="email" class="form-control" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label for="user-cpf" class="form-label">CPF</label>
+                        <input type="text" id="user-cpf" name="cpf" class="form-control" required inputmode="numeric" maxlength="14" placeholder="000.000.000-00" />
+                    </div>
+                    <div class="col-md-2">
+                        <label for="user-role" class="form-label">Perfil</label>
+                        <select id="user-role" name="role" class="form-select" required>
+                            <option value="Customer">Cliente</option>
+                            <option value="Operator">Operador</option>
+                            <option value="Admin">Administrador</option>
+                        </select>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="mb-3">
+                <legend class="fs-6">Endereço</legend>
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <label for="user-street" class="form-label">Logradouro</label>
+                        <input type="text" id="user-street" name="street" class="form-control" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label for="user-number" class="form-label">Número</label>
+                        <input type="text" id="user-number" name="number" class="form-control" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="user-neighborhood" class="form-label">Bairro</label>
+                        <input type="text" id="user-neighborhood" name="neighborhood" class="form-control" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="user-complement" class="form-label">Complemento</label>
+                        <input type="text" id="user-complement" name="complement" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="user-city" class="form-label">Cidade</label>
+                        <input type="text" id="user-city" name="city" class="form-control" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label for="user-state" class="form-label">UF</label>
+                        <input type="text" id="user-state" name="state" class="form-control" list="brazilian-states" required maxlength="2" pattern="[A-Za-z]{2}" />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="user-zip" class="form-label">CEP</label>
+                        <input type="text" id="user-zip" name="zipCode" class="form-control" required inputmode="numeric" maxlength="9" placeholder="00000-000" />
+                    </div>
+                </div>
+            </fieldset>
+
+            <button type="submit" class="btn btn-primary btn-sm">Salvar usuário</button>
+        </form>
+    </details>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle">
+            <caption class="visually-hidden">Lista de usuários</caption>
+            <thead>
+                <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Nome</th>
+                    <th scope="col">E-mail</th>
+                    <th scope="col">Perfil</th>
+                    <th scope="col">Ações</th>
+                </tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+        </table>
+    </div>
+</section>
+
+<section id="stations" class="mb-5" aria-labelledby="stations-heading">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 id="stations-heading" class="h4 mb-0">Estações</h2>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-stations">Atualizar</button>
+    </div>
+
+    <details class="border rounded p-3 mb-3">
+        <summary class="fw-semibold">Cadastrar estação</summary>
+        <form id="station-form" class="mt-3">
+            <fieldset class="mb-3">
+                <legend class="fs-6">Dados da estação</legend>
+                <div class="row g-2">
+                    <div class="col-md-2">
+                        <label for="station-user-id" class="form-label">ID do usuário</label>
+                        <input type="number" id="station-user-id" name="userId" class="form-control" required min="1" />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="station-name" class="form-label">Nome</label>
+                        <input type="text" id="station-name" name="name" class="form-control" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label for="station-capacity" class="form-label">Capacidade</label>
+                        <input type="number" id="station-capacity" name="totalCapacity" class="form-control" required min="1" />
+                    </div>
+                    <div class="col-md-2">
+                        <label for="station-status" class="form-label">Status</label>
+                        <select id="station-status" name="status" class="form-select" required>
+                            <option value="Active">Ativa</option>
+                            <option value="Maintenance">Em manutenção</option>
+                            <option value="Inactive">Desativada</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <div class="form-check mb-2">
+                            <input type="checkbox" id="station-24h" name="is24Hours" class="form-check-input" checked />
+                            <label for="station-24h" class="form-check-label">24 horas</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="station-opening" class="form-label">Abertura</label>
+                        <input type="time" id="station-opening" name="openingTime" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="station-closing" class="form-label">Fechamento</label>
+                        <input type="time" id="station-closing" name="closingTime" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="station-reference" class="form-label">Ponto de referência</label>
+                        <input type="text" id="station-reference" name="referencePoint" class="form-control" />
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="mb-3">
+                <legend class="fs-6">Endereço</legend>
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <label for="station-street" class="form-label">Logradouro</label>
+                        <input type="text" id="station-street" name="street" class="form-control" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label for="station-number" class="form-label">Número</label>
+                        <input type="text" id="station-number" name="number" class="form-control" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="station-neighborhood" class="form-label">Bairro</label>
+                        <input type="text" id="station-neighborhood" name="neighborhood" class="form-control" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="station-complement" class="form-label">Complemento</label>
+                        <input type="text" id="station-complement" name="complement" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="station-city" class="form-label">Cidade</label>
+                        <input type="text" id="station-city" name="city" class="form-control" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label for="station-state" class="form-label">UF</label>
+                        <input type="text" id="station-state" name="state" class="form-control" list="brazilian-states" required maxlength="2" pattern="[A-Za-z]{2}" />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="station-zip" class="form-label">CEP</label>
+                        <input type="text" id="station-zip" name="zipCode" class="form-control" required inputmode="numeric" maxlength="9" placeholder="00000-000" />
+                    </div>
+                </div>
+            </fieldset>
+
+            <button type="submit" class="btn btn-primary btn-sm">Salvar estação</button>
+        </form>
+    </details>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle">
+            <caption class="visually-hidden">Lista de estações</caption>
+            <thead>
+                <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Nome</th>
+                    <th scope="col">Usuário</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Vagas (Livres/Cad./Cap.)</th>
+                    <th scope="col">Horário</th>
+                    <th scope="col">Ações</th>
+                </tr>
+            </thead>
+            <tbody id="stations-tbody"></tbody>
+        </table>
+    </div>
+</section>
+
+<section id="spaces" class="mb-5" aria-labelledby="spaces-heading">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 id="spaces-heading" class="h4 mb-0">Vagas</h2>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-spaces">Atualizar</button>
+    </div>
+
+    <details class="border rounded p-3 mb-3">
+        <summary class="fw-semibold">Cadastrar vaga</summary>
+        <form id="space-form" class="mt-3">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-2">
+                    <label for="space-station-id" class="form-label">ID da estação</label>
+                    <input type="number" id="space-station-id" name="stationId" class="form-control" required min="1" />
+                </div>
+                <div class="col-md-3">
+                    <label for="space-code" class="form-label">Código</label>
+                    <input type="text" id="space-code" name="code" class="form-control" required placeholder="Ex: A-01" />
+                </div>
+                <div class="col-md-3">
+                    <label for="space-vehicle-type" class="form-label">Tipo permitido</label>
+                    <select id="space-vehicle-type" name="allowedVehicleType" class="form-select" required>
+                        <option value="Bicycle">Bicicleta</option>
+                        <option value="Scooter">Patinete</option>
+                        <option value="Shared">Mista</option>
+                        <option value="Electric">Elétrico</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <div class="form-check mb-2">
+                        <input type="checkbox" id="space-charging" name="hasChargingPoint" class="form-check-input" />
+                        <label for="space-charging" class="form-check-label">Recarga elétrica</label>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Salvar vaga</button>
+                </div>
+            </div>
+        </form>
+    </details>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle">
+            <caption class="visually-hidden">Lista de vagas</caption>
+            <thead>
+                <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Estação</th>
+                    <th scope="col">Código</th>
+                    <th scope="col">Permitido</th>
+                    <th scope="col">Recarga</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col">Ações</th>
+                </tr>
+            </thead>
+            <tbody id="spaces-tbody"></tbody>
+        </table>
+    </div>
+</section>
+
+<template id="user-row-template">
+    <tr>
+        <td data-field="id"></td>
+        <td data-field="fullName"></td>
+        <td data-field="email"></td>
+        <td data-field="role"></td>
+        <td>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete-user">Excluir</button>
+        </td>
+    </tr>
+</template>
+
+<template id="station-row-template">
+    <tr>
+        <td data-field="id"></td>
+        <td data-field="name"></td>
+        <td data-field="userId"></td>
+        <td data-field="status"></td>
+        <td data-field="capacity"></td>
+        <td data-field="schedule"></td>
+        <td>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete-station">Excluir</button>
+        </td>
+    </tr>
+</template>
+
+<template id="space-row-template">
+    <tr>
+        <td data-field="id"></td>
+        <td data-field="stationId"></td>
+        <td data-field="code"></td>
+        <td data-field="allowedVehicleType"></td>
+        <td data-field="hasChargingPoint"></td>
+        <td data-field="status"></td>
+        <td class="d-flex gap-1 align-items-center">
+            <select class="form-select form-select-sm w-auto" data-vehicle-select aria-label="Tipo de veículo para ocupar vaga">
+                <option value="Bicycle">Bicicleta</option>
+                <option value="Scooter">Patinete</option>
+                <option value="Electric">Elétrico</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline-success" data-action="occupy-space">Ocupar</button>
+            <button type="button" class="btn btn-sm btn-outline-warning" data-action="release-space">Liberar</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete-space">Excluir</button>
+        </td>
+    </tr>
+</template>
+
+@section Scripts {
+    <script src="~/js/users.js" asp-append-version="true"></script>
+    <script src="~/js/stations.js" asp-append-version="true"></script>
+    <script src="~/js/spaces.js" asp-append-version="true"></script>
+}
