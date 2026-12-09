@@ -8,6 +8,11 @@ async function loadSpaces() {
         const { data } = await api.get("/api/v1/spaces");
         spacesTbody.replaceChildren();
 
+        if (!data || data.length === 0) {
+            spacesTbody.innerHTML = `<tr><td class="text-center text-warning">Nenhuma vaga encontrada.</td></tr>`;
+            return;
+        }
+
         for (const space of data) {
             const row = spaceRowTemplate.content.cloneNode(true);
             row.querySelector('[data-field="id"]').textContent = space.id;
@@ -45,10 +50,24 @@ async function createSpace(event) {
 
     const payload = {
         stationId: Number(form.get("stationId")),
-        code: form.get("code"),
+        code: form.get("code")?.trim(),
         allowedVehicleType: form.get("allowedVehicleType"),
         hasChargingPoint: spaceForm.elements.hasChargingPoint.checked
     };
+
+    const requiredFields = [
+        payload.stationId, payload.code, payload.allowedVehicleType
+    ];
+
+    if (requiredFields.some(field => !field || !String(field))) {
+        showMessage("Por favor, preencha todos os campos obrigatórios.", "danger");
+        return;
+    }
+
+    if (payload.code.length < 3) {
+        showMessage("O código da vaga deve conter ao menos 3 caracteres.", "danger");
+        return;
+    }   
 
     try {
         await api.post("/api/v1/spaces", payload);
@@ -64,6 +83,11 @@ async function createSpace(event) {
 async function occupySpace(id, row) {
     const vehicleType = row.querySelector("[data-vehicle-select]").value;
 
+    if (!vehicleType) {
+        showMessage("Por favor, selecione o tipo de veículo.", "danger");
+        return;
+    }
+
     try {
         await api.patch(`/api/v1/spaces/${id}/occupy`, { vehicleType });
         showMessage(`Vaga #${id} ocupada.`);
@@ -75,6 +99,15 @@ async function occupySpace(id, row) {
 }
 
 async function releaseSpace(id) {
+    if (!confirm(`Liberar vaga #${id}?`)) {
+        return;
+    }
+
+    if (!id || isNaN(id)) {
+        showMessage("ID da vaga inválido.", "danger");
+        return;
+    }
+
     try {
         await api.patch(`/api/v1/spaces/${id}/release`);
         showMessage(`Vaga #${id} liberada.`);
@@ -90,9 +123,14 @@ async function deleteSpace(id) {
         return;
     }
 
+    if (!id || isNaN(id)) {
+        showMessage("ID da vaga inválido.", "danger");
+        return;
+    }
+
     try {
         await api.delete(`/api/v1/spaces/${id}`);
-        showMessage(`Vaga #${id} excluída.`);
+        showMessage(`Vaga #${id} excluída com sucesso.`);
         await loadSpaces();
         await loadStations();
     } catch (error) {

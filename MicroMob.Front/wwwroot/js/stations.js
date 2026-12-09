@@ -8,6 +8,11 @@ async function loadStations() {
         const { data } = await api.get("/api/v1/stations");
         stationsTbody.replaceChildren();
 
+        if (!data || data.length === 0) {
+            stationsTbody.innerHTML = `<tr><td class="text-center text-warning">Nenhuma estação encontrada.</td></tr>`;
+            return;
+        }
+
         for (const station of data) {
             const row = stationRowTemplate.content.cloneNode(true);
             row.querySelector('[data-field="id"]').textContent = station.id;
@@ -33,7 +38,7 @@ async function createStation(event) {
 
     const payload = {
         userId: Number(form.get("userId")),
-        name: form.get("name"),
+        name: form.get("name")?.trim(),
         totalCapacity: Number(form.get("totalCapacity")),
         is24Hours,
         openingTime: is24Hours ? null : toApiTime(form.get("openingTime")),
@@ -41,15 +46,39 @@ async function createStation(event) {
         status: form.get("status"),
         referencePoint: form.get("referencePoint") || null,
         address: {
-            street: form.get("street"),
-            number: form.get("number"),
-            neighborhood: form.get("neighborhood"),
-            city: form.get("city"),
-            state: form.get("state"),
-            zipCode: form.get("zipCode"),
+            street: form.get("street")?.trim(),
+            number: form.get("number")?.trim(),
+            neighborhood: form.get("neighborhood")?.trim(),
+            city: form.get("city")?.trim(),
+            state: form.get("state")?.trim(),
+            zipCode: form.get("zipCode")?.replace(/\D/g, ''),
             complement: form.get("complement") || null
         }
     };
+
+    const requiredFields = [
+        payload.userId, payload.name, payload.totalCapacity, payload.status, payload.address.street, payload.address.number, payload.address.neighborhood, payload.address.city, payload.address.state, payload.address.zipCode
+    ];
+
+    if (requiredFields.some(field => !field || !String(field))) {
+        showMessage("Por favor, preencha todos os campos obrigatórios.", "danger");
+        return;
+    }
+
+    if (payload.name.length < 5) {
+        showMessage("O nome da estação deve conter ao menos 5 caracteres.", "danger");
+        return;
+    }
+
+    if (payload.address.zipCode.length !== 8 && /^(\d)\1{7}$/.test(payload.address.zipCode)) {
+        showMessage("Por favor, informe um CEP válido.", "danger");
+        return;
+    }
+
+    if (payload.totalCapacity < 1) {
+        showMessage("A estação deve ter capacidade para ao menos uma vaga.", "danger");
+        return;
+    }
 
     try {
         await api.post("/api/v1/stations", payload);
