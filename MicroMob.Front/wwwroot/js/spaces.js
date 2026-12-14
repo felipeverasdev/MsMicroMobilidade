@@ -14,9 +14,9 @@ async function loadSpaces() {
         }
 
         for (const space of data) {
+            const stationName = await api.get(`/api/v1/stations/${space.stationId}`).then(response => response.data.name).catch(() => "Desconhecida");
             const row = spaceRowTemplate.content.cloneNode(true);
-            row.querySelector('[data-field="id"]').textContent = space.id;
-            row.querySelector('[data-field="stationId"]').textContent = space.stationId;
+            row.querySelector('[data-field="stationName"]').textContent = stationName;
             row.querySelector('[data-field="code"]').textContent = space.code;
             row.querySelector('[data-field="allowedVehicleType"]').textContent = VEHICLE_TYPES[space.allowedVehicleType] || space.allowedVehicleType;
             row.querySelector('[data-field="hasChargingPoint"]').textContent = space.hasChargingPoint ? "Sim" : "Não";
@@ -74,13 +74,17 @@ async function createSpace(event) {
         spaceForm.reset();
         showMessage("Vaga cadastrada com sucesso.");
         await loadSpaces();
-        await loadStations();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
     }
 }
 
 async function occupySpace(id, row) {
+    if (!id || !Number.isInteger(Number(id)) || !row) {
+        showMessage("ID da vaga inválido.", "danger");
+        return;
+    }
+
     const vehicleType = row.querySelector("[data-vehicle-select]").value;
 
     if (!vehicleType) {
@@ -92,7 +96,6 @@ async function occupySpace(id, row) {
         await api.patch(`/api/v1/spaces/${id}/occupy`, { vehicleType });
         showMessage(`Vaga #${id} ocupada.`);
         await loadSpaces();
-        await loadStations();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
     }
@@ -112,7 +115,6 @@ async function releaseSpace(id) {
         await api.patch(`/api/v1/spaces/${id}/release`);
         showMessage(`Vaga #${id} liberada.`);
         await loadSpaces();
-        await loadStations();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
     }
@@ -132,7 +134,6 @@ async function deleteSpace(id) {
         await api.delete(`/api/v1/spaces/${id}`);
         showMessage(`Vaga #${id} excluída com sucesso.`);
         await loadSpaces();
-        await loadStations();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
     }

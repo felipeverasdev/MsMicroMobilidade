@@ -1,9 +1,14 @@
 const api = axios.create({
-    baseURL: "https://localhost:7295",
+    baseURL: document.body.dataset.apiBaseUrl || window.location.origin,
     headers: {
         "Content-Type": "application/json"
     }
 });
+
+const currentUserId = sessionStorage.getItem("microMobUserId");
+if (currentUserId) {
+    api.defaults.headers.common["X-User-Id"] = currentUserId;
+}
 
 const VEHICLE_TYPES = {
     Bicycle: "Bicicleta",
@@ -38,6 +43,7 @@ function showMessage(text, type = "success") {
 function getErrorMessage(error) {
     return error?.response?.data?.detail
         || error?.response?.data?.title
+        || error?.message
         || "Erro ao comunicar com a API.";
 }
 
@@ -49,16 +55,17 @@ function toApiTime(value) {
     return value.length === 5 ? `${value}:00` : value;
 }
 
-const activeUserInput = document.getElementById("active-user-id");
+function showFieldError(field, message) {
+    const input = document.querySelector(`[name="${field}"]`);
+    const errorId = field === "zipCode" ? "zip-error" : `${field}-error`;
+    const error = document.querySelector(`[data-error-for="${field}"]`) || document.getElementById(errorId);
 
-if (activeUserInput) {
-    activeUserInput.addEventListener("input", () => {
-        const value = activeUserInput.value.trim();
+    if (input) {
+        input.classList.add("is-invalid");
+        input.setAttribute("aria-invalid", "true");
+    }
 
-        if (value) {
-            api.defaults.headers.common["X-User-Id"] = value;
-        } else {
-            delete api.defaults.headers.common["X-User-Id"];
-        }
-    });
+    if (error) {
+        error.textContent = message;
+    }
 }

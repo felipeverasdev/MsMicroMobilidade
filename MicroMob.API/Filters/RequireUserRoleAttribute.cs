@@ -34,9 +34,7 @@ public sealed class RequireUserRoleAttribute : TypeFilterAttribute
                 !long.TryParse(rawUserId.FirstOrDefault(), out var userId) ||
                 userId <= 0)
             {
-                throw new ForbiddenException(
-                    $"O cabeçalho '{UserIdHeaderName}' com um ID de usuário válido é obrigatório para realizar esta operação.",
-                    UserIdHeaderName);
+                throw new ForbiddenException("Você precisa estar logado para realizar esta operação.");
             }
 
             await _authorizationService.EnsureUserHasRoleAsync(userId, _allowedRoles);

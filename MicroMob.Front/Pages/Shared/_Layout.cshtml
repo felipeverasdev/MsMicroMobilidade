@@ -1,3 +1,7 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    var apiBaseUrl = Configuration["ApiBaseUrl"];
+}
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
@@ -8,25 +12,29 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/MicroMob.Front.styles.css" asp-append-version="true" />
 </head>
-<body class="d-flex flex-column min-vh-100">
+<body data-api-base-url="@apiBaseUrl" class="d-flex flex-column min-vh-100">
     <header class="border-bottom bg-light">
-        <nav class="navbar navbar-expand-md" aria-label="Navegação principal">
+        <nav class="navbar navbar-expand-md navbar-light" aria-label="Navegação principal">
             <div class="container">
                 <a class="navbar-brand" asp-page="/Index">MicroMob</a>
-                <ul class="navbar-nav me-auto flex-row gap-3">
-                    <li class="nav-item">
-                        <a class="nav-link" href="#users">Usuários</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#stations">Estações</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#spaces">Vagas</a>
-                    </li>
-                </ul>
-                <div class="d-flex align-items-center gap-2">
-                    <label for="active-user-id" class="form-label mb-0 small text-nowrap">X-User-Id:</label>
-                    <input type="number" id="active-user-id" class="form-control form-control-sm header-user-input" min="1" placeholder="ID" />
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-navigation" aria-controls="main-navigation" aria-expanded="false" aria-label="Abrir ou fechar navegação">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="main-navigation">
+                    <ul class="navbar-nav ms-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-page="/Index">Dashboard</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-page="/Users">Usuários</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-page="/Stations">Estações</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-page="/Spaces">Vagas</a>
+                        </li>
+                    </ul>
                 </div>
             </div>
         </nav>

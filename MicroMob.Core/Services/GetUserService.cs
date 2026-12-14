@@ -1,3 +1,4 @@
+using MicroMob.Core.Domain.ValueObjects;
 using MicroMob.Core.Interfaces;
 using MicroMob.Core.Models;
 using MicroMob.Core.Models.Exceptions;
@@ -37,6 +38,30 @@ public class GetUserService
         catch (Exception ex)
         {
             _logger.LogError(ex, "An unexpected error occurred while fetching user with ID {UserId}", id);
+            throw;
+        }
+    }
+
+    public async Task<UserResponse> GetByEmailAsync(string email)
+    {
+        try
+        {
+            _logger.LogDebug("Attempting to fetch user with email {UserEmail}", email);
+            var emailVO = Email.Create(email);
+
+            var user = await _repository.GetByEmailAsync(emailVO);
+            if (user == null)
+                throw new NotFoundException($"Não foi possível encontrar o usuário com o email '{email}'.", nameof(email));
+            return user.ToResponse();
+        }
+        catch (NotFoundException)
+        {
+            _logger.LogWarning("User with email {UserEmail} not found", email);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An unexpected error occurred while fetching user with email {UserEmail}", email);
             throw;
         }
     }

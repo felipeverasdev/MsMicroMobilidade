@@ -63,6 +63,15 @@ public class UserController : ControllerBase
         return Ok(response);
     }
 
+    [HttpGet("by-email")]
+    [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetUserByEmail([FromQuery] string email)
+    {
+        var response = await _getUserService.GetByEmailAsync(email);
+        return Ok(response);
+    }
+
     [HttpPut("{id:long}")]
     [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

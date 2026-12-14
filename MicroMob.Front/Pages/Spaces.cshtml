@@ -1,0 +1,93 @@
+@page
+@model MicroMob.Front.Pages.SpacesModel
+@{
+    ViewData["Title"] = "Vagas de Estacionamento";
+}
+
+<h1>@ViewData["Title"]</h1>
+<p>Cadastre, ocupe, libere e acompanhe vagas de estações das quais você é operador.</p>
+
+<section id="spaces" class="mb-5" aria-labelledby="spaces-heading">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 id="spaces-heading" class="h4 mb-0">Gerenciamento de vagas</h2>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-spaces">Atualizar</button>
+    </div>
+
+    <details class="border rounded p-3 mb-3">
+        <summary class="fw-semibold">Cadastrar vaga</summary>
+        <form id="space-form" class="mt-3">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-2">
+                    <label for="space-station-id" class="form-label">ID da estação</label>
+                    <input type="number" id="space-station-id" name="stationId" class="form-control" required min="1" />
+                </div>
+                <div class="col-md-3">
+                    <label for="space-code" class="form-label">Código</label>
+                    <input type="text" id="space-code" name="code" class="form-control" required minlength="3" placeholder="Ex: A-01" />
+                </div>
+                <div class="col-md-3">
+                    <label for="space-vehicle-type" class="form-label">Tipo permitido</label>
+                    <select id="space-vehicle-type" name="allowedVehicleType" class="form-select" required>
+                        <option value="Bicycle">Bicicleta</option>
+                        <option value="Scooter">Patinete</option>
+                        <option value="Shared">Mista</option>
+                        <option value="Electric">Elétrico</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <div class="form-check mb-2">
+                        <input type="checkbox" id="space-charging" name="hasChargingPoint" class="form-check-input" />
+                        <label for="space-charging" class="form-check-label">Recarga elétrica</label>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Salvar vaga</button>
+                </div>
+            </div>
+        </form>
+    </details>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle">
+            <caption class="visually-hidden">Lista de vagas</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Estação</th>
+                    <th scope="col">Código</th>
+                    <th scope="col">Veículo Permitido</th>
+                    <th scope="col">Ponto de Recarga</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col">Ações</th>
+                </tr>
+            </thead>
+            <tbody id="spaces-tbody"></tbody>
+        </table>
+    </div>
+</section>
+
+<template id="space-row-template">
+    <tr>
+        <td data-field="stationName"></td>
+        <td data-field="code"></td>
+        <td data-field="allowedVehicleType"></td>
+        <td data-field="hasChargingPoint"></td>
+        <td data-field="status"></td>
+        <td>
+            <div class="d-flex gap-1 align-items-center">
+                <select class="form-select form-select-sm w-auto" data-vehicle-select aria-label="Tipo de veículo para ocupar vaga">
+                    <option value="Bicycle">Bicicleta</option>
+                    <option value="Scooter">Patinete</option>
+                    <option value="Electric">Elétrico</option>
+                    <option value="Shared">Vaga mista</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-success" data-action="occupy-space">Ocupar</button>
+                <button type="button" class="btn btn-sm btn-outline-warning" data-action="release-space">Liberar</button>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete-space">Excluir</button>
+            </div>
+        </td>
+    </tr>
+</template>
+
+@section Scripts {
+    <script src="~/js/spaces.js" asp-append-version="true"></script>
+}

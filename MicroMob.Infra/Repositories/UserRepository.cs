@@ -48,8 +48,16 @@ public class UserRepository : IUserRepository
     }
 
     public async Task<User?> GetByIdAsync(long id)
-        => await _context.Users
+    {
+        return await _context.Users
             .FirstOrDefaultAsync(u => u.Id == id);
+    }
+
+    public async Task<User?> GetByEmailAsync(Email email)
+    {
+        return await _context.Users
+            .FirstOrDefaultAsync(u => u.Email == email);
+    }
 
     public async Task<User?> GetByIdWithStationsAsync(long id)
         => await _context.Users

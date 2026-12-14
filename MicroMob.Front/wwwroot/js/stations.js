@@ -14,10 +14,10 @@ async function loadStations() {
         }
 
         for (const station of data) {
+            const operator = await api.get(`/api/v1/users/${station.userId}`).then(response => response.data.fullName).catch(() => "Desconhecido");
             const row = stationRowTemplate.content.cloneNode(true);
-            row.querySelector('[data-field="id"]').textContent = station.id;
             row.querySelector('[data-field="name"]').textContent = station.name;
-            row.querySelector('[data-field="userId"]').textContent = station.userId;
+            row.querySelector('[data-field="operator"]').textContent = operator;
             row.querySelector('[data-field="status"]').textContent = STATION_STATUS[station.status] || station.status;
             row.querySelector('[data-field="capacity"]').textContent = `${station.availableSpacesCount} / ${station.registeredSpacesCount} / ${station.totalCapacity}`;
             row.querySelector('[data-field="schedule"]').textContent = station.is24Hours
@@ -50,7 +50,7 @@ async function createStation(event) {
             number: form.get("number")?.trim(),
             neighborhood: form.get("neighborhood")?.trim(),
             city: form.get("city")?.trim(),
-            state: form.get("state")?.trim(),
+            state: form.get("state")?.trim().toUpperCase(),
             zipCode: form.get("zipCode")?.replace(/\D/g, ''),
             complement: form.get("complement") || null
         }
@@ -70,7 +70,7 @@ async function createStation(event) {
         return;
     }
 
-    if (payload.address.zipCode.length !== 8 && /^(\d)\1{7}$/.test(payload.address.zipCode)) {
+    if (payload.address.zipCode.length !== 8 || /^(\d)\1{7}$/.test(payload.address.zipCode)) {
         showMessage("Por favor, informe um CEP válido.", "danger");
         return;
     }
@@ -85,7 +85,6 @@ async function createStation(event) {
         stationForm.reset();
         showMessage("Estação cadastrada com sucesso.");
         await loadStations();
-        await loadUsers();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
     }
