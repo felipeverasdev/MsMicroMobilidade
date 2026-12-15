@@ -22,7 +22,7 @@
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="main-navigation">
-                    <ul class="navbar-nav ms-auto">
+                    <ul class="navbar-nav ms-auto align-items-md-center gap-md-2">
                         <li class="nav-item">
                             <a class="nav-link @(currentPage == "/Index" ? "active fw-semibold" : "")"
                                aria-current="@(currentPage == "/Index" ? "page" : null)"
@@ -47,6 +47,15 @@
                             <a class="nav-link @(currentPage == "/Vehicles" ? "active fw-semibold" : "")"
                                aria-current="@(currentPage == "/Vehicles" ? "page" : null)"
                                asp-page="/Vehicles">Veículos</a>
+                        </li>
+                        <li class="nav-item" id="nav-login-item">
+                            <a class="nav-link @(currentPage == "/Login" ? "active fw-semibold" : "")"
+                               aria-current="@(currentPage == "/Login" ? "page" : null)"
+                               asp-page="/Login">Entrar</a>
+                        </li>
+                        <li class="nav-item d-flex align-items-center gap-2" id="nav-user-item" hidden>
+                            <span id="nav-user-name" class="navbar-text small"></span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-action="logout">Sair</button>
                         </li>
                     </ul>
                 </div>

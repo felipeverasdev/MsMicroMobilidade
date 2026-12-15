@@ -1,0 +1,9 @@
+using MicroMob.Core.Domain.Enums;
+
+namespace MicroMob.Core.Models;
+
+public record LoginResponse(
+    string AccessToken,
+    string FullName,
+    string Email,
+    UserRole Role);

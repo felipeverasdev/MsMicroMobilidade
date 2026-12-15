@@ -5,12 +5,8 @@ const api = axios.create({
     }
 });
 
+const AUTH_STORAGE_KEY = "microMobAuth";
 const IBGE_STATES_URL = "https://servicodados.ibge.gov.br/api/v1/localidades/estados?orderBy=nome";
-
-const currentUserId = sessionStorage.getItem("microMobUserId");
-if (currentUserId) {
-    api.defaults.headers.common["X-User-Id"] = currentUserId;
-}
 
 const VEHICLE_TYPES = {
     Bicycle: "Bicicleta",
@@ -46,6 +42,59 @@ const USER_STATUS = {
     Inactive: "Inativo"
 };
 
+function getAuth() {
+    const raw = sessionStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) {
+        return null;
+    }
+
+    try {
+        return JSON.parse(raw);
+    } catch {
+        sessionStorage.removeItem(AUTH_STORAGE_KEY);
+        return null;
+    }
+}
+
+function setAuth(auth) {
+    sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(auth));
+    api.defaults.headers.common["Authorization"] = `Bearer ${auth.accessToken}`;
+    updateAuthNav();
+}
+
+function clearAuth() {
+    sessionStorage.removeItem(AUTH_STORAGE_KEY);
+    delete api.defaults.headers.common["Authorization"];
+    updateAuthNav();
+}
+
+function updateAuthNav() {
+    const loginItem = document.getElementById("nav-login-item");
+    const userItem = document.getElementById("nav-user-item");
+    const userName = document.getElementById("nav-user-name");
+
+    if (!loginItem || !userItem || !userName) {
+        return;
+    }
+
+    const auth = getAuth();
+
+    if (auth?.accessToken) {
+        loginItem.hidden = true;
+        userItem.hidden = false;
+        userName.textContent = `${auth.fullName} (${USER_ROLES[auth.role] || auth.role})`;
+    } else {
+        loginItem.hidden = false;
+        userItem.hidden = true;
+        userName.textContent = "";
+    }
+}
+
+const initialAuth = getAuth();
+if (initialAuth?.accessToken) {
+    api.defaults.headers.common["Authorization"] = `Bearer ${initialAuth.accessToken}`;
+}
+
 function showMessage(text, type = "success") {
     const output = document.getElementById("feedback");
     output.textContent = text;
@@ -53,8 +102,22 @@ function showMessage(text, type = "success") {
 }
 
 function getErrorMessage(error) {
-    return error?.response?.data?.detail
-        || error?.response?.data?.title
+    const status = error?.response?.status;
+    const detail = error?.response?.data?.detail;
+
+    if (detail) {
+        return detail;
+    }
+
+    if (status === 401) {
+        return "Faça login para realizar esta operação.";
+    }
+
+    if (status === 403) {
+        return "Você não tem permissão para realizar esta operação.";
+    }
+
+    return error?.response?.data?.title
         || error?.message
         || "Erro ao comunicar com a API.";
 }
@@ -166,3 +229,15 @@ async function initLocationSelects(stateSelect, citySelect) {
         }
     });
 }
+
+document.addEventListener("click", (event) => {
+    const trigger = event.target.closest('[data-action="logout"]');
+    if (!trigger) {
+        return;
+    }
+
+    clearAuth();
+    showMessage("Sessão encerrada com sucesso.");
+});
+
+updateAuthNav();

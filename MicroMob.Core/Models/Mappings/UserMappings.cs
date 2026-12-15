@@ -6,7 +6,7 @@ namespace MicroMob.Core.Models.Mappings;
 
 public static class UserMappings
 {
-    public static User ToDomain(this CreateUserRequest request)
+    public static User ToDomain(this CreateUserRequest request, string passwordHash)
     {
         if (request.Address is null)
             throw new UserException("O endereço do usuário é obrigatório.", nameof(request.Address));
@@ -20,7 +20,8 @@ public static class UserMappings
             email,
             cpf,
             address,
-            request.Role);
+            request.Role,
+            passwordHash);
     }
 
     public static UserResponse ToResponse(this User user)

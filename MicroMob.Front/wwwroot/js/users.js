@@ -113,6 +113,12 @@ function validateFields(payload) {
         addError("role", "Selecione uma função válida.");
     }
 
+    if (!payload.password) {
+        addError("password", "A senha é obrigatória.");
+    } else if (payload.password.length < 6) {
+        addError("password", "A senha deve conter pelo menos 6 caracteres.");
+    }
+
     const addressLabels = {
         street: "logradouro",
         number: "número",
@@ -155,6 +161,7 @@ async function createUser(event) {
         email: value("email").toLowerCase(),
         cpf: value("cpf").replace(/\D/g, ""),
         role: value("role"),
+        password: String(form.get("password") || ""),
         address: {
             street: value("street"),
             number: value("number"),
@@ -172,13 +179,7 @@ async function createUser(event) {
     }
 
     try {
-        const { data: createdUser } = await api.post("/api/v1/users", payload);
-
-        if (createdUser?.id) {
-            const userId = String(createdUser.id);
-            api.defaults.headers.common["X-User-Id"] = userId;
-            sessionStorage.setItem("microMobUserId", userId);
-        }
+        await api.post("/api/v1/users", payload);
 
         userForm.reset();
         resetCitySelect(userCitySelect);
@@ -202,11 +203,6 @@ async function deleteUser(id, name) {
 
     try {
         await api.delete(`/api/v1/users/${id}`);
-
-        if (String(api.defaults.headers.common["X-User-Id"]) === String(id)) {
-            delete api.defaults.headers.common["X-User-Id"];
-            sessionStorage.removeItem("microMobUserId");
-        }
 
         showMessage(`Usuário "${displayName}" excluído com sucesso.`);
         await loadUsers();

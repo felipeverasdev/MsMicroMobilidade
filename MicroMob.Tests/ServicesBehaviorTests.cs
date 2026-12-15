@@ -594,7 +594,7 @@ public class ServicesBehaviorTests
         new(1, name, ValidAddress(), 4, true, null, null, StationStatus.Active);
 
     private static User NewUser(UserRole role = UserRole.Customer) =>
-        new("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create("52998224725"), ValidAddress(), role);
+        new("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create("52998224725"), ValidAddress(), role, "hashed-password");
 
     private static Space NewSpace(string code = "A-01") => new(3, code, SpaceType.Shared, null, false);
 }

@@ -8,6 +8,7 @@ public class User : BaseEntity
 {
     public const int MinFullNameLength = 3;
     public const int MaxFullNameLength = 150;
+    public const int MinPasswordLength = 6;
 
     private readonly List<Station> _stations = [];
 
@@ -18,6 +19,7 @@ public class User : BaseEntity
     public Address Address { get; private set; } = null!;
     public UserRole Role { get; private set; }
     public UserStatus Status { get; private set; }
+    public string PasswordHash { get; private set; } = null!;
 
     public IReadOnlyCollection<Station> Stations => _stations.AsReadOnly();
 
@@ -25,18 +27,28 @@ public class User : BaseEntity
     {
     }
 
-    public User(string fullName, Email email, Cpf cpf, Address address, UserRole role)
+    public User(
+        string fullName,
+        Email email,
+        Cpf cpf,
+        Address address,
+        UserRole role,
+        string passwordHash)
     {
         ValidateDetails(fullName, email, address, role);
 
         if (cpf is null)
             throw new UserException("O CPF do usuário é obrigatório.", nameof(cpf));
 
+        if (string.IsNullOrWhiteSpace(passwordHash))
+            throw new UserException("A senha do usuário é obrigatória.", "password");
+
         FullName = fullName.Trim();
         Email = email;
         Cpf = cpf;
         Address = address;
         Role = role;
+        PasswordHash = passwordHash;
         Status = UserStatus.Active;
         IsActive = true;
         CreatedAt = DateTime.UtcNow;

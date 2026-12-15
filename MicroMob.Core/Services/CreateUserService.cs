@@ -1,3 +1,4 @@
+using MicroMob.Core.Domain.Entities;
 using MicroMob.Core.Interfaces;
 using MicroMob.Core.Models;
 using MicroMob.Core.Models.Exceptions;
@@ -9,11 +10,16 @@ namespace MicroMob.Core.Services;
 public class CreateUserService
 {
     private readonly IUserRepository _repository;
+    private readonly IPasswordHasher _passwordHasher;
     private readonly ILogger<CreateUserService> _logger;
 
-    public CreateUserService(IUserRepository repository, ILogger<CreateUserService> logger)
+    public CreateUserService(
+        IUserRepository repository,
+        IPasswordHasher passwordHasher,
+        ILogger<CreateUserService> logger)
     {
         _repository = repository;
+        _passwordHasher = passwordHasher;
         _logger = logger;
     }
 
@@ -24,9 +30,15 @@ public class CreateUserService
             if (request is null)
                 throw new UserException("Os dados do usuário são obrigatórios.", nameof(request));
 
+            if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < User.MinPasswordLength)
+                throw new UserException(
+                    $"A senha deve conter pelo menos {User.MinPasswordLength} caracteres.",
+                    "password");
+
             _logger.LogDebug("Attempting to create user with role {UserRole}", request.Role);
 
-            var user = request.ToDomain();
+            var passwordHash = _passwordHasher.Hash(request.Password);
+            var user = request.ToDomain(passwordHash);
 
             if (await _repository.ExistsByEmailAsync(user.Email))
                 throw new ConflictException("Já existe um usuário cadastrado com o e-mail informado.", nameof(request.Email));

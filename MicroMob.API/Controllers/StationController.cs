@@ -1,7 +1,7 @@
-using MicroMob.API.Filters;
 using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Models;
 using MicroMob.Core.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MicroMob.API.Controllers;
@@ -77,9 +77,10 @@ public class StationController : ControllerBase
     }
 
     [HttpPut("{id:long}")]
-    [RequireUserRole(UserRole.Operator, UserRole.Admin)]
+    [Authorize(Roles = "Operator,Admin")]
     [ProducesResponseType(typeof(StationResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -90,9 +91,10 @@ public class StationController : ControllerBase
     }
 
     [HttpPatch("{id:long}/status")]
-    [RequireUserRole(UserRole.Operator, UserRole.Admin)]
+    [Authorize(Roles = "Operator,Admin")]
     [ProducesResponseType(typeof(StationResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ChangeStatus(long id, [FromBody] UpdateStationStatusRequest request)
@@ -102,9 +104,10 @@ public class StationController : ControllerBase
     }
 
     [HttpDelete("{id:long}")]
-    [RequireUserRole(UserRole.Operator, UserRole.Admin)]
+    [Authorize(Roles = "Operator,Admin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(long id)

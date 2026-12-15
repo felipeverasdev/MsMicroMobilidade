@@ -1,10 +1,14 @@
+using System.Text;
 using System.Text.Json.Serialization;
 using MicroMob.API.Middlewares;
 using MicroMob.Core.Interfaces;
 using MicroMob.Core.Services;
 using MicroMob.Infra.Data;
 using MicroMob.Infra.Repositories;
+using MicroMob.Infra.Security;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +30,32 @@ builder.Services.AddCors(options =>
     });
 });
 
+var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>()
+    ?? throw new InvalidOperationException("A configuração 'Jwt' é obrigatória.");
+
+if (string.IsNullOrWhiteSpace(jwtSettings.SecretKey) || Encoding.UTF8.GetByteCount(jwtSettings.SecretKey) < 32)
+    throw new InvalidOperationException("A chave secreta 'Jwt:SecretKey' deve conter ao menos 32 bytes.");
+
+builder.Services.AddSingleton(jwtSettings);
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtSettings.Issuer,
+            ValidAudience = jwtSettings.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SecretKey)),
+            ClockSkew = TimeSpan.Zero
+        };
+    });
+
+builder.Services.AddAuthorization();
+
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -44,6 +74,9 @@ builder.Services.AddScoped<IStationRepository, StationRepository>();
 builder.Services.AddScoped<ISpaceRepository, SpaceRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
+
+builder.Services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+builder.Services.AddSingleton<ITokenGenerator, JwtTokenGenerator>();
 
 builder.Services.AddScoped<CreateStationService>();
 builder.Services.AddScoped<GetAllStationsService>();
@@ -66,7 +99,7 @@ builder.Services.AddScoped<GetUserService>();
 builder.Services.AddScoped<UpdateUserService>();
 builder.Services.AddScoped<ChangeUserStatusService>();
 builder.Services.AddScoped<DeleteUserService>();
-builder.Services.AddScoped<UserAuthorizationService>();
+builder.Services.AddScoped<AuthService>();
 
 builder.Services.AddScoped<CreateVehicleService>();
 builder.Services.AddScoped<GetAllVehiclesService>();
@@ -91,6 +124,9 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseCors("AllowFrontend");
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 

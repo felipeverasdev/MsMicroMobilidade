@@ -11,6 +11,7 @@ public class GlobalExceptionHandler : IExceptionHandler
         var (statusCode, title) = exception switch
         {
             NotFoundException => (StatusCodes.Status404NotFound, "Resource Not Found"),
+            UnauthorizedException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
             ForbiddenException => (StatusCodes.Status403Forbidden, "Access Denied"),
             ConflictException => (StatusCodes.Status409Conflict, "Resource Conflict"),
             DomainException => (StatusCodes.Status400BadRequest, "Business Rule Violation"),

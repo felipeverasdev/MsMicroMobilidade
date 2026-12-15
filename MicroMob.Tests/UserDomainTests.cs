@@ -9,7 +9,7 @@ namespace MicroMob.Tests;
 public class UserDomainTests
 {
     private const string ValidCpf1 = "52998224725";
-    private const string ValidCpf1Formatted = "529.982.247-25";
+    private const string ValidPasswordHash = "$2a$11$examplehashvalueforunitestingonly";
 
     private static Address SampleAddress(string? complement = "Apto 42")
         => Address.Create("Av. Paulista", "1000", "Bela Vista", "São Paulo", "SP", "01310100", complement);
@@ -137,7 +137,7 @@ public class UserDomainTests
     [InlineData("Jo")]
     public void User_Constructor_RejectsInvalidFullName(string? fullName)
     {
-        var act = () => new User(fullName!, Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        var act = () => new User(fullName!, Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
 
         act.Should().Throw<UserException>().Which.ParamName.Should().Be("fullName");
     }
@@ -146,21 +146,23 @@ public class UserDomainTests
     public void User_Constructor_RejectsFullNameExceedingMaxLength()
     {
         var longName = new string('A', User.MaxFullNameLength + 1);
-        var act = () => new User(longName, Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        var act = () => new User(longName, Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
 
         act.Should().Throw<UserException>().Which.ParamName.Should().Be("fullName");
     }
 
     [Fact]
-    public void User_Constructor_RejectsNullEmailCpfOrAddress()
+    public void User_Constructor_RejectsNullEmailCpfAddressOrBlankPasswordHash()
     {
-        var actEmail = () => new User("Maria Silva", null!, Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
-        var actCpf = () => new User("Maria Silva", Email.Create("maria@micromob.com"), null!, SampleAddress(), UserRole.Customer);
-        var actAddress = () => new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), null!, UserRole.Customer);
+        var actEmail = () => new User("Maria Silva", null!, Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
+        var actCpf = () => new User("Maria Silva", Email.Create("maria@micromob.com"), null!, SampleAddress(), UserRole.Customer, ValidPasswordHash);
+        var actAddress = () => new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), null!, UserRole.Customer, ValidPasswordHash);
+        var actPassword = () => new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, "   ");
 
         actEmail.Should().Throw<UserException>().Which.ParamName.Should().Be("email");
         actCpf.Should().Throw<UserException>().Which.ParamName.Should().Be("cpf");
         actAddress.Should().Throw<UserException>().Which.ParamName.Should().Be("address");
+        actPassword.Should().Throw<UserException>().Which.ParamName.Should().Be("password");
     }
 
     [Theory]
@@ -168,7 +170,7 @@ public class UserDomainTests
     [InlineData((UserRole)99)]
     public void User_Constructor_RejectsInvalidRole(UserRole role)
     {
-        var act = () => new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), role);
+        var act = () => new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), role, ValidPasswordHash);
 
         act.Should().Throw<UserException>().Which.ParamName.Should().Be("role");
     }
@@ -177,7 +179,7 @@ public class UserDomainTests
     public void User_Constructor_InitializesActiveUserWithTrimmedName()
     {
         var address = SampleAddress();
-        var user = new User("  Maria Silva  ", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), address, UserRole.Customer);
+        var user = new User("  Maria Silva  ", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), address, UserRole.Customer, ValidPasswordHash);
 
         user.Id.Should().Be(0);
         user.FullName.Should().Be("Maria Silva");
@@ -185,6 +187,7 @@ public class UserDomainTests
         user.Cpf.Value.Should().Be(ValidCpf1);
         user.Address.Should().Be(address);
         user.Role.Should().Be(UserRole.Customer);
+        user.PasswordHash.Should().Be(ValidPasswordHash);
         user.Status.Should().Be(UserStatus.Active);
         user.IsActive.Should().BeTrue();
         user.UpdatedAt.Should().Be(user.CreatedAt);
@@ -193,7 +196,7 @@ public class UserDomainTests
     [Fact]
     public void User_UpdateDetails_UpdatesMutablePropertiesAndPreservesCpf()
     {
-        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
         var newEmail = Email.Create("maria.souza@micromob.com");
         var newAddress = Address.Create("Rua Augusta", "500", "Consolação", "São Paulo", "SP", "01305000");
 
@@ -210,7 +213,7 @@ public class UserDomainTests
     [Fact]
     public void User_UpdateDetails_RejectsDeactivatedUser()
     {
-        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
         user.Deactivate();
 
         var act = () => user.UpdateDetails("Maria Souza", Email.Create("maria@micromob.com"), SampleAddress(), UserRole.Operator);
@@ -221,7 +224,7 @@ public class UserDomainTests
     [Fact]
     public void User_ChangeStatus_TransitionsBetweenActiveAndInactive()
     {
-        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
 
         user.ChangeStatus(UserStatus.Inactive);
         user.Status.Should().Be(UserStatus.Inactive);
@@ -234,7 +237,7 @@ public class UserDomainTests
     [Fact]
     public void User_ChangeStatus_IsIdempotentWhenStatusDoesNotChange()
     {
-        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
         var updatedBefore = user.UpdatedAt;
 
         user.ChangeStatus(UserStatus.Active);
@@ -248,7 +251,7 @@ public class UserDomainTests
     [InlineData((UserStatus)99)]
     public void User_ChangeStatus_RejectsInvalidStatus(UserStatus status)
     {
-        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
 
         var act = () => user.ChangeStatus(status);
 
@@ -258,7 +261,7 @@ public class UserDomainTests
     [Fact]
     public void User_ChangeStatus_RejectsDeactivatedUser()
     {
-        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
         user.Deactivate();
 
         var act = () => user.ChangeStatus(UserStatus.Active);
@@ -269,7 +272,7 @@ public class UserDomainTests
     [Fact]
     public void User_Deactivate_MarksInactiveAndIsIdempotent()
     {
-        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
 
         user.Deactivate();
         var updatedAfterFirstDeactivate = user.UpdatedAt;
@@ -284,7 +287,7 @@ public class UserDomainTests
     [Fact]
     public void User_AddStation_PromotesCustomerToOperatorAndLinksStation()
     {
-        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
         var station = new Station(1, "Estação Central", SampleAddress(), 10, true, null, null, StationStatus.Active);
 
         user.AddStation(station);
@@ -296,13 +299,13 @@ public class UserDomainTests
     [Fact]
     public void User_AddStation_PreservesAdminRoleAndRejectsInactiveUser()
     {
-        var admin = new User("Admin User", Email.Create("admin@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Admin);
+        var admin = new User("Admin User", Email.Create("admin@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Admin, ValidPasswordHash);
         var station = new Station(1, "Estação Admin", SampleAddress(), 10, true, null, null, StationStatus.Active);
 
         admin.AddStation(station);
         admin.Role.Should().Be(UserRole.Admin);
 
-        var inactive = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        var inactive = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
         inactive.ChangeStatus(UserStatus.Inactive);
 
         var act = () => inactive.AddStation(station);
@@ -312,7 +315,7 @@ public class UserDomainTests
     [Fact]
     public void User_Deactivate_RejectsWhenUserHasActiveStationsAndAllowsWhenAllStationsAreInactive()
     {
-        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer);
+        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
         var station = new Station(1, "Estação Central", SampleAddress(), 10, true, null, null, StationStatus.Active);
         user.AddStation(station);
 

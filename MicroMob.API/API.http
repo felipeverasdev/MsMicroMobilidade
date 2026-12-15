@@ -1,4 +1,14 @@
 @API_HostAddress = http://localhost:5117
+@Token = seu-jwt-aqui
+
+### Login
+POST {{API_HostAddress}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "maria.silva@micromob.com",
+  "password": "Password123"
+}
 
 ### Criar estação (promove Customer para Operator)
 POST {{API_HostAddress}}/api/v1/stations
@@ -39,7 +49,7 @@ Accept: application/json
 ### Atualizar estação
 PUT {{API_HostAddress}}/api/v1/stations/1
 Content-Type: application/json
-X-User-Id: 1
+Authorization: Bearer {{Token}}
 
 {
   "name": "Estação Paulista Central",
@@ -62,7 +72,7 @@ X-User-Id: 1
 ### Alterar status da estação
 PATCH {{API_HostAddress}}/api/v1/stations/1/status
 Content-Type: application/json
-X-User-Id: 1
+Authorization: Bearer {{Token}}
 
 {
   "status": "Maintenance"
@@ -70,12 +80,12 @@ X-User-Id: 1
 
 ### Excluir estação (soft delete)
 DELETE {{API_HostAddress}}/api/v1/stations/1
-X-User-Id: 1
+Authorization: Bearer {{Token}}
 
 ### Criar vaga
 POST {{API_HostAddress}}/api/v1/spaces
 Content-Type: application/json
-X-User-Id: 1
+Authorization: Bearer {{Token}}
 
 {
   "stationId": 1,
@@ -92,7 +102,7 @@ Accept: application/json
 ### Criar veículo
 POST {{API_HostAddress}}/api/v1/vehicles
 Content-Type: application/json
-X-User-Id: 1
+Authorization: Bearer {{Token}}
 
 {
   "category": "Scooter",
@@ -109,7 +119,7 @@ Accept: application/json
 ### Ocupar vaga
 PATCH {{API_HostAddress}}/api/v1/spaces/1/occupy
 Content-Type: application/json
-X-User-Id: 1
+Authorization: Bearer {{Token}}
 
 {
   "vehicleId": 1
@@ -117,11 +127,11 @@ X-User-Id: 1
 
 ### Liberar vaga
 PATCH {{API_HostAddress}}/api/v1/spaces/1/release
-X-User-Id: 1
+Authorization: Bearer {{Token}}
 
 ### Excluir vaga (soft delete)
 DELETE {{API_HostAddress}}/api/v1/spaces/1
-X-User-Id: 1
+Authorization: Bearer {{Token}}
 
 ### Criar usuário
 POST {{API_HostAddress}}/api/v1/users
@@ -140,7 +150,8 @@ Content-Type: application/json
     "zipCode": "01310100",
     "complement": "Apto 42"
   },
-  "role": "Customer"
+  "role": "Customer",
+  "password": "Password123"
 }
 
 ### Listar todos os usuários

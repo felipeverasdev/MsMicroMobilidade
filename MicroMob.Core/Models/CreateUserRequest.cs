@@ -7,4 +7,5 @@ public record CreateUserRequest(
     string Email,
     string Cpf,
     AddressRequest Address,
-    UserRole Role);
+    UserRole Role,
+    string Password);

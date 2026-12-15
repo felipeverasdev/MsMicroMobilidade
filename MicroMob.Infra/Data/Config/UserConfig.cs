@@ -85,6 +85,10 @@ public class UserConfig : IEntityTypeConfiguration<User>
         builder.Property(x => x.Status)
             .IsRequired();
 
+        builder.Property(x => x.PasswordHash)
+            .IsRequired()
+            .HasMaxLength(255);
+
         builder.Property(x => x.IsActive)
             .IsRequired()
             .HasDefaultValue(true);
