@@ -46,69 +46,83 @@ public class CoreBehaviorTests
     [Fact]
     public void Space_Constructor_NormalizesCodeAndStartsAvailable()
     {
-        var space = new Space(1, " a-01 ", VehicleType.Shared, hasChargingPoint: false);
+        var space = new Space(1, " a-01 ", SpaceType.Shared, null, hasChargingPoint: false);
 
         space.Code.Should().Be("A-01");
+        space.SpaceType.Should().Be(SpaceType.Shared);
+        space.AllowedVehicleType.Should().BeNull();
         space.IsActive.Should().BeTrue();
         space.IsOccupied.Should().BeFalse();
-        space.CurrentVehicleType.Should().BeNull();
+        space.ParkedVehicleId.Should().BeNull();
+        space.ParkedVehicle.Should().BeNull();
     }
 
     [Fact]
-    public void Space_OccupyAndRelease_UpdatesOccupancy()
+    public void Space_OccupyAndRelease_UpdatesOccupancyAndVehicleLink()
     {
-        var space = new Space(1, "A-01", VehicleType.Shared, hasChargingPoint: false);
+        var space = new Space(1, "A-01", SpaceType.Shared, null, hasChargingPoint: false);
+        var scooter = new Vehicle(VehicleType.Scooter, "Urban Kick", "SCT-001", isElectric: false);
 
-        space.Occupy(VehicleType.Scooter);
+        space.Occupy(scooter);
 
         space.IsOccupied.Should().BeTrue();
-        space.CurrentVehicleType.Should().Be(VehicleType.Scooter);
+        space.ParkedVehicle.Should().BeSameAs(scooter);
+        scooter.CurrentSpace.Should().BeSameAs(space);
 
         space.Release();
 
         space.IsOccupied.Should().BeFalse();
-        space.CurrentVehicleType.Should().BeNull();
+        space.ParkedVehicle.Should().BeNull();
+        space.ParkedVehicleId.Should().BeNull();
+        scooter.CurrentSpace.Should().BeNull();
     }
 
     [Fact]
     public void Space_Occupy_RejectsElectricVehicleWithoutChargingPoint()
     {
-        var space = new Space(1, "A-01", VehicleType.Shared, hasChargingPoint: false);
+        var space = new Space(1, "A-01", SpaceType.Shared, null, hasChargingPoint: false);
+        var electricScooter = new Vehicle(VehicleType.Scooter, "Xiaomi M365", "SCT-E01", isElectric: true, batteryLevel: 85);
 
-        var act = () => space.Occupy(VehicleType.Electric);
+        var act = () => space.Occupy(electricScooter);
 
         act.Should().Throw<SpaceException>().WithMessage("*ponto de recarga*");
         space.IsOccupied.Should().BeFalse();
-        space.CurrentVehicleType.Should().BeNull();
+        space.ParkedVehicle.Should().BeNull();
+        electricScooter.CurrentSpace.Should().BeNull();
     }
 
     [Fact]
     public async Task OccupySpaceService_ExecuteAsync_WhenSpaceDoesNotExist_ThrowsWithoutUpdating()
     {
-        var repository = Substitute.For<ISpaceRepository>();
+        var spaceRepository = Substitute.For<ISpaceRepository>();
+        var vehicleRepository = Substitute.For<IVehicleRepository>();
         const long id = 99;
-        repository.GetByIdAsync(id).Returns((Space?)null);
-        var service = new OccupySpaceService(repository, NullLogger<OccupySpaceService>.Instance);
+        spaceRepository.GetByIdAsync(id).Returns((Space?)null);
+        var service = new OccupySpaceService(spaceRepository, vehicleRepository, NullLogger<OccupySpaceService>.Instance);
 
-        var act = () => service.ExecuteAsync(id, new OccupySpaceRequest(VehicleType.Scooter));
+        var act = () => service.ExecuteAsync(id, new OccupySpaceRequest(1));
 
         await act.Should().ThrowAsync<NotFoundException>();
-        await repository.DidNotReceive().UpdateAsync(Arg.Any<Space>());
+        await spaceRepository.DidNotReceive().UpdateAsync(Arg.Any<Space>());
     }
 
     [Fact]
     public async Task OccupySpaceService_ExecuteAsync_OccupiesAndPersistsSpace()
     {
-        var repository = Substitute.For<ISpaceRepository>();
-        var space = new Space(1, "A-01", VehicleType.Shared, hasChargingPoint: false);
-        repository.GetByIdAsync(space.Id).Returns(space);
-        var service = new OccupySpaceService(repository, NullLogger<OccupySpaceService>.Instance);
+        var spaceRepository = Substitute.For<ISpaceRepository>();
+        var vehicleRepository = Substitute.For<IVehicleRepository>();
+        var space = new Space(1, "A-01", SpaceType.Shared, null, hasChargingPoint: false);
+        var vehicle = new Vehicle(VehicleType.Scooter, "Urban Kick", "SCT-001", isElectric: false);
+        spaceRepository.GetByIdAsync(space.Id).Returns(space);
+        vehicleRepository.GetByIdAsync(10).Returns(vehicle);
+        var service = new OccupySpaceService(spaceRepository, vehicleRepository, NullLogger<OccupySpaceService>.Instance);
 
-        var result = await service.ExecuteAsync(space.Id, new OccupySpaceRequest(VehicleType.Scooter));
+        var result = await service.ExecuteAsync(space.Id, new OccupySpaceRequest(10));
 
         result.Should().NotBeNull();
-        result!.IsOccupied.Should().BeTrue();
-        result.CurrentVehicleType.Should().Be(VehicleType.Scooter);
-        await repository.Received(1).UpdateAsync(space);
+        result.IsOccupied.Should().BeTrue();
+        result.ParkedVehicle.Should().NotBeNull();
+        result.ParkedVehicle!.SerialCode.Should().Be("SCT-001");
+        await spaceRepository.Received(1).UpdateAsync(space);
     }
 }

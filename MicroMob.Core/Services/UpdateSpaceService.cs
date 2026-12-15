@@ -32,7 +32,7 @@ public class UpdateSpaceService
             if (!string.IsNullOrWhiteSpace(normalizedCode) && await _repository.ExistsByCodeExcludingIdAsync(normalizedCode, id))
                 throw new ConflictException($"Já existe outra vaga cadastrada com o código '{normalizedCode}'.", nameof(request.Code));
 
-            space.UpdateDetails(normalizedCode, request.AllowedVehicleType, request.HasChargingPoint);
+            space.UpdateDetails(normalizedCode, request.SpaceType, request.AllowedVehicleType, request.HasChargingPoint);
 
             await _repository.UpdateAsync(space);
 

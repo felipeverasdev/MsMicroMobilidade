@@ -27,13 +27,18 @@
                     <label for="space-code" class="form-label">Código</label>
                     <input type="text" id="space-code" name="code" class="form-control" required minlength="3" placeholder="Ex: A-01" />
                 </div>
-                <div class="col-md-3">
-                    <label for="space-vehicle-type" class="form-label">Tipo permitido</label>
+                <div class="col-md-2">
+                    <label for="space-type" class="form-label">Tipo de vaga</label>
+                    <select id="space-type" name="spaceType" class="form-select" required>
+                        <option value="Normal">Normal</option>
+                        <option value="Shared">Compartilhada</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="space-vehicle-type" class="form-label">Veículo permitido</label>
                     <select id="space-vehicle-type" name="allowedVehicleType" class="form-select" required>
                         <option value="Bicycle">Bicicleta</option>
                         <option value="Scooter">Patinete</option>
-                        <option value="Shared">Mista</option>
-                        <option value="Electric">Elétrico</option>
                     </select>
                 </div>
                 <div class="col-md-2">
@@ -42,8 +47,8 @@
                         <label for="space-charging" class="form-check-label">Recarga elétrica</label>
                     </div>
                 </div>
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-primary btn-sm w-100">Salvar vaga</button>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Salvar</button>
                 </div>
             </div>
         </form>
@@ -62,21 +67,19 @@
                 </select>
             </div>
             <div class="col-sm-6 col-md-2">
+                <label for="spaces-filter-type" class="form-label form-label-sm mb-1">Tipo</label>
+                <select id="spaces-filter-type" name="spaceType" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    <option value="Normal">Normal</option>
+                    <option value="Shared">Compartilhada</option>
+                </select>
+            </div>
+            <div class="col-sm-8 col-md-2">
                 <label for="spaces-filter-status" class="form-label form-label-sm mb-1">Situação</label>
                 <select id="spaces-filter-status" name="occupied" class="form-select form-select-sm">
                     <option value="">Todas</option>
                     <option value="false">Livre</option>
                     <option value="true">Ocupada</option>
-                </select>
-            </div>
-            <div class="col-sm-8 col-md-2">
-                <label for="spaces-filter-vehicle" class="form-label form-label-sm mb-1">Tipo permitido</label>
-                <select id="spaces-filter-vehicle" name="allowedVehicleType" class="form-select form-select-sm">
-                    <option value="">Todos</option>
-                    <option value="Bicycle">Bicicleta</option>
-                    <option value="Scooter">Patinete</option>
-                    <option value="Shared">Misto</option>
-                    <option value="Electric">Elétrico</option>
                 </select>
             </div>
             <div class="col-sm-4 col-md-2">
@@ -92,6 +95,7 @@
                 <tr>
                     <th scope="col">Estação</th>
                     <th scope="col">Código</th>
+                    <th scope="col">Tipo</th>
                     <th scope="col">Veículo Permitido</th>
                     <th scope="col">Ponto de Recarga</th>
                     <th scope="col">Situação</th>
@@ -108,16 +112,13 @@
     <tr>
         <td data-field="stationName"></td>
         <td data-field="code"></td>
+        <td data-field="spaceType"></td>
         <td data-field="allowedVehicleType"></td>
         <td data-field="hasChargingPoint"></td>
         <td data-field="status"></td>
         <td>
             <div class="d-flex gap-1 align-items-center">
-                <select class="form-select form-select-sm w-auto" data-vehicle-select aria-label="Tipo de veículo para ocupar vaga">
-                    <option value="Bicycle">Bicicleta</option>
-                    <option value="Scooter">Patinete</option>
-                    <option value="Electric">Elétrico</option>
-                </select>
+                <select class="form-select form-select-sm w-auto" data-vehicle-select aria-label="Veículo para ocupar vaga"></select>
                 <button type="button" class="btn btn-sm btn-outline-success" data-action="occupy-space">Ocupar</button>
                 <button type="button" class="btn btn-sm btn-outline-warning" data-action="release-space">Liberar</button>
                 <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete-space">Excluir</button>

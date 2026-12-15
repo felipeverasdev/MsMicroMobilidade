@@ -34,7 +34,9 @@ public class SpaceRepository : ISpaceRepository
 
     public async Task<IEnumerable<Space>> GetAllAsync(long? stationId = null)
     {
-        var query = _context.Spaces.AsNoTracking();
+        var query = _context.Spaces
+            .Include(s => s.ParkedVehicle)
+            .AsNoTracking();
 
         if (stationId.HasValue)
             query = query.Where(s => s.StationId == stationId.Value);
@@ -46,6 +48,7 @@ public class SpaceRepository : ISpaceRepository
     {
         return await _context.Spaces
             .Include(s => s.Station)
+            .Include(s => s.ParkedVehicle)
             .FirstOrDefaultAsync(s => s.Id == id);
     }
 

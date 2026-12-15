@@ -480,7 +480,7 @@ public class ServicesBehaviorTests
     {
         var repository = Substitute.For<ISpaceRepository>();
         var space = NewSpace();
-        space.Occupy(VehicleType.Scooter);
+        space.Occupy(new Vehicle(VehicleType.Scooter, "Urban", "SCT-001", false));
         repository.GetByIdAsync(space.Id).Returns(space);
         var service = new ReleaseSpaceService(repository, NullLogger<ReleaseSpaceService>.Instance);
 
@@ -488,22 +488,26 @@ public class ServicesBehaviorTests
 
         result.Should().NotBeNull();
         result!.IsOccupied.Should().BeFalse();
-        result.CurrentVehicleType.Should().BeNull();
+        result.ParkedVehicleId.Should().BeNull();
+        result.ParkedVehicle.Should().BeNull();
         await repository.Received(1).UpdateAsync(space);
     }
 
     [Fact]
     public async Task OccupySpaceService_PropagatesDomainErrorAndDoesNotPersist()
     {
-        var repository = Substitute.For<ISpaceRepository>();
-        var space = new Space(3, "A-01", VehicleType.Bicycle, false);
-        repository.GetByIdAsync(space.Id).Returns(space);
-        var service = new OccupySpaceService(repository, NullLogger<OccupySpaceService>.Instance);
+        var spaceRepository = Substitute.For<ISpaceRepository>();
+        var vehicleRepository = Substitute.For<IVehicleRepository>();
+        var space = new Space(3, "A-01", SpaceType.Normal, VehicleType.Bicycle, false);
+        var scooter = new Vehicle(VehicleType.Scooter, "Urban", "SCT-001", false);
+        spaceRepository.GetByIdAsync(space.Id).Returns(space);
+        vehicleRepository.GetByIdAsync(10).Returns(scooter);
+        var service = new OccupySpaceService(spaceRepository, vehicleRepository, NullLogger<OccupySpaceService>.Instance);
 
-        var act = () => service.ExecuteAsync(space.Id, new OccupySpaceRequest(VehicleType.Scooter));
+        var act = () => service.ExecuteAsync(space.Id, new OccupySpaceRequest(10));
 
         await act.Should().ThrowAsync<SpaceException>();
-        await repository.DidNotReceive().UpdateAsync(Arg.Any<Space>());
+        await spaceRepository.DidNotReceive().UpdateAsync(Arg.Any<Space>());
     }
 
     [Fact]
@@ -579,10 +583,10 @@ public class ServicesBehaviorTests
         new(name, address ?? AddressRequest(), 4, true, null, null, referencePoint);
 
     private static CreateSpaceRequest SpaceRequest(string code = "A-01") =>
-        new(3, code, VehicleType.Shared, false);
+        new(3, code, SpaceType.Shared, null, false);
 
     private static UpdateSpaceRequest SpaceUpdateRequest(string code = "B-02") =>
-        new(code, VehicleType.Bicycle, false);
+        new(code, SpaceType.Normal, VehicleType.Bicycle, false);
 
     private static Address ValidAddress() => Address.Create("Rua A", "1", "Centro", "Curitiba", "PR", "80000123");
 
@@ -592,5 +596,5 @@ public class ServicesBehaviorTests
     private static User NewUser(UserRole role = UserRole.Customer) =>
         new("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create("52998224725"), ValidAddress(), role);
 
-    private static Space NewSpace(string code = "A-01") => new(3, code, VehicleType.Shared, false);
+    private static Space NewSpace(string code = "A-01") => new(3, code, SpaceType.Shared, null, false);
 }

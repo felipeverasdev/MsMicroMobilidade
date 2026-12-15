@@ -6,10 +6,11 @@ public record SpaceResponse(
     long Id,
     long StationId,
     string Code,
-    VehicleType AllowedVehicleType,
+    SpaceType SpaceType,
+    VehicleType? AllowedVehicleType,
     bool HasChargingPoint,
     bool IsOccupied,
-    VehicleType? CurrentVehicleType,
+    long? ParkedVehicleId,
+    VehicleSummaryResponse? ParkedVehicle,
     DateTime CreatedAt,
-    DateTime UpdatedAt
-);
+    DateTime UpdatedAt);

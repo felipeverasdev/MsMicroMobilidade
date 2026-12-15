@@ -14,9 +14,19 @@ if (currentUserId) {
 
 const VEHICLE_TYPES = {
     Bicycle: "Bicicleta",
-    Scooter: "Patinete",
-    Shared: "Misto",
-    Electric: "Elétrico"
+    Scooter: "Patinete"
+};
+
+const SPACE_TYPES = {
+    Normal: "Normal",
+    Shared: "Compartilhada"
+};
+
+const VEHICLE_STATUS = {
+    Available: "Disponível",
+    Reserved: "Reservado",
+    InUse: "Em uso",
+    Maintenance: "Em manutenção"
 };
 
 const STATION_STATUS = {

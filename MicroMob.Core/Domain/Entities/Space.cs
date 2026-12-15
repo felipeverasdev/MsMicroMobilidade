@@ -7,10 +7,12 @@ public class Space : BaseEntity
 {
     public long Id { get; private set; }
     public string Code { get; private set; } = null!;
-    public VehicleType AllowedVehicleType { get; private set; }
+    public SpaceType SpaceType { get; private set; }
+    public VehicleType? AllowedVehicleType { get; private set; }
     public bool HasChargingPoint { get; private set; }
     public bool IsOccupied { get; private set; }
-    public VehicleType? CurrentVehicleType { get; private set; }
+    public long? ParkedVehicleId { get; private set; }
+    public Vehicle? ParkedVehicle { get; private set; }
 
     public long StationId { get; private set; }
     public Station? Station { get; private set; }
@@ -19,49 +21,61 @@ public class Space : BaseEntity
     {
     }
 
-    public Space(long stationId, string code, VehicleType allowedVehicleType, bool hasChargingPoint)
+    public Space(
+        long stationId,
+        string code,
+        SpaceType spaceType,
+        VehicleType? allowedVehicleType,
+        bool hasChargingPoint)
     {
         if (stationId <= 0)
             throw new SpaceException("A vaga deve estar vinculada a uma estação válida.", nameof(stationId));
 
-        ValidateDetails(code, allowedVehicleType, hasChargingPoint);
+        ValidateDetails(code, spaceType, allowedVehicleType);
 
         StationId = stationId;
         Code = code.Trim().ToUpperInvariant();
-        AllowedVehicleType = allowedVehicleType;
+        SpaceType = spaceType;
+        AllowedVehicleType = spaceType == SpaceType.Shared ? null : allowedVehicleType;
         HasChargingPoint = hasChargingPoint;
         IsOccupied = false;
-        CurrentVehicleType = null;
+        ParkedVehicleId = null;
+        ParkedVehicle = null;
         IsActive = true;
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = CreatedAt;
     }
 
-    public void Occupy(VehicleType incomingVehicle)
+    public void Occupy(Vehicle vehicle)
     {
+        if (vehicle is null)
+            throw new SpaceException("O veículo informado é obrigatório.", nameof(vehicle));
+
         if (!IsActive)
             throw new SpaceException($"A vaga '{Code}' não está ativa.");
 
         if (Station is not null && (!Station.IsActive || Station.Status != StationStatus.Active))
             throw new SpaceException($"Não é possível ocupar a vaga '{Code}' pois a estação não está ativa.");
 
-        if (!Enum.IsDefined(incomingVehicle))
-            throw new SpaceException("O tipo de veículo informado é inválido.", nameof(incomingVehicle));
+        if (!vehicle.IsActive)
+            throw new SpaceException($"O veículo '{vehicle.SerialCode}' não está ativo.");
 
-        if (incomingVehicle == VehicleType.Shared)
-            throw new SpaceException("O tipo de um veículo específico não pode ser 'Shared' (Misto).", nameof(incomingVehicle));
+        if (vehicle.CurrentSpace is not null)
+            throw new SpaceException($"O veículo '{vehicle.SerialCode}' já está estacionado na vaga '{vehicle.CurrentSpace.Code}'.");
 
         if (IsOccupied)
             throw new SpaceException($"A vaga '{Code}' já está ocupada.");
 
-        if (AllowedVehicleType != VehicleType.Shared && AllowedVehicleType != incomingVehicle)
-            throw new SpaceException($"Não é possível estacionar um veículo do tipo '{incomingVehicle}' na vaga '{Code}', apenas '{AllowedVehicleType}'.");
+        if (SpaceType == SpaceType.Normal && AllowedVehicleType != vehicle.Category)
+            throw new SpaceException($"Não é possível estacionar um veículo do tipo '{vehicle.Category}' na vaga '{Code}', apenas '{AllowedVehicleType}'.");
 
-        if (incomingVehicle == VehicleType.Electric && !HasChargingPoint)
+        if (vehicle.IsElectric && !HasChargingPoint)
             throw new SpaceException($"A vaga '{Code}' não possui ponto de recarga instalado para veículos elétricos.");
 
         IsOccupied = true;
-        CurrentVehicleType = incomingVehicle;
+        ParkedVehicle = vehicle;
+        ParkedVehicleId = vehicle.Id;
+        vehicle.AssignSpace(this);
         MarkAsUpdated();
     }
 
@@ -70,23 +84,30 @@ public class Space : BaseEntity
         if (!IsOccupied)
             return;
 
+        ParkedVehicle?.ClearSpace();
         IsOccupied = false;
-        CurrentVehicleType = null;
+        ParkedVehicle = null;
+        ParkedVehicleId = null;
         MarkAsUpdated();
     }
 
-    public void UpdateDetails(string code, VehicleType allowedVehicleType, bool hasChargingPoint)
+    public void UpdateDetails(
+        string code,
+        SpaceType spaceType,
+        VehicleType? allowedVehicleType,
+        bool hasChargingPoint)
     {
         if (!IsActive)
-            throw new SpaceException($"Não é possível alterar uma vaga excluída.");
+            throw new SpaceException("Não é possível alterar uma vaga excluída.");
 
         if (IsOccupied)
             throw new SpaceException($"Não é possível alterar as configurações da vaga '{Code}' enquanto ela estiver ocupada.");
 
-        ValidateDetails(code, allowedVehicleType, hasChargingPoint);
+        ValidateDetails(code, spaceType, allowedVehicleType);
 
         Code = code.Trim().ToUpperInvariant();
-        AllowedVehicleType = allowedVehicleType;
+        SpaceType = spaceType;
+        AllowedVehicleType = spaceType == SpaceType.Shared ? null : allowedVehicleType;
         HasChargingPoint = hasChargingPoint;
         MarkAsUpdated();
     }
@@ -102,15 +123,21 @@ public class Space : BaseEntity
         MarkAsInactive();
     }
 
-    private static void ValidateDetails(string code, VehicleType allowedVehicleType, bool hasChargingPoint)
+    private static void ValidateDetails(
+        string code,
+        SpaceType spaceType,
+        VehicleType? allowedVehicleType)
     {
         if (string.IsNullOrWhiteSpace(code))
             throw new SpaceException("O código da vaga é obrigatório.", nameof(code));
 
-        if (!Enum.IsDefined(allowedVehicleType))
-            throw new SpaceException("O tipo de veículo permitido informado é inválido.", nameof(allowedVehicleType));
+        if (!Enum.IsDefined(spaceType))
+            throw new SpaceException("O tipo da vaga informado é inválido.", nameof(spaceType));
 
-        if (allowedVehicleType == VehicleType.Electric && !hasChargingPoint)
-            throw new SpaceException("Uma vaga exclusiva para veículos elétricos deve possuir ponto de recarga.", nameof(hasChargingPoint));
+        if (spaceType == SpaceType.Normal)
+        {
+            if (allowedVehicleType is null || !Enum.IsDefined(allowedVehicleType.Value))
+                throw new SpaceException("Uma vaga normal deve informar um tipo de veículo permitido válido.", nameof(allowedVehicleType));
+        }
     }
 }

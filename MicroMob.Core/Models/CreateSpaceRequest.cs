@@ -1,10 +1,10 @@
-﻿using MicroMob.Core.Domain.Enums;
+using MicroMob.Core.Domain.Enums;
 
 namespace MicroMob.Core.Models;
 
 public record CreateSpaceRequest(
     long StationId,
     string Code,
-    VehicleType AllowedVehicleType,
-    bool HasChargingPoint
-    );
+    SpaceType SpaceType,
+    VehicleType? AllowedVehicleType,
+    bool HasChargingPoint);

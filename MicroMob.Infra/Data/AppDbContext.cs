@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<Space> Spaces => Set<Space>();
     public DbSet<Station> Stations => Set<Station>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<Vehicle> Vehicles => Set<Vehicle>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

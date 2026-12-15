@@ -43,7 +43,7 @@ public class AdditionalCoreBehaviorTests
     public void Station_ChangeStatus_AllowsDeactivationWhenNoActiveSpaceIsOccupied()
     {
         var station = NewStation();
-        station.AddSpace(new Space(1, "A-01", VehicleType.Shared, false));
+        station.AddSpace(new Space(1, "A-01", SpaceType.Shared, null, false));
 
         station.ChangeStatus(StationStatus.Inactive);
 
@@ -54,7 +54,7 @@ public class AdditionalCoreBehaviorTests
     public void Station_ChangeStatus_IgnoresInactiveSpaces()
     {
         var station = NewStation();
-        var space = new Space(1, "A-01", VehicleType.Shared, false);
+        var space = new Space(1, "A-01", SpaceType.Shared, null, false);
         station.AddSpace(space);
         space.Deactivate();
 
@@ -82,17 +82,19 @@ public class AdditionalCoreBehaviorTests
     [Fact]
     public void SpaceMappings_ToResponse_PreservesEverySpaceField()
     {
-        var space = new Space(5, "A-01", VehicleType.Electric, true);
+        var space = new Space(5, "A-01", SpaceType.Normal, VehicleType.Bicycle, true);
 
         var response = space.ToResponse();
 
         response.Id.Should().Be(space.Id);
         response.StationId.Should().Be(5);
         response.Code.Should().Be("A-01");
-        response.AllowedVehicleType.Should().Be(VehicleType.Electric);
+        response.SpaceType.Should().Be(SpaceType.Normal);
+        response.AllowedVehicleType.Should().Be(VehicleType.Bicycle);
         response.HasChargingPoint.Should().BeTrue();
         response.IsOccupied.Should().BeFalse();
-        response.CurrentVehicleType.Should().BeNull();
+        response.ParkedVehicleId.Should().BeNull();
+        response.ParkedVehicle.Should().BeNull();
         response.CreatedAt.Should().Be(space.CreatedAt);
         response.UpdatedAt.Should().Be(space.UpdatedAt);
     }
@@ -101,9 +103,10 @@ public class AdditionalCoreBehaviorTests
     public void StationMappings_ToResponse_PreservesStationAndSpaceCounts()
     {
         var station = NewStation();
-        var space = new Space(1, "A-01", VehicleType.Shared, false);
+        var space = new Space(1, "A-01", SpaceType.Shared, null, false);
+        var scooter = new Vehicle(VehicleType.Scooter, "Urban", "SCT-01", false);
         station.AddSpace(space);
-        space.Occupy(VehicleType.Scooter);
+        space.Occupy(scooter);
 
         var response = station.ToResponse();
 
@@ -122,26 +125,34 @@ public class AdditionalCoreBehaviorTests
     }
 
     [Fact]
-    public void ExceptionTypes_PreserveConstructorArgumentsForBothDomainExceptions()
+    public void ExceptionTypes_PreserveConstructorArgumentsForDomainExceptions()
     {
         var inner = new InvalidOperationException("inner");
         var spaceDefault = new SpaceException();
         var stationDefault = new StationException();
+        var vehicleDefault = new VehicleException();
         var spaceMessage = new SpaceException("space message");
         var stationMessage = new StationException("station message");
+        var vehicleMessage = new VehicleException("vehicle message");
         var spaceParameter = new SpaceException("space parameter", "code");
         var stationParameter = new StationException("station parameter", "name");
+        var vehicleParameter = new VehicleException("vehicle parameter", "serialCode");
         var spaceInner = new SpaceException("space inner", inner);
         var stationInner = new StationException("station inner", inner);
+        var vehicleInner = new VehicleException("vehicle inner", inner);
 
         spaceDefault.ParamName.Should().BeNull();
         stationDefault.ParamName.Should().BeNull();
+        vehicleDefault.ParamName.Should().BeNull();
         spaceMessage.Message.Should().Be("space message");
         stationMessage.Message.Should().Be("station message");
+        vehicleMessage.Message.Should().Be("vehicle message");
         spaceParameter.ParamName.Should().Be("code");
         stationParameter.ParamName.Should().Be("name");
+        vehicleParameter.ParamName.Should().Be("serialCode");
         spaceInner.InnerException.Should().BeSameAs(inner);
         stationInner.InnerException.Should().BeSameAs(inner);
+        vehicleInner.InnerException.Should().BeSameAs(inner);
     }
 
     private static Address ValidAddress() => Address.Create("Rua A", "1", "Centro", "Curitiba", "PR", "80000123");

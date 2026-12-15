@@ -1,17 +1,26 @@
 const spacesSection = document.getElementById("spaces");
 const spaceForm = document.getElementById("space-form");
 const spaceStationSelect = document.getElementById("space-station-id");
+const spaceTypeSelect = document.getElementById("space-type");
+const spaceVehicleTypeSelect = document.getElementById("space-vehicle-type");
 const spacesSearchForm = document.getElementById("spaces-search-form");
 const spacesSearchQuery = document.getElementById("spaces-search-query");
 const spacesFilterStation = document.getElementById("spaces-filter-station");
+const spacesFilterType = document.getElementById("spaces-filter-type");
 const spacesFilterStatus = document.getElementById("spaces-filter-status");
-const spacesFilterVehicle = document.getElementById("spaces-filter-vehicle");
 const spacesTableWrapper = document.getElementById("spaces-table-wrapper");
 const spacesTbody = document.getElementById("spaces-tbody");
 const spacesEmpty = document.getElementById("spaces-empty");
 const spaceRowTemplate = document.getElementById("space-row-template");
 
 let loadedSpaces = [];
+let unparkedVehicles = [];
+
+function syncAllowedVehicleSelect() {
+    const isShared = spaceTypeSelect.value === "Shared";
+    spaceVehicleTypeSelect.disabled = isShared;
+    spaceVehicleTypeSelect.required = !isShared;
+}
 
 function populateStationSelect(select, stations, emptyText) {
     const previousValue = select.value;
@@ -34,19 +43,47 @@ function populateStationSelect(select, stations, emptyText) {
     }
 }
 
+function populateVehicleSelect(select) {
+    select.replaceChildren();
+
+    if (unparkedVehicles.length === 0) {
+        const emptyOption = document.createElement("option");
+        emptyOption.value = "";
+        emptyOption.textContent = "Sem veículos livres";
+        select.appendChild(emptyOption);
+        select.disabled = true;
+        return;
+    }
+
+    select.disabled = false;
+
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Selecione um veículo";
+    select.appendChild(placeholder);
+
+    for (const vehicle of unparkedVehicles) {
+        const option = document.createElement("option");
+        option.value = vehicle.id;
+        const electricLabel = vehicle.isElectric ? " - Elétrico" : "";
+        option.textContent = `${vehicle.model} (${vehicle.serialCode})${electricLabel}`;
+        select.appendChild(option);
+    }
+}
+
 function renderSpaces() {
     const query = normalizeText(spacesSearchQuery?.value);
+    const spaceTypeFilter = spacesFilterType?.value || "";
     const occupiedFilter = spacesFilterStatus?.value || "";
-    const vehicleFilter = spacesFilterVehicle?.value || "";
 
     const filteredSpaces = loadedSpaces.filter(space => {
         const matchesQuery = !query
             || normalizeText(space.code).includes(query)
             || normalizeText(space.stationName).includes(query);
+        const matchesType = !spaceTypeFilter || space.spaceType === spaceTypeFilter;
         const matchesOccupied = !occupiedFilter || String(space.isOccupied) === occupiedFilter;
-        const matchesVehicle = !vehicleFilter || space.allowedVehicleType === vehicleFilter;
 
-        return matchesQuery && matchesOccupied && matchesVehicle;
+        return matchesQuery && matchesType && matchesOccupied;
     });
 
     spacesTbody.replaceChildren();
@@ -64,16 +101,21 @@ function renderSpaces() {
         const row = spaceRowTemplate.content.cloneNode(true);
         row.querySelector('[data-field="stationName"]').textContent = space.stationName;
         row.querySelector('[data-field="code"]').textContent = space.code;
-        row.querySelector('[data-field="allowedVehicleType"]').textContent = VEHICLE_TYPES[space.allowedVehicleType] || space.allowedVehicleType;
+        row.querySelector('[data-field="spaceType"]').textContent = SPACE_TYPES[space.spaceType] || space.spaceType;
+        row.querySelector('[data-field="allowedVehicleType"]').textContent = space.spaceType === "Shared"
+            ? "Todos"
+            : (VEHICLE_TYPES[space.allowedVehicleType] || space.allowedVehicleType);
         row.querySelector('[data-field="hasChargingPoint"]').textContent = space.hasChargingPoint ? "Sim" : "Não";
-        row.querySelector('[data-field="status"]').textContent = space.isOccupied
-            ? `Ocupada (${VEHICLE_TYPES[space.currentVehicleType] || space.currentVehicleType})`
-            : "Livre";
+        row.querySelector('[data-field="status"]').textContent = space.isOccupied && space.parkedVehicle
+            ? `Ocupada (${space.parkedVehicle.model} - ${space.parkedVehicle.serialCode})`
+            : (space.isOccupied ? "Ocupada" : "Livre");
 
         const vehicleSelect = row.querySelector("[data-vehicle-select]");
         const occupyButton = row.querySelector('[data-action="occupy-space"]');
         const releaseButton = row.querySelector('[data-action="release-space"]');
         const deleteButton = row.querySelector('[data-action="delete-space"]');
+
+        populateVehicleSelect(vehicleSelect);
 
         occupyButton.dataset.id = space.id;
         occupyButton.dataset.code = space.code;
@@ -97,15 +139,19 @@ async function loadSpaces() {
     }
 
     try {
-        const [spacesResponse, stationsResponse] = await Promise.all([
+        const [spacesResponse, stationsResponse, vehiclesResponse] = await Promise.all([
             api.get("/api/v1/spaces", { params }),
-            api.get("/api/v1/stations")
+            api.get("/api/v1/stations"),
+            api.get("/api/v1/vehicles")
         ]);
 
         const spaces = Array.isArray(spacesResponse.data) ? spacesResponse.data : [];
         const stations = Array.isArray(stationsResponse.data) ? stationsResponse.data : [];
+        const vehicles = Array.isArray(vehiclesResponse.data) ? vehiclesResponse.data : [];
         const activeStations = stations.filter(station => station.status === "Active");
         const stationsMap = new Map(stations.map(station => [station.id, station.name]));
+
+        unparkedVehicles = vehicles.filter(vehicle => !vehicle.currentSpaceId);
 
         populateStationSelect(
             spaceStationSelect,
@@ -122,6 +168,7 @@ async function loadSpaces() {
         renderSpaces();
     } catch (error) {
         loadedSpaces = [];
+        unparkedVehicles = [];
         renderSpaces();
         showMessage(getErrorMessage(error), "danger");
     }
@@ -130,20 +177,24 @@ async function loadSpaces() {
 async function createSpace(event) {
     event.preventDefault();
     const form = new FormData(spaceForm);
+    const spaceType = form.get("spaceType");
+    const allowedVehicleType = spaceType === "Shared" ? null : form.get("allowedVehicleType");
 
     const payload = {
         stationId: Number(form.get("stationId")),
         code: String(form.get("code") || "").trim(),
-        allowedVehicleType: form.get("allowedVehicleType"),
+        spaceType,
+        allowedVehicleType,
         hasChargingPoint: spaceForm.elements.hasChargingPoint.checked
     };
 
-    const requiredFields = [
-        payload.stationId, payload.code, payload.allowedVehicleType
-    ];
-
-    if (requiredFields.some(field => !field)) {
+    if (!payload.stationId || !payload.code || !payload.spaceType) {
         showMessage("Por favor, preencha todos os campos obrigatórios.", "danger");
+        return;
+    }
+
+    if (payload.spaceType === "Normal" && !payload.allowedVehicleType) {
+        showMessage("Selecione o veículo permitido para vagas normais.", "danger");
         return;
     }
 
@@ -155,6 +206,7 @@ async function createSpace(event) {
     try {
         await api.post("/api/v1/spaces", payload);
         spaceForm.reset();
+        syncAllowedVehicleSelect();
         showMessage(`Vaga "${payload.code.toUpperCase()}" cadastrada com sucesso.`);
         await loadSpaces();
     } catch (error) {
@@ -168,17 +220,17 @@ async function occupySpace(id, code, row) {
         return;
     }
 
-    const vehicleType = row.querySelector("[data-vehicle-select]").value;
+    const vehicleId = Number(row.querySelector("[data-vehicle-select]").value);
 
-    if (!vehicleType) {
-        showMessage("Por favor, selecione o tipo de veículo.", "danger");
+    if (!vehicleId) {
+        showMessage("Por favor, selecione um veículo.", "danger");
         return;
     }
 
     const label = code || "selecionada";
 
     try {
-        await api.patch(`/api/v1/spaces/${id}/occupy`, { vehicleType });
+        await api.patch(`/api/v1/spaces/${id}/occupy`, { vehicleId });
         showMessage(`Vaga "${label}" ocupada com sucesso.`);
         await loadSpaces();
     } catch (error) {
@@ -229,12 +281,13 @@ async function deleteSpace(id, code) {
 }
 
 spaceForm.addEventListener("submit", createSpace);
+spaceTypeSelect.addEventListener("change", syncAllowedVehicleSelect);
 
 spacesSearchForm.addEventListener("submit", event => event.preventDefault());
 spacesSearchQuery.addEventListener("input", renderSpaces);
 spacesFilterStation.addEventListener("change", loadSpaces);
+spacesFilterType.addEventListener("change", renderSpaces);
 spacesFilterStatus.addEventListener("change", renderSpaces);
-spacesFilterVehicle.addEventListener("change", renderSpaces);
 
 spacesSection.addEventListener("click", (event) => {
     const button = event.target.closest("[data-action]");
@@ -258,4 +311,5 @@ spacesSection.addEventListener("click", (event) => {
     }
 });
 
+syncAllowedVehicleSelect();
 loadSpaces();

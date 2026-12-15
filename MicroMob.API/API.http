@@ -80,12 +80,30 @@ X-User-Id: 1
 {
   "stationId": 1,
   "code": "A-01",
-  "allowedVehicleType": "Shared",
+  "spaceType": "Shared",
+  "allowedVehicleType": null,
   "hasChargingPoint": true
 }
 
 ### Listar todas as vagas
 GET {{API_HostAddress}}/api/v1/spaces
+Accept: application/json
+
+### Criar veículo
+POST {{API_HostAddress}}/api/v1/vehicles
+Content-Type: application/json
+X-User-Id: 1
+
+{
+  "category": "Scooter",
+  "model": "Xiaomi M365",
+  "serialCode": "SCT-001",
+  "isElectric": true,
+  "batteryLevel": 90
+}
+
+### Listar veículos
+GET {{API_HostAddress}}/api/v1/vehicles
 Accept: application/json
 
 ### Ocupar vaga
@@ -94,7 +112,7 @@ Content-Type: application/json
 X-User-Id: 1
 
 {
-  "vehicleType": "Electric"
+  "vehicleId": 1
 }
 
 ### Liberar vaga

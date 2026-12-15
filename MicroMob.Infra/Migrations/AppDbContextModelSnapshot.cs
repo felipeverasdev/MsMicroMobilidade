@@ -23,7 +23,7 @@ namespace MicroMob.Infra.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("AllowedVehicleType")
+                    b.Property<int?>("AllowedVehicleType")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Code")
@@ -34,9 +34,6 @@ namespace MicroMob.Infra.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<int?>("CurrentVehicleType")
-                        .HasColumnType("INTEGER");
-
                     b.Property<bool>("HasChargingPoint")
                         .HasColumnType("INTEGER");
 
@@ -46,6 +43,12 @@ namespace MicroMob.Infra.Migrations
                         .HasDefaultValue(true);
 
                     b.Property<bool>("IsOccupied")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("ParkedVehicleId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SpaceType")
                         .HasColumnType("INTEGER");
 
                     b.Property<long>("StationId")
@@ -59,6 +62,10 @@ namespace MicroMob.Infra.Migrations
                     b.HasIndex("Code")
                         .IsUnique()
                         .HasFilter("\"IsActive\" = 1");
+
+                    b.HasIndex("ParkedVehicleId")
+                        .IsUnique()
+                        .HasFilter("\"ParkedVehicleId\" IS NOT NULL AND \"IsActive\" = 1");
 
                     b.HasIndex("StationId");
 
@@ -171,13 +178,68 @@ namespace MicroMob.Infra.Migrations
                     b.ToTable("Users", (string)null);
                 });
 
+            modelBuilder.Entity("MicroMob.Core.Domain.Entities.Vehicle", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("BatteryLevel")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsElectric")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SerialCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SerialCode")
+                        .IsUnique()
+                        .HasFilter("\"IsActive\" = 1");
+
+                    b.ToTable("Vehicles", (string)null);
+                });
+
             modelBuilder.Entity("MicroMob.Core.Domain.Entities.Space", b =>
                 {
+                    b.HasOne("MicroMob.Core.Domain.Entities.Vehicle", "ParkedVehicle")
+                        .WithOne("CurrentSpace")
+                        .HasForeignKey("MicroMob.Core.Domain.Entities.Space", "ParkedVehicleId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MicroMob.Core.Domain.Entities.Station", "Station")
                         .WithMany("Spaces")
                         .HasForeignKey("StationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("ParkedVehicle");
 
                     b.Navigation("Station");
                 });
@@ -318,6 +380,11 @@ namespace MicroMob.Infra.Migrations
             modelBuilder.Entity("MicroMob.Core.Domain.Entities.User", b =>
                 {
                     b.Navigation("Stations");
+                });
+
+            modelBuilder.Entity("MicroMob.Core.Domain.Entities.Vehicle", b =>
+                {
+                    b.Navigation("CurrentSpace");
                 });
 #pragma warning restore 612, 618
         }

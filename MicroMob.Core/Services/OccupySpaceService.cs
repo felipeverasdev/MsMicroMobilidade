@@ -8,12 +8,17 @@ namespace MicroMob.Core.Services;
 
 public class OccupySpaceService
 {
-    private readonly ISpaceRepository _repository;
+    private readonly ISpaceRepository _spaceRepository;
+    private readonly IVehicleRepository _vehicleRepository;
     private readonly ILogger<OccupySpaceService> _logger;
 
-    public OccupySpaceService(ISpaceRepository repository, ILogger<OccupySpaceService> logger)
+    public OccupySpaceService(
+        ISpaceRepository spaceRepository,
+        IVehicleRepository vehicleRepository,
+        ILogger<OccupySpaceService> logger)
     {
-        _repository = repository;
+        _spaceRepository = spaceRepository;
+        _vehicleRepository = vehicleRepository;
         _logger = logger;
     }
 
@@ -21,22 +26,29 @@ public class OccupySpaceService
     {
         try
         {
-            _logger.LogDebug("Vehicle {VehicleType} attempting to occupy parking space with ID {SpaceId}", request.VehicleType, id);
-            var space = await _repository.GetByIdAsync(id);
+            if (request is null)
+                throw new SpaceException("Os dados para ocupação da vaga são obrigatórios.", nameof(request));
 
+            _logger.LogDebug("Vehicle {VehicleId} attempting to occupy parking space with ID {SpaceId}", request.VehicleId, id);
+
+            var space = await _spaceRepository.GetByIdAsync(id);
             if (space is null)
                 throw new NotFoundException($"Não foi possível encontrar a vaga de estacionamento com o ID '{id}'.", nameof(id));
 
-            space.Occupy(request.VehicleType);
+            var vehicle = await _vehicleRepository.GetByIdAsync(request.VehicleId);
+            if (vehicle is null)
+                throw new NotFoundException($"Não foi possível encontrar o veículo com o ID '{request.VehicleId}'.", nameof(request.VehicleId));
 
-            await _repository.UpdateAsync(space);
+            space.Occupy(vehicle);
 
-            _logger.LogInformation("Parking space occupied successfully");
+            await _spaceRepository.UpdateAsync(space);
+
+            _logger.LogInformation("Parking space {SpaceId} occupied by vehicle {VehicleId}", id, vehicle.Id);
             return space.ToResponse();
         }
-        catch (NotFoundException)
+        catch (NotFoundException ex)
         {
-            _logger.LogWarning("Parking space with ID {SpaceId} not found", id);
+            _logger.LogWarning("Resource not found while occupying parking space {SpaceId}: {Message}", id, ex.Message);
             throw;
         }
         catch (SpaceException ex)

@@ -9,10 +9,12 @@ public static class SpaceMappings
             space.Id,
             space.StationId,
             space.Code,
+            space.SpaceType,
             space.AllowedVehicleType,
             space.HasChargingPoint,
             space.IsOccupied,
-            space.CurrentVehicleType,
+            space.ParkedVehicleId,
+            space.ParkedVehicle?.ToSummaryResponse(),
             space.CreatedAt,
             space.UpdatedAt);
 }

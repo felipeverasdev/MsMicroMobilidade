@@ -43,6 +43,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IStationRepository, StationRepository>();
 builder.Services.AddScoped<ISpaceRepository, SpaceRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
 
 builder.Services.AddScoped<CreateStationService>();
 builder.Services.AddScoped<GetAllStationsService>();
@@ -66,6 +67,13 @@ builder.Services.AddScoped<UpdateUserService>();
 builder.Services.AddScoped<ChangeUserStatusService>();
 builder.Services.AddScoped<DeleteUserService>();
 builder.Services.AddScoped<UserAuthorizationService>();
+
+builder.Services.AddScoped<CreateVehicleService>();
+builder.Services.AddScoped<GetAllVehiclesService>();
+builder.Services.AddScoped<GetVehicleService>();
+builder.Services.AddScoped<UpdateVehicleService>();
+builder.Services.AddScoped<ChangeVehicleStatusService>();
+builder.Services.AddScoped<DeleteVehicleService>();
 
 var app = builder.Build();
 

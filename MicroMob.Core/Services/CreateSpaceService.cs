@@ -35,7 +35,7 @@ public class CreateSpaceService
             if (station is null)
                 throw new NotFoundException($"Não foi possível encontrar a estação com o ID '{request.StationId}'.", nameof(request.StationId));
 
-            var space = new Space(request.StationId, normalizedCode, request.AllowedVehicleType, request.HasChargingPoint);
+            var space = new Space(request.StationId, normalizedCode, request.SpaceType, request.AllowedVehicleType, request.HasChargingPoint);
 
             station.AddSpace(space);
 

@@ -1,9 +1,9 @@
-﻿using MicroMob.Core.Domain.Enums;
+using MicroMob.Core.Domain.Enums;
 
 namespace MicroMob.Core.Models;
 
 public record UpdateSpaceRequest(
     string Code,
-    VehicleType AllowedVehicleType,
-    bool HasChargingPoint
-);
+    SpaceType SpaceType,
+    VehicleType? AllowedVehicleType,
+    bool HasChargingPoint);

@@ -82,7 +82,7 @@ public class DomainBehaviorTests
     [InlineData(-1)]
     public void Space_Constructor_RejectsInvalidStationId(long stationId)
     {
-        var act = () => new Space(stationId, "A-01", VehicleType.Shared, false);
+        var act = () => new Space(stationId, "A-01", SpaceType.Shared, null, false);
 
         act.Should().Throw<SpaceException>().Which.ParamName.Should().Be("stationId");
     }
@@ -93,48 +93,49 @@ public class DomainBehaviorTests
     [InlineData("   ")]
     public void Space_Constructor_RejectsBlankCode(string? code)
     {
-        var act = () => new Space(1, code!, VehicleType.Shared, false);
+        var act = () => new Space(1, code!, SpaceType.Shared, null, false);
 
         act.Should().Throw<SpaceException>().Which.ParamName.Should().Be("code");
     }
 
     [Theory]
+    [InlineData((SpaceType)0)]
+    [InlineData((SpaceType)99)]
+    public void Space_Constructor_RejectsUndefinedSpaceType(SpaceType spaceType)
+    {
+        var act = () => new Space(1, "A-01", spaceType, null, false);
+
+        act.Should().Throw<SpaceException>().Which.ParamName.Should().Be("spaceType");
+    }
+
+    [Theory]
+    [InlineData(null)]
     [InlineData((VehicleType)0)]
     [InlineData((VehicleType)99)]
-    public void Space_Constructor_RejectsUndefinedVehicleType(VehicleType vehicleType)
+    public void Space_Constructor_RejectsInvalidAllowedVehicleTypeForNormalSpace(VehicleType? vehicleType)
     {
-        var act = () => new Space(1, "A-01", vehicleType, false);
+        var act = () => new Space(1, "A-01", SpaceType.Normal, vehicleType, false);
 
         act.Should().Throw<SpaceException>().Which.ParamName.Should().Be("allowedVehicleType");
     }
 
     [Fact]
-    public void Space_Constructor_RequiresChargingPointForElectricOnlySpace()
+    public void Space_Constructor_NormalizesAllowedVehicleTypeToNullForSharedSpace()
     {
-        var act = () => new Space(1, "A-01", VehicleType.Electric, false);
+        var space = new Space(1, "A-01", SpaceType.Shared, VehicleType.Bicycle, false);
 
-        act.Should().Throw<SpaceException>().Which.ParamName.Should().Be("hasChargingPoint");
+        space.SpaceType.Should().Be(SpaceType.Shared);
+        space.AllowedVehicleType.Should().BeNull();
     }
 
     [Fact]
-    public void Space_Occupy_RejectsSharedAsSpecificVehicle()
+    public void Space_Occupy_RejectsNullVehicle()
     {
         var space = NewSpace();
 
-        var act = () => space.Occupy(VehicleType.Shared);
+        var act = () => space.Occupy(null!);
 
-        act.Should().Throw<SpaceException>().Which.ParamName.Should().Be("incomingVehicle");
-        space.IsOccupied.Should().BeFalse();
-    }
-
-    [Fact]
-    public void Space_Occupy_RejectsUndefinedVehicle()
-    {
-        var space = NewSpace();
-
-        var act = () => space.Occupy((VehicleType)99);
-
-        act.Should().Throw<SpaceException>().Which.ParamName.Should().Be("incomingVehicle");
+        act.Should().Throw<SpaceException>().Which.ParamName.Should().Be("vehicle");
         space.IsOccupied.Should().BeFalse();
     }
 
@@ -142,20 +143,37 @@ public class DomainBehaviorTests
     public void Space_Occupy_RejectsAlreadyOccupiedSpace()
     {
         var space = NewSpace();
-        space.Occupy(VehicleType.Scooter);
+        var first = NewVehicle(serialCode: "SCT-001");
+        var second = NewVehicle(serialCode: "SCT-002");
+        space.Occupy(first);
 
-        var act = () => space.Occupy(VehicleType.Scooter);
+        var act = () => space.Occupy(second);
 
         act.Should().Throw<SpaceException>().WithMessage("*já está ocupada*");
-        space.CurrentVehicleType.Should().Be(VehicleType.Scooter);
+        space.ParkedVehicle.Should().BeSameAs(first);
     }
 
     [Fact]
-    public void Space_Occupy_RejectsIncompatibleVehicle()
+    public void Space_Occupy_RejectsVehicleAlreadyParkedElsewhere()
     {
-        var space = new Space(1, "A-01", VehicleType.Bicycle, false);
+        var firstSpace = NewSpace("A-01");
+        var secondSpace = NewSpace("A-02");
+        var vehicle = NewVehicle();
+        firstSpace.Occupy(vehicle);
 
-        var act = () => space.Occupy(VehicleType.Scooter);
+        var act = () => secondSpace.Occupy(vehicle);
+
+        act.Should().Throw<SpaceException>().WithMessage("*já está estacionado*");
+        secondSpace.IsOccupied.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Space_Occupy_RejectsIncompatibleVehicleCategoryOnNormalSpace()
+    {
+        var space = new Space(1, "A-01", SpaceType.Normal, VehicleType.Bicycle, false);
+        var scooter = NewVehicle(category: VehicleType.Scooter);
+
+        var act = () => space.Occupy(scooter);
 
         act.Should().Throw<SpaceException>().WithMessage("*apenas 'Bicycle'*");
         space.IsOccupied.Should().BeFalse();
@@ -164,12 +182,14 @@ public class DomainBehaviorTests
     [Fact]
     public void Space_Occupy_AllowsElectricVehicleWithChargingPoint()
     {
-        var space = new Space(1, "A-01", VehicleType.Electric, true);
+        var space = new Space(1, "A-01", SpaceType.Normal, VehicleType.Scooter, true);
+        var electricScooter = NewVehicle(category: VehicleType.Scooter, isElectric: true, batteryLevel: 80);
 
-        space.Occupy(VehicleType.Electric);
+        space.Occupy(electricScooter);
 
         space.IsOccupied.Should().BeTrue();
-        space.CurrentVehicleType.Should().Be(VehicleType.Electric);
+        space.ParkedVehicle.Should().BeSameAs(electricScooter);
+        electricScooter.CurrentSpace.Should().BeSameAs(space);
     }
 
     [Fact]
@@ -178,9 +198,21 @@ public class DomainBehaviorTests
         var space = NewSpace();
         space.Deactivate();
 
-        var act = () => space.Occupy(VehicleType.Scooter);
+        var act = () => space.Occupy(NewVehicle());
 
         act.Should().Throw<SpaceException>().WithMessage("*não está ativa*");
+    }
+
+    [Fact]
+    public void Space_Occupy_RejectsInactiveVehicle()
+    {
+        var space = NewSpace();
+        var vehicle = NewVehicle();
+        vehicle.Deactivate();
+
+        var act = () => space.Occupy(vehicle);
+
+        act.Should().Throw<SpaceException>().WithMessage("*não está ativo*");
     }
 
     [Theory]
@@ -194,7 +226,7 @@ public class DomainBehaviorTests
         var space = NewSpace();
         typeof(Space).GetProperty(nameof(Space.Station))!.SetValue(space, station);
 
-        var act = () => space.Occupy(VehicleType.Scooter);
+        var act = () => space.Occupy(NewVehicle());
 
         act.Should().Throw<SpaceException>().WithMessage("*estação não está ativa*");
     }
@@ -208,7 +240,7 @@ public class DomainBehaviorTests
         space.Release();
 
         space.IsOccupied.Should().BeFalse();
-        space.CurrentVehicleType.Should().BeNull();
+        space.ParkedVehicle.Should().BeNull();
         space.UpdatedAt.Should().Be(updatedAt);
     }
 
@@ -217,10 +249,11 @@ public class DomainBehaviorTests
     {
         var space = NewSpace();
 
-        space.UpdateDetails(" b-02 ", VehicleType.Electric, true);
+        space.UpdateDetails(" b-02 ", SpaceType.Normal, VehicleType.Bicycle, true);
 
         space.Code.Should().Be("B-02");
-        space.AllowedVehicleType.Should().Be(VehicleType.Electric);
+        space.SpaceType.Should().Be(SpaceType.Normal);
+        space.AllowedVehicleType.Should().Be(VehicleType.Bicycle);
         space.HasChargingPoint.Should().BeTrue();
     }
 
@@ -228,9 +261,9 @@ public class DomainBehaviorTests
     public void Space_UpdateDetails_RejectsOccupiedSpace()
     {
         var space = NewSpace();
-        space.Occupy(VehicleType.Scooter);
+        space.Occupy(NewVehicle());
 
-        var act = () => space.UpdateDetails("B-02", VehicleType.Shared, false);
+        var act = () => space.UpdateDetails("B-02", SpaceType.Shared, null, false);
 
         act.Should().Throw<SpaceException>().WithMessage("*enquanto ela estiver ocupada*");
     }
@@ -241,26 +274,16 @@ public class DomainBehaviorTests
         var space = NewSpace();
         space.Deactivate();
 
-        var act = () => space.UpdateDetails("B-02", VehicleType.Shared, false);
+        var act = () => space.UpdateDetails("B-02", SpaceType.Shared, null, false);
 
         act.Should().Throw<SpaceException>().WithMessage("*vaga excluída*");
-    }
-
-    [Fact]
-    public void Space_UpdateDetails_RejectsElectricTypeWithoutChargingPoint()
-    {
-        var space = NewSpace();
-
-        var act = () => space.UpdateDetails("B-02", VehicleType.Electric, false);
-
-        act.Should().Throw<SpaceException>().Which.ParamName.Should().Be("hasChargingPoint");
     }
 
     [Fact]
     public void Space_Deactivate_RejectsOccupiedSpace()
     {
         var space = NewSpace();
-        space.Occupy(VehicleType.Scooter);
+        space.Occupy(NewVehicle());
 
         var act = () => space.Deactivate();
 
@@ -372,7 +395,7 @@ public class DomainBehaviorTests
         var station = NewStation(capacity: 3);
         var available = NewSpace("A-01");
         var occupied = NewSpace("A-02");
-        occupied.Occupy(VehicleType.Scooter);
+        occupied.Occupy(NewVehicle());
         var inactive = NewSpace("A-03");
         inactive.Deactivate();
 
@@ -482,7 +505,7 @@ public class DomainBehaviorTests
     {
         var station = NewStation();
         var space = NewSpace();
-        space.Occupy(VehicleType.Scooter);
+        space.Occupy(NewVehicle());
         station.AddSpace(space);
 
         var act = () => station.ChangeStatus(StationStatus.Inactive);
@@ -540,5 +563,12 @@ public class DomainBehaviorTests
         string? referencePoint = null) =>
         new(1, " Estação Central ", ValidAddress(), capacity, is24Hours, openingTime, closingTime, status, referencePoint);
 
-    private static Space NewSpace(string code = "A-01") => new(1, code, VehicleType.Shared, false);
+    private static Space NewSpace(string code = "A-01") => new(1, code, SpaceType.Shared, null, false);
+
+    private static Vehicle NewVehicle(
+        VehicleType category = VehicleType.Scooter,
+        string serialCode = "SCT-001",
+        bool isElectric = false,
+        int? batteryLevel = null) =>
+        new(category, "Urban Model", serialCode, isElectric, batteryLevel);
 }

@@ -19,8 +19,11 @@ public class SpaceConfig : IEntityTypeConfiguration<Space>
             .IsUnique()
             .HasFilter("\"IsActive\" = 1");
 
-        builder.Property(x => x.AllowedVehicleType)
+        builder.Property(x => x.SpaceType)
             .IsRequired();
+
+        builder.Property(x => x.AllowedVehicleType)
+            .IsRequired(false);
 
         builder.Property(x => x.HasChargingPoint)
             .IsRequired();
@@ -28,8 +31,17 @@ public class SpaceConfig : IEntityTypeConfiguration<Space>
         builder.Property(x => x.IsOccupied)
             .IsRequired();
 
-        builder.Property(x => x.CurrentVehicleType)
+        builder.Property(x => x.ParkedVehicleId)
             .IsRequired(false);
+
+        builder.HasIndex(x => x.ParkedVehicleId)
+            .IsUnique()
+            .HasFilter("\"ParkedVehicleId\" IS NOT NULL AND \"IsActive\" = 1");
+
+        builder.HasOne(x => x.ParkedVehicle)
+            .WithOne(v => v.CurrentSpace)
+            .HasForeignKey<Space>(x => x.ParkedVehicleId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         builder.Property(x => x.StationId)
             .IsRequired();
