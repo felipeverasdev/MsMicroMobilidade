@@ -2,6 +2,8 @@ const stationsSection = document.getElementById("stations");
 const stationForm = document.getElementById("station-form");
 const stationUserSelect = document.getElementById("station-user-id");
 const station24hCheckbox = document.getElementById("station-24h");
+const stationOpeningGroup = document.getElementById("station-opening-group");
+const stationClosingGroup = document.getElementById("station-closing-group");
 const stationOpeningInput = document.getElementById("station-opening");
 const stationClosingInput = document.getElementById("station-closing");
 const stationStateSelect = document.getElementById("station-state");
@@ -18,10 +20,8 @@ let loadedStations = [];
 
 function syncScheduleInputs() {
     const is24Hours = station24hCheckbox.checked;
-    stationOpeningInput.disabled = is24Hours;
-    stationClosingInput.disabled = is24Hours;
-    stationOpeningInput.required = !is24Hours;
-    stationClosingInput.required = !is24Hours;
+    stationOpeningGroup.hidden = is24Hours;
+    stationClosingGroup.hidden = is24Hours;
 
     if (is24Hours) {
         stationOpeningInput.value = "";
@@ -120,8 +120,74 @@ async function loadStations() {
     }
 }
 
+function validateStationPayload(payload) {
+    const errors = {};
+    const addError = (field, message) => {
+        errors[field] = message;
+    };
+
+    if (!payload.userId) {
+        addError("userId", "Selecione o(a) operador(a) responsável.");
+    }
+
+    if (!payload.name) {
+        addError("name", "O nome da estação é obrigatório.");
+    } else if (payload.name.length < 5) {
+        addError("name", "O nome da estação deve conter ao menos 5 caracteres.");
+    }
+
+    if (!payload.totalCapacity || payload.totalCapacity < 1) {
+        addError("totalCapacity", "Informe uma capacidade total de ao menos 1 vaga.");
+    }
+
+    if (!payload.is24Hours) {
+        if (!payload.openingTime) {
+            addError("openingTime", "Informe o horário de abertura.");
+        }
+
+        if (!payload.closingTime) {
+            addError("closingTime", "Informe o horário de fechamento.");
+        }
+
+        if (payload.openingTime && payload.closingTime && payload.openingTime === payload.closingTime) {
+            addError("closingTime", "Os horários de abertura e fechamento não podem ser iguais.");
+        }
+    }
+
+    const addressLabels = {
+        street: "logradouro",
+        number: "número",
+        neighborhood: "bairro",
+        city: "cidade",
+        state: "estado",
+        zipCode: "CEP"
+    };
+
+    for (const [field, value] of Object.entries(payload.address)) {
+        if (field !== "complement" && !value) {
+            addError(field, `O campo ${addressLabels[field]} é obrigatório.`);
+        }
+    }
+
+    if (payload.address.state && !/^[A-Z]{2}$/.test(payload.address.state)) {
+        addError("state", "Selecione um estado válido.");
+    }
+
+    if (payload.address.zipCode && (!/^\d{8}$/.test(payload.address.zipCode) || /^(\d)\1{7}$/.test(payload.address.zipCode))) {
+        addError("zipCode", "Por favor, informe um CEP válido.");
+    }
+
+    for (const [field, message] of Object.entries(errors)) {
+        showFieldError(field, message, stationForm);
+    }
+
+    return Object.keys(errors).length === 0;
+}
+
 async function createStation(event) {
     event.preventDefault();
+    clearFormErrors(stationForm);
+
     const form = new FormData(stationForm);
     const is24Hours = station24hCheckbox.checked;
 
@@ -132,7 +198,7 @@ async function createStation(event) {
         is24Hours,
         openingTime: is24Hours ? null : toApiTime(form.get("openingTime")),
         closingTime: is24Hours ? null : toApiTime(form.get("closingTime")),
-        status: form.get("status"),
+        status: "Active",
         referencePoint: String(form.get("referencePoint") || "").trim() || null,
         address: {
             street: String(form.get("street") || "").trim(),
@@ -145,34 +211,8 @@ async function createStation(event) {
         }
     };
 
-    const requiredFields = [
-        payload.userId, payload.name, payload.totalCapacity, payload.status,
-        payload.address.street, payload.address.number, payload.address.neighborhood,
-        payload.address.city, payload.address.state, payload.address.zipCode
-    ];
-
-    if (requiredFields.some(field => !field)) {
-        showMessage("Por favor, preencha todos os campos obrigatórios.", "danger");
-        return;
-    }
-
-    if (payload.name.length < 5) {
-        showMessage("O nome da estação deve conter ao menos 5 caracteres.", "danger");
-        return;
-    }
-
-    if (payload.address.zipCode.length !== 8 || /^(\d)\1{7}$/.test(payload.address.zipCode)) {
-        showMessage("Por favor, informe um CEP válido.", "danger");
-        return;
-    }
-
-    if (payload.totalCapacity < 1) {
-        showMessage("A estação deve ter capacidade para ao menos uma vaga.", "danger");
-        return;
-    }
-
-    if (!is24Hours && (!payload.openingTime || !payload.closingTime)) {
-        showMessage("Informe os horários de abertura e fechamento.", "danger");
+    if (!validateStationPayload(payload)) {
+        showMessage("Corrija os campos destacados antes de salvar.", "danger");
         return;
     }
 
@@ -181,7 +221,7 @@ async function createStation(event) {
         stationForm.reset();
         syncScheduleInputs();
         resetCitySelect(stationCitySelect);
-        showMessage(`Estação "${payload.name}" cadastrada com sucesso.`);
+        showMessage("Estação salva com sucesso.");
         await loadStations();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");

@@ -1,3 +1,4 @@
+using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Domain.ValueObjects;
 using MicroMob.Core.Interfaces;
 using MicroMob.Core.Models;
@@ -33,6 +34,9 @@ public class UpdateUserService
 
             if (request.Address is null)
                 throw new UserException("O endereço do usuário é obrigatório.", nameof(request.Address));
+
+            if (request.Role == UserRole.Admin && user.Role != UserRole.Admin)
+                throw new UserException("Não é permitido promover um usuário para o perfil de administrador.", "role");
 
             var newEmail = Email.Create(request.Email);
             var newAddress = request.Address.ToDomain();

@@ -106,6 +106,26 @@ public class UserServicesTests
     }
 
     [Fact]
+    public async Task CreateUserService_RejectsAdminRoleAssignment()
+    {
+        var repository = Substitute.For<IUserRepository>();
+        var hasher = CreateHasherMock();
+        var service = new CreateUserService(repository, hasher, NullLogger<CreateUserService>.Instance);
+
+        var act = () => service.ExecuteAsync(new CreateUserRequest(
+            "Maria Silva",
+            "maria@micromob.com",
+            ValidCpf1,
+            SampleAddressRequest(),
+            UserRole.Admin,
+            ValidPassword));
+
+        (await act.Should().ThrowAsync<UserException>()).Which.ParamName.Should().Be("role");
+        hasher.DidNotReceive().Hash(Arg.Any<string>());
+        await repository.DidNotReceive().AddAsync(Arg.Any<User>());
+    }
+
+    [Fact]
     public async Task CreateUserService_NormalizesFormattedCpfWhenCreatingUser()
     {
         var repository = Substitute.For<IUserRepository>();

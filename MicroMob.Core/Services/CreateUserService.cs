@@ -1,4 +1,5 @@
 using MicroMob.Core.Domain.Entities;
+using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Interfaces;
 using MicroMob.Core.Models;
 using MicroMob.Core.Models.Exceptions;
@@ -29,6 +30,9 @@ public class CreateUserService
         {
             if (request is null)
                 throw new UserException("Os dados do usuário são obrigatórios.", nameof(request));
+
+            if (request.Role == UserRole.Admin)
+                throw new UserException("Não é permitido cadastrar novos usuários com o perfil de administrador.", "role");
 
             if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < User.MinPasswordLength)
                 throw new UserException(

@@ -46,7 +46,7 @@ public class AuthService
         if (user is null || string.IsNullOrWhiteSpace(user.PasswordHash) || !_passwordHasher.Verify(request.Password, user.PasswordHash))
         {
             _logger.LogWarning("Failed login attempt");
-            throw new UnauthorizedException("E-mail ou senha inválidos.");
+            throw new UnauthorizedException("E-mail ou senha incorretos.");
         }
 
         if (!user.IsActive || user.Status != UserStatus.Active)

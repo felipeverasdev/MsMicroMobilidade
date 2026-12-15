@@ -1,6 +1,7 @@
 const vehiclesSection = document.getElementById("vehicles");
 const vehicleForm = document.getElementById("vehicle-form");
 const vehicleElectricCheckbox = document.getElementById("vehicle-electric");
+const vehicleBatteryGroup = document.getElementById("vehicle-battery-group");
 const vehicleBatteryInput = document.getElementById("vehicle-battery");
 const vehiclesSearchForm = document.getElementById("vehicles-search-form");
 const vehiclesSearchQuery = document.getElementById("vehicles-search-query");
@@ -16,8 +17,7 @@ let loadedVehicles = [];
 
 function syncBatteryInput() {
     const isElectric = vehicleElectricCheckbox.checked;
-    vehicleBatteryInput.disabled = !isElectric;
-    vehicleBatteryInput.required = isElectric;
+    vehicleBatteryGroup.hidden = !isElectric;
 
     if (!isElectric) {
         vehicleBatteryInput.value = "";
@@ -86,25 +86,63 @@ async function loadVehicles() {
     }
 }
 
+function validateVehiclePayload(payload) {
+    const errors = {};
+    const addError = (field, message) => {
+        errors[field] = message;
+    };
+
+    if (!Object.hasOwn(VEHICLE_TYPES, payload.category)) {
+        addError("category", "Selecione uma categoria válida.");
+    }
+
+    if (!payload.model) {
+        addError("model", "O modelo é obrigatório.");
+    }
+
+    if (!payload.serialCode) {
+        addError("serialCode", "O número de série / chassi é obrigatório.");
+    }
+
+    if (payload.isElectric) {
+        if (payload.batteryLevel === null || Number.isNaN(payload.batteryLevel) || payload.batteryLevel < 0 || payload.batteryLevel > 100) {
+            addError("batteryLevel", "Informe uma carga de bateria entre 0 e 100.");
+        }
+    }
+
+    for (const [field, message] of Object.entries(errors)) {
+        showFieldError(field, message, vehicleForm);
+    }
+
+    return Object.keys(errors).length === 0;
+}
+
 async function createVehicle(event) {
     event.preventDefault();
+    clearFormErrors(vehicleForm);
+
     const form = new FormData(vehicleForm);
     const isElectric = vehicleElectricCheckbox.checked;
     const rawBattery = String(form.get("batteryLevel") || "").trim();
 
     const payload = {
-        category: form.get("category"),
+        category: String(form.get("category") || ""),
         model: String(form.get("model") || "").trim(),
         serialCode: String(form.get("serialCode") || "").trim(),
         isElectric,
         batteryLevel: isElectric && rawBattery !== "" ? Number(rawBattery) : null
     };
 
+    if (!validateVehiclePayload(payload)) {
+        showMessage("Corrija os campos destacados antes de salvar.", "danger");
+        return;
+    }
+
     try {
         await api.post("/api/v1/vehicles", payload);
         vehicleForm.reset();
         syncBatteryInput();
-        showMessage(`Veículo "${payload.model}" cadastrado com sucesso.`);
+        showMessage("Veículo salvo com sucesso.");
         await loadVehicles();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");

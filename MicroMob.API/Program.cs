@@ -110,6 +110,16 @@ builder.Services.AddScoped<DeleteVehicleService>();
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+    var seedLogger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("AdminUserSeeder");
+    var adminSeedSettings = builder.Configuration.GetSection("AdminSeed").Get<AdminSeedSettings>() ?? new AdminSeedSettings();
+
+    await AdminUserSeeder.SeedAsync(dbContext, passwordHasher, adminSeedSettings, seedLogger);
+}
+
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())

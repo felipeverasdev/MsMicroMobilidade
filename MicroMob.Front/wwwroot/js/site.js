@@ -103,6 +103,7 @@ function clearAuth() {
 function updateAuthNav() {
     const auth = getAuth();
     const authenticated = Boolean(auth?.accessToken);
+    const isAdmin = authenticated && auth.role === "Admin";
 
     document.querySelectorAll("[data-auth-only]").forEach(element => {
         element.hidden = !authenticated;
@@ -110,6 +111,10 @@ function updateAuthNav() {
 
     document.querySelectorAll("[data-guest-only]").forEach(element => {
         element.hidden = authenticated;
+    });
+
+    document.querySelectorAll("[data-admin-only]").forEach(element => {
+        element.hidden = !isAdmin;
     });
 
     const userName = document.getElementById("nav-user-name");
@@ -200,9 +205,10 @@ function normalizeText(value) {
         .trim();
 }
 
-function showFieldError(field, message) {
-    const input = document.querySelector(`[name="${field}"]`);
-    const error = document.querySelector(`[data-error-for="${field}"]`);
+function showFieldError(field, message, form) {
+    const root = form || document;
+    const input = root.querySelector(`[name="${field}"]`);
+    const error = root.querySelector(`[data-error-for="${field}"]`);
 
     if (input) {
         input.classList.add("is-invalid");
@@ -265,7 +271,7 @@ function buildUserPayload(formElement) {
     };
 }
 
-function validateUserPayload(payload) {
+function validateUserPayload(payload, form) {
     const errors = {};
     const addError = (field, message) => {
         errors[field] = message;
@@ -291,7 +297,7 @@ function validateUserPayload(payload) {
         addError("cpf", "Por favor, informe um CPF válido.");
     }
 
-    if (!Object.hasOwn(USER_ROLES, payload.role)) {
+    if (payload.role !== "Customer" && payload.role !== "Operator") {
         addError("role", "Selecione uma função válida.");
     }
 
@@ -325,7 +331,7 @@ function validateUserPayload(payload) {
     }
 
     for (const [field, message] of Object.entries(errors)) {
-        showFieldError(field, message);
+        showFieldError(field, message, form);
     }
 
     return Object.keys(errors).length === 0;
@@ -419,5 +425,16 @@ document.addEventListener("click", (event) => {
     window.location.replace("/Guest");
 });
 
+function initPopovers() {
+    if (typeof bootstrap === "undefined" || !bootstrap.Popover) {
+        return;
+    }
+
+    document.querySelectorAll('[data-bs-toggle="popover"]').forEach(element => {
+        new bootstrap.Popover(element);
+    });
+}
+
 updateAuthNav();
 enforceAuthRoute();
+initPopovers();

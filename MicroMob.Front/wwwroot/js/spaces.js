@@ -2,6 +2,7 @@ const spacesSection = document.getElementById("spaces");
 const spaceForm = document.getElementById("space-form");
 const spaceStationSelect = document.getElementById("space-station-id");
 const spaceTypeSelect = document.getElementById("space-type");
+const spaceVehicleTypeGroup = document.getElementById("space-vehicle-type-group");
 const spaceVehicleTypeSelect = document.getElementById("space-vehicle-type");
 const spacesSearchForm = document.getElementById("spaces-search-form");
 const spacesSearchQuery = document.getElementById("spaces-search-query");
@@ -18,8 +19,11 @@ let unparkedVehicles = [];
 
 function syncAllowedVehicleSelect() {
     const isShared = spaceTypeSelect.value === "Shared";
-    spaceVehicleTypeSelect.disabled = isShared;
-    spaceVehicleTypeSelect.required = !isShared;
+    spaceVehicleTypeGroup.hidden = isShared;
+
+    if (isShared) {
+        spaceVehicleTypeSelect.value = "";
+    }
 }
 
 function populateStationSelect(select, stations, emptyText) {
@@ -174,11 +178,44 @@ async function loadSpaces() {
     }
 }
 
+function validateSpacePayload(payload) {
+    const errors = {};
+    const addError = (field, message) => {
+        errors[field] = message;
+    };
+
+    if (!payload.stationId) {
+        addError("stationId", "Selecione uma estação.");
+    }
+
+    if (!payload.code) {
+        addError("code", "O código identificador é obrigatório.");
+    } else if (payload.code.length < 3) {
+        addError("code", "O código identificador deve conter ao menos 3 caracteres.");
+    }
+
+    if (!Object.hasOwn(SPACE_TYPES, payload.spaceType)) {
+        addError("spaceType", "Selecione um tipo de vaga válido.");
+    }
+
+    if (payload.spaceType === "Normal" && !Object.hasOwn(VEHICLE_TYPES, payload.allowedVehicleType || "")) {
+        addError("allowedVehicleType", "Selecione o veículo permitido.");
+    }
+
+    for (const [field, message] of Object.entries(errors)) {
+        showFieldError(field, message, spaceForm);
+    }
+
+    return Object.keys(errors).length === 0;
+}
+
 async function createSpace(event) {
     event.preventDefault();
+    clearFormErrors(spaceForm);
+
     const form = new FormData(spaceForm);
-    const spaceType = form.get("spaceType");
-    const allowedVehicleType = spaceType === "Shared" ? null : form.get("allowedVehicleType");
+    const spaceType = String(form.get("spaceType") || "");
+    const allowedVehicleType = spaceType === "Shared" ? null : String(form.get("allowedVehicleType") || "");
 
     const payload = {
         stationId: Number(form.get("stationId")),
@@ -188,18 +225,8 @@ async function createSpace(event) {
         hasChargingPoint: spaceForm.elements.hasChargingPoint.checked
     };
 
-    if (!payload.stationId || !payload.code || !payload.spaceType) {
-        showMessage("Por favor, preencha todos os campos obrigatórios.", "danger");
-        return;
-    }
-
-    if (payload.spaceType === "Normal" && !payload.allowedVehicleType) {
-        showMessage("Selecione o veículo permitido para vagas normais.", "danger");
-        return;
-    }
-
-    if (payload.code.length < 3) {
-        showMessage("O código da vaga deve conter ao menos 3 caracteres.", "danger");
+    if (!validateSpacePayload(payload)) {
+        showMessage("Corrija os campos destacados antes de salvar.", "danger");
         return;
     }
 
@@ -207,7 +234,7 @@ async function createSpace(event) {
         await api.post("/api/v1/spaces", payload);
         spaceForm.reset();
         syncAllowedVehicleSelect();
-        showMessage(`Vaga "${payload.code.toUpperCase()}" cadastrada com sucesso.`);
+        showMessage("Vaga salva com sucesso.");
         await loadSpaces();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");

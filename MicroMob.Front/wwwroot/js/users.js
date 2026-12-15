@@ -76,7 +76,7 @@ async function createUser(event) {
 
     const payload = buildUserPayload(userForm);
 
-    if (!validateUserPayload(payload)) {
+    if (!validateUserPayload(payload, userForm)) {
         showMessage("Corrija os campos destacados antes de salvar.", "danger");
         return;
     }
@@ -86,7 +86,7 @@ async function createUser(event) {
 
         userForm.reset();
         resetCitySelect(userCitySelect);
-        showMessage(`Usuário "${payload.fullName}" cadastrado com sucesso.`);
+        showMessage("Usuário salvo com sucesso.");
         await loadUsers();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");

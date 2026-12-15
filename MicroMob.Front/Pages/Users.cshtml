@@ -13,7 +13,7 @@
         <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-users">Atualizar lista</button>
     </div>
 
-    <details class="border rounded p-3 mb-3">
+    <details class="border rounded p-3 mb-3" data-admin-only hidden>
         <summary class="fw-semibold">Cadastrar usuário</summary>
         <form id="user-form" class="mt-3" novalidate>
             <p class="text-info">Campos obrigatórios estão marcados com <span class="text-danger">*</span></p>
@@ -44,7 +44,6 @@
                             <option value="">Selecione</option>
                             <option value="Customer">Cliente</option>
                             <option value="Operator">Operador</option>
-                            <option value="Admin">Administrador</option>
                         </select>
                         <span data-error-for="role" class="invalid-feedback" aria-live="polite"></span>
                     </div>
