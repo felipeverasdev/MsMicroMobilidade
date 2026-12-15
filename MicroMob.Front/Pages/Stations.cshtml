@@ -19,11 +19,13 @@
             <fieldset class="mb-3">
                 <legend class="fs-6">Dados da estação</legend>
                 <div class="row g-2">
-                    <div class="col-md-2">
-                        <label for="station-user-id" class="form-label">ID do usuário</label>
-                        <input type="number" id="station-user-id" name="userId" class="form-control" required min="1" />
+                    <div class="col-md-3">
+                        <label for="station-user-id" class="form-label">Operador(a) responsável</label>
+                        <select id="station-user-id" name="userId" class="form-select" required>
+                            <option value="">Carregando usuários...</option>
+                        </select>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label for="station-name" class="form-label">Nome</label>
                         <input type="text" id="station-name" name="name" class="form-control" required minlength="5" />
                     </div>
@@ -47,11 +49,11 @@
                     </div>
                     <div class="col-md-3">
                         <label for="station-opening" class="form-label">Abertura</label>
-                        <input type="time" id="station-opening" name="openingTime" class="form-control" />
+                        <input type="time" id="station-opening" name="openingTime" class="form-control" disabled />
                     </div>
                     <div class="col-md-3">
                         <label for="station-closing" class="form-label">Fechamento</label>
-                        <input type="time" id="station-closing" name="closingTime" class="form-control" />
+                        <input type="time" id="station-closing" name="closingTime" class="form-control" disabled />
                     </div>
                     <div class="col-md-6">
                         <label for="station-reference" class="form-label">Ponto de referência</label>
@@ -79,15 +81,19 @@
                         <label for="station-complement" class="form-label">Complemento</label>
                         <input type="text" id="station-complement" name="complement" class="form-control" />
                     </div>
-                    <div class="col-md-4">
-                        <label for="station-city" class="form-label">Cidade</label>
-                        <input type="text" id="station-city" name="city" class="form-control" required />
-                    </div>
-                    <div class="col-md-2">
-                        <label for="station-state" class="form-label">UF</label>
-                        <input type="text" id="station-state" name="state" class="form-control" required maxlength="2" pattern="[A-Za-z]{2}" />
-                    </div>
                     <div class="col-md-3">
+                        <label for="station-state" class="form-label">UF</label>
+                        <select id="station-state" name="state" class="form-select" required>
+                            <option value="">Carregando estados...</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label for="station-city" class="form-label">Cidade</label>
+                        <select id="station-city" name="city" class="form-select" required disabled>
+                            <option value="">Selecione uma UF primeiro</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
                         <label for="station-zip" class="form-label">CEP</label>
                         <input type="text" id="station-zip" name="zipCode" class="form-control" required inputmode="numeric" maxlength="9" placeholder="00000-000" />
                     </div>
@@ -98,7 +104,28 @@
         </form>
     </details>
 
-    <div class="table-responsive">
+    <search aria-label="Buscar estações" class="mb-3">
+        <form id="stations-search-form" class="row g-2 align-items-end">
+            <div class="col-md-7">
+                <label for="stations-search-query" class="form-label form-label-sm mb-1">Buscar</label>
+                <input type="search" id="stations-search-query" name="query" class="form-control form-control-sm" placeholder="Nome da estação ou operador(a)..." />
+            </div>
+            <div class="col-sm-8 col-md-3">
+                <label for="stations-filter-status" class="form-label form-label-sm mb-1">Status</label>
+                <select id="stations-filter-status" name="status" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    <option value="Active">Ativa</option>
+                    <option value="Maintenance">Em manutenção</option>
+                    <option value="Inactive">Desativada</option>
+                </select>
+            </div>
+            <div class="col-sm-4 col-md-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-action="clear-station-search">Limpar</button>
+            </div>
+        </form>
+    </search>
+
+    <div id="stations-table-wrapper" class="table-responsive">
         <table class="table table-bordered table-sm align-middle">
             <caption class="visually-hidden">Lista de estações</caption>
             <thead>
@@ -114,6 +141,7 @@
             <tbody id="stations-tbody"></tbody>
         </table>
     </div>
+    <p id="stations-empty" class="text-muted mb-0" hidden>Nenhuma estação encontrada.</p>
 </section>
 
 <template id="station-row-template">

@@ -14,12 +14,15 @@ async function loadDashboard() {
             throw new Error("A API retornou dados inválidos para atualizar o dashboard.");
         }
 
+        const activeStations = stations.filter(station => station.status === "Active");
         const occupiedSpaces = spaces.filter(space => space.isOccupied).length;
+        const availableSpaces = activeStations.reduce((total, station) => total + station.availableSpacesCount, 0);
+
         const metrics = {
             users: users.length,
-            stations: stations.filter(station => station.status === "Active").length,
+            stations: activeStations.length,
             occupiedSpaces,
-            availableSpaces: spaces.length - occupiedSpaces
+            availableSpaces
         };
 
         for (const [name, value] of Object.entries(metrics)) {

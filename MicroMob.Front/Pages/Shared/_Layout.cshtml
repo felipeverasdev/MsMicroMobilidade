@@ -1,6 +1,7 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     var apiBaseUrl = Configuration["ApiBaseUrl"];
+    var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
 }
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -23,16 +24,24 @@
                 <div class="collapse navbar-collapse" id="main-navigation">
                     <ul class="navbar-nav ms-auto">
                         <li class="nav-item">
-                            <a class="nav-link" asp-page="/Index">Dashboard</a>
+                            <a class="nav-link @(currentPage == "/Index" ? "active fw-semibold" : "")"
+                               aria-current="@(currentPage == "/Index" ? "page" : null)"
+                               asp-page="/Index">Dashboard</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-page="/Users">Usuários</a>
+                            <a class="nav-link @(currentPage == "/Users" ? "active fw-semibold" : "")"
+                               aria-current="@(currentPage == "/Users" ? "page" : null)"
+                               asp-page="/Users">Usuários</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-page="/Stations">Estações</a>
+                            <a class="nav-link @(currentPage == "/Stations" ? "active fw-semibold" : "")"
+                               aria-current="@(currentPage == "/Stations" ? "page" : null)"
+                               asp-page="/Stations">Estações</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-page="/Spaces">Vagas</a>
+                            <a class="nav-link @(currentPage == "/Spaces" ? "active fw-semibold" : "")"
+                               aria-current="@(currentPage == "/Spaces" ? "page" : null)"
+                               asp-page="/Spaces">Vagas</a>
                         </li>
                     </ul>
                 </div>

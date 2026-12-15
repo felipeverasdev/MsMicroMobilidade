@@ -1,29 +1,71 @@
-﻿const usersSection = document.getElementById("users");
+const usersSection = document.getElementById("users");
 const userForm = document.getElementById("user-form");
+const usersSearchForm = document.getElementById("users-search-form");
+const usersSearchQuery = document.getElementById("users-search-query");
+const usersFilterRole = document.getElementById("users-filter-role");
+const usersFilterStatus = document.getElementById("users-filter-status");
+const usersTableWrapper = document.getElementById("users-table-wrapper");
 const usersTbody = document.getElementById("users-tbody");
+const usersEmpty = document.getElementById("users-empty");
 const userRowTemplate = document.getElementById("user-row-template");
+const userStateSelect = document.getElementById("user-state");
+const userCitySelect = document.getElementById("user-city");
+
+let loadedUsers = [];
+
+function renderUsers() {
+    if (!usersTbody || !userRowTemplate) return;
+
+    const query = normalizeText(usersSearchQuery?.value);
+    const filteredUsers = loadedUsers.filter(user => {
+        if (!query) return true;
+        return normalizeText(user.fullName).includes(query)
+            || normalizeText(user.email).includes(query);
+    });
+
+    usersTbody.replaceChildren();
+
+    if (filteredUsers.length === 0) {
+        usersTableWrapper.hidden = true;
+        usersEmpty.hidden = false;
+        return;
+    }
+
+    usersTableWrapper.hidden = false;
+    usersEmpty.hidden = true;
+
+    for (const user of filteredUsers) {
+        const row = userRowTemplate.content.cloneNode(true);
+        row.querySelector('[data-field="fullName"]').textContent = user.fullName;
+        row.querySelector('[data-field="email"]').textContent = user.email;
+        row.querySelector('[data-field="role"]').textContent = USER_ROLES[user.role] || user.role;
+
+        const deleteButton = row.querySelector('[data-action="delete-user"]');
+        deleteButton.dataset.id = user.id;
+        deleteButton.dataset.name = user.fullName;
+
+        usersTbody.appendChild(row);
+    }
+}
 
 async function loadUsers() {
     if (!usersTbody || !userRowTemplate) return;
 
+    const params = {};
+    if (usersFilterRole?.value) {
+        params.role = usersFilterRole.value;
+    }
+    if (usersFilterStatus?.value) {
+        params.status = usersFilterStatus.value;
+    }
+
     try {
-        const { data } = await api.get("/api/v1/users");
-
-        usersTbody.innerHTML = "";
-
-        if (!data || data.length === 0) {
-            return;
-        }
-
-        for (const user of data) {
-            const row = userRowTemplate.content.cloneNode(true);
-            row.querySelector('[data-field="fullName"]').textContent = user.fullName;
-            row.querySelector('[data-field="email"]').textContent = user.email;
-            row.querySelector('[data-field="role"]').textContent = USER_ROLES[user.role] || user.role;
-            row.querySelector('[data-action="delete-user"]').dataset.id = user.id;
-            usersTbody.appendChild(row);
-        }
+        const { data } = await api.get("/api/v1/users", { params });
+        loadedUsers = Array.isArray(data) ? data : [];
+        renderUsers();
     } catch (error) {
+        loadedUsers = [];
+        renderUsers();
         showMessage(getErrorMessage(error), "danger");
     }
 }
@@ -36,7 +78,7 @@ function clearUserFieldErrors() {
         input.removeAttribute("aria-invalid");
     });
 
-    userForm.querySelectorAll('[data-error-for], .invalid-feedback[id$="-error"]').forEach(error => {
+    userForm.querySelectorAll("[data-error-for]").forEach(error => {
         error.textContent = "";
     });
 }
@@ -139,15 +181,22 @@ async function createUser(event) {
         }
 
         userForm.reset();
-        showMessage("Usuário cadastrado com sucesso.");
+        resetCitySelect(userCitySelect);
+        showMessage(`Usuário "${payload.fullName}" cadastrado com sucesso.`);
         await loadUsers();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
     }
 }
 
-async function deleteUser(id) {
-    if (!id || !confirm(`Excluir usuário #${id}?`)) {
+async function deleteUser(id, name) {
+    if (!id) {
+        return;
+    }
+
+    const displayName = name || "selecionado";
+
+    if (!confirm(`Excluir usuário "${displayName}"?`)) {
         return;
     }
 
@@ -159,7 +208,7 @@ async function deleteUser(id) {
             sessionStorage.removeItem("microMobUserId");
         }
 
-        showMessage(`Usuário excluído com sucesso.`);
+        showMessage(`Usuário "${displayName}" excluído com sucesso.`);
         await loadUsers();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
@@ -182,6 +231,13 @@ if (userForm) {
     userForm.addEventListener("submit", createUser);
 }
 
+if (usersSearchForm) {
+    usersSearchForm.addEventListener("submit", event => event.preventDefault());
+    usersSearchQuery.addEventListener("input", renderUsers);
+    usersFilterRole.addEventListener("change", loadUsers);
+    usersFilterStatus.addEventListener("change", loadUsers);
+}
+
 if (usersSection) {
     usersSection.addEventListener("click", event => {
         const button = event.target.closest("[data-action]");
@@ -190,9 +246,13 @@ if (usersSection) {
         if (button.dataset.action === "reload-users") {
             loadUsers();
         } else if (button.dataset.action === "delete-user") {
-            deleteUser(button.dataset.id);
+            deleteUser(button.dataset.id, button.dataset.name);
+        } else if (button.dataset.action === "clear-user-search") {
+            usersSearchForm.reset();
+            loadUsers();
         }
     });
 }
 
+initLocationSelects(userStateSelect, userCitySelect);
 loadUsers();

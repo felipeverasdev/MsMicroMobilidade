@@ -5,6 +5,8 @@ const api = axios.create({
     }
 });
 
+const IBGE_STATES_URL = "https://servicodados.ibge.gov.br/api/v1/localidades/estados?orderBy=nome";
+
 const currentUserId = sessionStorage.getItem("microMobUserId");
 if (currentUserId) {
     api.defaults.headers.common["X-User-Id"] = currentUserId;
@@ -55,10 +57,17 @@ function toApiTime(value) {
     return value.length === 5 ? `${value}:00` : value;
 }
 
+function normalizeText(value) {
+    return String(value || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+}
+
 function showFieldError(field, message) {
     const input = document.querySelector(`[name="${field}"]`);
-    const errorId = field === "zipCode" ? "zip-error" : `${field}-error`;
-    const error = document.querySelector(`[data-error-for="${field}"]`) || document.getElementById(errorId);
+    const error = document.querySelector(`[data-error-for="${field}"]`);
 
     if (input) {
         input.classList.add("is-invalid");
@@ -68,4 +77,82 @@ function showFieldError(field, message) {
     if (error) {
         error.textContent = message;
     }
+}
+
+function resetCitySelect(citySelect) {
+    if (!citySelect) {
+        return;
+    }
+
+    citySelect.replaceChildren();
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "Selecione uma UF primeiro";
+    citySelect.appendChild(option);
+    citySelect.disabled = true;
+}
+
+async function initLocationSelects(stateSelect, citySelect) {
+    if (!stateSelect || !citySelect) {
+        return;
+    }
+
+    resetCitySelect(citySelect);
+
+    try {
+        const { data: states } = await axios.get(IBGE_STATES_URL);
+        stateSelect.replaceChildren();
+
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "Selecione";
+        stateSelect.appendChild(placeholder);
+
+        for (const state of states) {
+            const option = document.createElement("option");
+            option.value = state.sigla;
+            option.textContent = `${state.sigla} - ${state.nome}`;
+            stateSelect.appendChild(option);
+        }
+    } catch {
+        showMessage("Não foi possível carregar a lista de estados do IBGE.", "warning");
+    }
+
+    stateSelect.addEventListener("change", async () => {
+        const uf = stateSelect.value;
+
+        if (!uf) {
+            resetCitySelect(citySelect);
+            return;
+        }
+
+        citySelect.replaceChildren();
+        const loadingOption = document.createElement("option");
+        loadingOption.value = "";
+        loadingOption.textContent = "Carregando cidades...";
+        citySelect.appendChild(loadingOption);
+        citySelect.disabled = true;
+
+        try {
+            const { data: cities } = await axios.get(`https://servicodados.ibge.gov.br/api/v1/localidades/estados/${uf}/municipios?orderBy=nome`);
+            citySelect.replaceChildren();
+
+            const placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.textContent = "Selecione";
+            citySelect.appendChild(placeholder);
+
+            for (const city of cities) {
+                const option = document.createElement("option");
+                option.value = city.nome;
+                option.textContent = city.nome;
+                citySelect.appendChild(option);
+            }
+
+            citySelect.disabled = false;
+        } catch {
+            resetCitySelect(citySelect);
+            showMessage("Não foi possível carregar as cidades do estado selecionado.", "warning");
+        }
+    });
 }

@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model MicroMob.Front.Pages.UsersModel
 @{
     ViewData["Title"] = "Usuários";
@@ -15,7 +15,7 @@
 
     <details class="border rounded p-3 mb-3">
         <summary class="fw-semibold">Cadastrar usuário</summary>
-        <form id="user-form" class="mt-3">
+        <form id="user-form" class="mt-3" novalidate>
             <p class="text-info">Campos obrigatórios estão marcados com <span class="text-danger">*</span></p>
             <fieldset class="mb-3">
                 <legend class="fs-6">Dados pessoais</legend>
@@ -30,13 +30,13 @@
                         <label for="user-email" class="form-label">E-mail <span class="text-danger">*</span></label>
                         <input type="email" id="user-email" name="email" class="form-control"
                                placeholder="Ex: jose.silva@example.com" />
-                        <span id="email-error" class="invalid-feedback" aria-live="polite"></span>
+                        <span data-error-for="email" class="invalid-feedback" aria-live="polite"></span>
                     </div>
                     <div class="col-md-2">
                         <label for="user-cpf" class="form-label">CPF <span class="text-danger">*</span></label>
                         <input type="text" id="user-cpf" name="cpf" class="form-control" inputmode="numeric" maxlength="14"
                                placeholder="000.000.000-00" />
-                        <span id="cpf-error" class="invalid-feedback" aria-live="polite"></span>
+                        <span data-error-for="cpf" class="invalid-feedback" aria-live="polite"></span>
                     </div>
                     <div class="col-md-2">
                         <label for="user-role" class="form-label">Função <span class="text-danger">*</span></label>
@@ -46,7 +46,7 @@
                             <option value="Operator">Operador</option>
                             <option value="Admin">Administrador</option>
                         </select>
-                        <span id="role-error" class="invalid-feedback" aria-live="polite"></span>
+                        <span data-error-for="role" class="invalid-feedback" aria-live="polite"></span>
                     </div>
                 </div>
             </fieldset>
@@ -57,65 +57,40 @@
                     <div class="col-md-4">
                         <label for="user-street" class="form-label">Logradouro <span class="text-danger">*</span></label>
                         <input type="text" id="user-street" name="street" class="form-control" />
-                        <span id="street-error" class="invalid-feedback" aria-live="polite"></span>
+                        <span data-error-for="street" class="invalid-feedback" aria-live="polite"></span>
                     </div>
                     <div class="col-md-2">
                         <label for="user-number" class="form-label">Número <span class="text-danger">*</span></label>
                         <input type="text" id="user-number" name="number" class="form-control" />
-                        <span id="number-error" class="invalid-feedback" aria-live="polite"></span>
+                        <span data-error-for="number" class="invalid-feedback" aria-live="polite"></span>
                     </div>
                     <div class="col-md-3">
                         <label for="user-neighborhood" class="form-label">Bairro <span class="text-danger">*</span></label>
                         <input type="text" id="user-neighborhood" name="neighborhood" class="form-control" />
-                        <span id="neighborhood-error" class="invalid-feedback" aria-live="polite"></span>
+                        <span data-error-for="neighborhood" class="invalid-feedback" aria-live="polite"></span>
                     </div>
                     <div class="col-md-3">
                         <label for="user-complement" class="form-label">Complemento</label>
                         <input type="text" id="user-complement" name="complement" class="form-control" />
                     </div>
-                    <div class="col-md-4">
-                        <label for="user-city" class="form-label">Cidade <span class="text-danger">*</span></label>
-                        <input type="text" id="user-city" name="city" class="form-control" />
-                        <span id="city-error" class="invalid-feedback" aria-live="polite"></span>
-                    </div>
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <label for="user-state" class="form-label">UF <span class="text-danger">*</span></label>
                         <select id="user-state" name="state" class="form-select">
-                            <option value="">Selecione</option>
-                            <option value="AC">AC</option>
-                            <option value="AL">AL</option>
-                            <option value="AP">AP</option>
-                            <option value="AM">AM</option>
-                            <option value="BA">BA</option>
-                            <option value="CE">CE</option>
-                            <option value="DF">DF</option>
-                            <option value="ES">ES</option>
-                            <option value="GO">GO</option>
-                            <option value="MA">MA</option>
-                            <option value="MT">MT</option>
-                            <option value="MS">MS</option>
-                            <option value="MG">MG</option>
-                            <option value="PA">PA</option>
-                            <option value="PB">PB</option>
-                            <option value="PR">PR</option>
-                            <option value="PE">PE</option>
-                            <option value="PI">PI</option>
-                            <option value="RJ">RJ</option>
-                            <option value="RN">RN</option>
-                            <option value="RS">RS</option>
-                            <option value="RO">RO</option>
-                            <option value="RR">RR</option>
-                            <option value="SC">SC</option>
-                            <option value="SP">SP</option>
-                            <option value="SE">SE</option>
-                            <option value="TO">TO</option>
+                            <option value="">Carregando estados...</option>
                         </select>
-                        <span id="state-error" class="invalid-feedback" aria-live="polite"></span>
+                        <span data-error-for="state" class="invalid-feedback" aria-live="polite"></span>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-5">
+                        <label for="user-city" class="form-label">Cidade <span class="text-danger">*</span></label>
+                        <select id="user-city" name="city" class="form-select" disabled>
+                            <option value="">Selecione uma UF primeiro</option>
+                        </select>
+                        <span data-error-for="city" class="invalid-feedback" aria-live="polite"></span>
+                    </div>
+                    <div class="col-md-4">
                         <label for="user-zip" class="form-label">CEP <span class="text-danger">*</span></label>
                         <input type="text" id="user-zip" name="zipCode" class="form-control" inputmode="numeric" maxlength="9" placeholder="00000-000" />
-                        <span id="zip-error" class="invalid-feedback" aria-live="polite"></span>
+                        <span data-error-for="zipCode" class="invalid-feedback" aria-live="polite"></span>
                     </div>
                 </div>
             </fieldset>
@@ -124,7 +99,36 @@
         </form>
     </details>
 
-    <div class="table-responsive">
+    <search aria-label="Buscar usuários" class="mb-3">
+        <form id="users-search-form" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label for="users-search-query" class="form-label form-label-sm mb-1">Buscar</label>
+                <input type="search" id="users-search-query" name="query" class="form-control form-control-sm" placeholder="Nome ou e-mail..." />
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <label for="users-filter-role" class="form-label form-label-sm mb-1">Função</label>
+                <select id="users-filter-role" name="role" class="form-select form-select-sm">
+                    <option value="">Todas</option>
+                    <option value="Customer">Cliente</option>
+                    <option value="Operator">Operador</option>
+                    <option value="Admin">Administrador</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-md-2">
+                <label for="users-filter-status" class="form-label form-label-sm mb-1">Status</label>
+                <select id="users-filter-status" name="status" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    <option value="Active">Ativo</option>
+                    <option value="Inactive">Inativo</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-action="clear-user-search">Limpar</button>
+            </div>
+        </form>
+    </search>
+
+    <div id="users-table-wrapper" class="table-responsive">
         <table class="table table-bordered table-sm align-middle">
             <caption class="visually-hidden">Lista de usuários</caption>
             <thead>
@@ -138,6 +142,7 @@
             <tbody id="users-tbody"></tbody>
         </table>
     </div>
+    <p id="users-empty" class="text-muted mb-0" hidden>Nenhum usuário encontrado.</p>
 </section>
 
 <template id="user-row-template">
