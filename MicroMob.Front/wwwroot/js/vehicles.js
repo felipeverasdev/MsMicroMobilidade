@@ -156,5 +156,7 @@ vehiclesSection.addEventListener("click", (event) => {
     }
 });
 
-syncBatteryInput();
-loadVehicles();
+if (isAuthenticated()) {
+    syncBatteryInput();
+    loadVehicles();
+}

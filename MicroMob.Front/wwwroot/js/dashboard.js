@@ -34,4 +34,7 @@ async function loadDashboard() {
 }
 
 reloadDashboardButton.addEventListener("click", loadDashboard);
-loadDashboard();
+
+if (isAuthenticated()) {
+    loadDashboard();
+}

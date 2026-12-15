@@ -1,0 +1,31 @@
+﻿@page
+@model MicroMob.Front.Pages.GuestModel
+@{
+    ViewData["Title"] = "Home";
+}
+
+<h1>Acesso ao Sistema</h1>
+<p>Área restrita de acesso ao sistema Micro Mob.</p>
+<h2>Entre ou Cadastre-se</h2>
+<p>Informe suas credenciais de acesso para entrar no sistema.</p>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h3>Login</h3>
+                <p>Entre com suas credenciais de acesso.</p>
+                <a asp-page="/Login" class="btn btn-primary">Entrar</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h3>Cadastro</h3>
+                <p>Ainda não tem cadastro?</p>
+                <a asp-page="/Register" class="btn btn-secondary">Cadastrar Usuário</a>
+            </div>
+        </div>
+    </div>
+</div>

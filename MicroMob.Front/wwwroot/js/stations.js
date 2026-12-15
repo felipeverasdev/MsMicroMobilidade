@@ -231,6 +231,8 @@ stationsSection.addEventListener("click", (event) => {
     }
 });
 
-syncScheduleInputs();
-initLocationSelects(stationStateSelect, stationCitySelect);
-loadStations();
+if (isAuthenticated()) {
+    syncScheduleInputs();
+    initLocationSelects(stationStateSelect, stationCitySelect);
+    loadStations();
+}

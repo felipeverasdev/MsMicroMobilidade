@@ -70,110 +70,13 @@ async function loadUsers() {
     }
 }
 
-function clearUserFieldErrors() {
-    if (!userForm) return;
-
-    userForm.querySelectorAll(".is-invalid").forEach(input => {
-        input.classList.remove("is-invalid");
-        input.removeAttribute("aria-invalid");
-    });
-
-    userForm.querySelectorAll("[data-error-for]").forEach(error => {
-        error.textContent = "";
-    });
-}
-
-function validateFields(payload) {
-    const errors = {};
-    const addError = (field, message) => {
-        errors[field] = message;
-    };
-
-    if (!payload.fullName) {
-        addError("fullName", "O nome é obrigatório.");
-    } else if (payload.fullName.length < 3) {
-        addError("fullName", "O nome deve ter pelo menos 3 caracteres.");
-    } else if (!/^[\p{L}\p{M}][\p{L}\p{M}\s'-]*$/u.test(payload.fullName)) {
-        addError("fullName", "Informe um nome válido, sem números ou símbolos.");
-    }
-
-    if (!payload.email) {
-        addError("email", "O e-mail é obrigatório.");
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
-        addError("email", "Por favor, informe um e-mail válido.");
-    }
-
-    if (!payload.cpf) {
-        addError("cpf", "O CPF é obrigatório.");
-    } else if (!isValidCpf(payload.cpf)) {
-        addError("cpf", "Por favor, informe um CPF válido.");
-    }
-
-    if (!Object.hasOwn(USER_ROLES, payload.role)) {
-        addError("role", "Selecione uma função válida.");
-    }
-
-    if (!payload.password) {
-        addError("password", "A senha é obrigatória.");
-    } else if (payload.password.length < 6) {
-        addError("password", "A senha deve conter pelo menos 6 caracteres.");
-    }
-
-    const addressLabels = {
-        street: "logradouro",
-        number: "número",
-        neighborhood: "bairro",
-        city: "cidade",
-        state: "estado",
-        zipCode: "CEP"
-    };
-
-    for (const [field, value] of Object.entries(payload.address)) {
-        if (field !== "complement" && !value) {
-            addError(field, `O campo ${addressLabels[field]} é obrigatório.`);
-        }
-    }
-
-    if (payload.address.state && !/^[A-Z]{2}$/.test(payload.address.state)) {
-        addError("state", "Selecione um estado válido.");
-    }
-
-    if (payload.address.zipCode && (!/^\d{8}$/.test(payload.address.zipCode) || /^(\d)\1{7}$/.test(payload.address.zipCode))) {
-        addError("zipCode", "Por favor, informe um CEP válido.");
-    }
-
-    for (const [field, message] of Object.entries(errors)) {
-        showFieldError(field, message);
-    }
-
-    return Object.keys(errors).length === 0;
-}
-
 async function createUser(event) {
     event.preventDefault();
-    clearUserFieldErrors();
+    clearFormErrors(userForm);
 
-    const form = new FormData(userForm);
-    const value = field => String(form.get(field) || "").trim();
+    const payload = buildUserPayload(userForm);
 
-    const payload = {
-        fullName: value("fullName"),
-        email: value("email").toLowerCase(),
-        cpf: value("cpf").replace(/\D/g, ""),
-        role: value("role"),
-        password: String(form.get("password") || ""),
-        address: {
-            street: value("street"),
-            number: value("number"),
-            neighborhood: value("neighborhood"),
-            city: value("city"),
-            state: value("state").toUpperCase(),
-            zipCode: value("zipCode").replace(/\D/g, ""),
-            complement: value("complement") || null
-        }
-    };
-
-    if (!validateFields(payload)) {
+    if (!validateUserPayload(payload)) {
         showMessage("Corrija os campos destacados antes de salvar.", "danger");
         return;
     }
@@ -203,24 +106,11 @@ async function deleteUser(id, name) {
 
     try {
         await api.delete(`/api/v1/users/${id}`);
-
         showMessage(`Usuário "${displayName}" excluído com sucesso.`);
         await loadUsers();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
     }
-}
-
-function isValidCpf(cpf) {
-    cpf = cpf.replace(/\D/g, "");
-
-    if (cpf.length !== 11)
-        return false;
-
-    if (/^(\d)\1{10}$/.test(cpf))
-        return false;
-
-    return true;
 }
 
 if (userForm) {
@@ -250,5 +140,7 @@ if (usersSection) {
     });
 }
 
-initLocationSelects(userStateSelect, userCitySelect);
-loadUsers();
+if (isAuthenticated()) {
+    initLocationSelects(userStateSelect, userCitySelect);
+    loadUsers();
+}

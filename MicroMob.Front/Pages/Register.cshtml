@@ -1,0 +1,105 @@
+@page
+@model MicroMob.Front.Pages.RegisterModel
+@{
+    ViewData["Title"] = "Cadastrar Usuário";
+}
+
+<section aria-labelledby="register-heading">
+    <h1 id="register-heading" class="h3 mb-1">Cadastro de Usuário</h1>
+    <p class="text-muted mb-4">Crie sua conta para acessar o sistema MicroMob.</p>
+
+    <div class="card">
+        <div class="card-body">
+            <form id="register-form" novalidate>
+                <p class="text-info">Campos obrigatórios estão marcados com <span class="text-danger">*</span></p>
+                <fieldset class="mb-3">
+                    <legend class="fs-6">Dados pessoais</legend>
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label for="register-full-name" class="form-label">Nome completo <span class="text-danger">*</span></label>
+                            <input type="text" id="register-full-name" name="fullName" class="form-control" maxlength="150" autocomplete="name" placeholder="Ex: José Silva" />
+                            <span data-error-for="fullName" class="invalid-feedback" aria-live="polite"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="register-email" class="form-label">E-mail <span class="text-danger">*</span></label>
+                            <input type="email" id="register-email" name="email" class="form-control" autocomplete="email" placeholder="Ex: jose.silva@example.com" />
+                            <span data-error-for="email" class="invalid-feedback" aria-live="polite"></span>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="register-cpf" class="form-label">CPF <span class="text-danger">*</span></label>
+                            <input type="text" id="register-cpf" name="cpf" class="form-control" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" />
+                            <span data-error-for="cpf" class="invalid-feedback" aria-live="polite"></span>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="register-role" class="form-label">Função <span class="text-danger">*</span></label>
+                            <select id="register-role" name="role" class="form-select">
+                                <option value="Customer" selected>Cliente</option>
+                                <option value="Operator">Operador</option>
+                                <option value="Admin">Administrador</option>
+                            </select>
+                            <span data-error-for="role" class="invalid-feedback" aria-live="polite"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="register-password" class="form-label">Senha <span class="text-danger">*</span></label>
+                            <input type="password" id="register-password" name="password" class="form-control" minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres" />
+                            <span data-error-for="password" class="invalid-feedback" aria-live="polite"></span>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="mb-3">
+                    <legend class="fs-6">Endereço</legend>
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label for="register-street" class="form-label">Logradouro <span class="text-danger">*</span></label>
+                            <input type="text" id="register-street" name="street" class="form-control" autocomplete="street-address" />
+                            <span data-error-for="street" class="invalid-feedback" aria-live="polite"></span>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="register-number" class="form-label">Número <span class="text-danger">*</span></label>
+                            <input type="text" id="register-number" name="number" class="form-control" />
+                            <span data-error-for="number" class="invalid-feedback" aria-live="polite"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="register-neighborhood" class="form-label">Bairro <span class="text-danger">*</span></label>
+                            <input type="text" id="register-neighborhood" name="neighborhood" class="form-control" />
+                            <span data-error-for="neighborhood" class="invalid-feedback" aria-live="polite"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="register-complement" class="form-label">Complemento</label>
+                            <input type="text" id="register-complement" name="complement" class="form-control" />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="register-state" class="form-label">UF <span class="text-danger">*</span></label>
+                            <select id="register-state" name="state" class="form-select">
+                                <option value="">Carregando estados...</option>
+                            </select>
+                            <span data-error-for="state" class="invalid-feedback" aria-live="polite"></span>
+                        </div>
+                        <div class="col-md-5">
+                            <label for="register-city" class="form-label">Cidade <span class="text-danger">*</span></label>
+                            <select id="register-city" name="city" class="form-select" disabled>
+                                <option value="">Selecione um estado primeiro</option>
+                            </select>
+                            <span data-error-for="city" class="invalid-feedback" aria-live="polite"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="register-zip" class="form-label">CEP <span class="text-danger">*</span></label>
+                            <input type="text" id="register-zip" name="zipCode" class="form-control" inputmode="numeric" maxlength="9" autocomplete="postal-code" placeholder="00000-000" />
+                            <span data-error-for="zipCode" class="invalid-feedback" aria-live="polite"></span>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <a asp-page="/Login" class="small">Já tem conta? Entrar</a>
+                    <button type="submit" class="btn btn-primary">Cadastrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/register.js" asp-append-version="true"></script>
+}

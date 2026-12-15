@@ -7,6 +7,8 @@ const api = axios.create({
 
 const AUTH_STORAGE_KEY = "microMobAuth";
 const IBGE_STATES_URL = "https://servicodados.ibge.gov.br/api/v1/localidades/estados?orderBy=nome";
+const PUBLIC_PAGES = new Set(["/Guest", "/Login", "/Register", "/Error", "/Privacy"]);
+const GUEST_ONLY_PAGES = new Set(["/Guest", "/Login", "/Register"]);
 
 const VEHICLE_TYPES = {
     Bicycle: "Bicicleta",
@@ -42,6 +44,26 @@ const USER_STATUS = {
     Inactive: "Inativo"
 };
 
+function isTokenExpired(token) {
+    try {
+        const payloadPart = token.split(".")[1];
+        if (!payloadPart) {
+            return true;
+        }
+
+        const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+        const payload = JSON.parse(atob(base64));
+
+        if (!payload.exp) {
+            return false;
+        }
+
+        return payload.exp * 1000 <= Date.now();
+    } catch {
+        return true;
+    }
+}
+
 function getAuth() {
     const raw = sessionStorage.getItem(AUTH_STORAGE_KEY);
     if (!raw) {
@@ -49,11 +71,21 @@ function getAuth() {
     }
 
     try {
-        return JSON.parse(raw);
+        const auth = JSON.parse(raw);
+        if (!auth?.accessToken || isTokenExpired(auth.accessToken)) {
+            sessionStorage.removeItem(AUTH_STORAGE_KEY);
+            return null;
+        }
+
+        return auth;
     } catch {
         sessionStorage.removeItem(AUTH_STORAGE_KEY);
         return null;
     }
+}
+
+function isAuthenticated() {
+    return Boolean(getAuth()?.accessToken);
 }
 
 function setAuth(auth) {
@@ -69,31 +101,61 @@ function clearAuth() {
 }
 
 function updateAuthNav() {
-    const loginItem = document.getElementById("nav-login-item");
-    const userItem = document.getElementById("nav-user-item");
-    const userName = document.getElementById("nav-user-name");
-
-    if (!loginItem || !userItem || !userName) {
-        return;
-    }
-
     const auth = getAuth();
+    const authenticated = Boolean(auth?.accessToken);
 
-    if (auth?.accessToken) {
-        loginItem.hidden = true;
-        userItem.hidden = false;
-        userName.textContent = `${auth.fullName} (${USER_ROLES[auth.role] || auth.role})`;
-    } else {
-        loginItem.hidden = false;
-        userItem.hidden = true;
-        userName.textContent = "";
+    document.querySelectorAll("[data-auth-only]").forEach(element => {
+        element.hidden = !authenticated;
+    });
+
+    document.querySelectorAll("[data-guest-only]").forEach(element => {
+        element.hidden = authenticated;
+    });
+
+    const userName = document.getElementById("nav-user-name");
+    if (userName) {
+        userName.textContent = authenticated
+            ? `${auth.fullName} (${USER_ROLES[auth.role] || auth.role})`
+            : "";
     }
+}
+
+function enforceAuthRoute() {
+    const currentPage = document.body.dataset.currentPage || "";
+    const authenticated = isAuthenticated();
+
+    if (!authenticated && !PUBLIC_PAGES.has(currentPage)) {
+        window.location.replace("/Guest");
+        return false;
+    }
+
+    if (authenticated && GUEST_ONLY_PAGES.has(currentPage)) {
+        window.location.replace("/");
+        return false;
+    }
+
+    return true;
 }
 
 const initialAuth = getAuth();
 if (initialAuth?.accessToken) {
     api.defaults.headers.common["Authorization"] = `Bearer ${initialAuth.accessToken}`;
 }
+
+api.interceptors.response.use(
+    response => response,
+    error => {
+        const status = error?.response?.status;
+        const url = String(error?.config?.url || "");
+
+        if (status === 401 && !url.includes("/api/v1/auth/login")) {
+            clearAuth();
+            window.location.replace("/Guest");
+        }
+
+        return Promise.reject(error);
+    }
+);
 
 function showMessage(text, type = "success") {
     const output = document.getElementById("feedback");
@@ -152,6 +214,123 @@ function showFieldError(field, message) {
     }
 }
 
+function clearFormErrors(form) {
+    if (!form) {
+        return;
+    }
+
+    form.querySelectorAll(".is-invalid").forEach(input => {
+        input.classList.remove("is-invalid");
+        input.removeAttribute("aria-invalid");
+    });
+
+    form.querySelectorAll("[data-error-for]").forEach(error => {
+        error.textContent = "";
+    });
+}
+
+function isValidCpf(cpf) {
+    cpf = cpf.replace(/\D/g, "");
+
+    if (cpf.length !== 11) {
+        return false;
+    }
+
+    if (/^(\d)\1{10}$/.test(cpf)) {
+        return false;
+    }
+
+    return true;
+}
+
+function buildUserPayload(formElement) {
+    const form = new FormData(formElement);
+    const value = field => String(form.get(field) || "").trim();
+
+    return {
+        fullName: value("fullName"),
+        email: value("email").toLowerCase(),
+        cpf: value("cpf").replace(/\D/g, ""),
+        role: value("role"),
+        password: String(form.get("password") || ""),
+        address: {
+            street: value("street"),
+            number: value("number"),
+            neighborhood: value("neighborhood"),
+            city: value("city"),
+            state: value("state").toUpperCase(),
+            zipCode: value("zipCode").replace(/\D/g, ""),
+            complement: value("complement") || null
+        }
+    };
+}
+
+function validateUserPayload(payload) {
+    const errors = {};
+    const addError = (field, message) => {
+        errors[field] = message;
+    };
+
+    if (!payload.fullName) {
+        addError("fullName", "O nome é obrigatório.");
+    } else if (payload.fullName.length < 3) {
+        addError("fullName", "O nome deve ter pelo menos 3 caracteres.");
+    } else if (!/^[\p{L}\p{M}][\p{L}\p{M}\s'-]*$/u.test(payload.fullName)) {
+        addError("fullName", "Informe um nome válido, sem números ou símbolos.");
+    }
+
+    if (!payload.email) {
+        addError("email", "O e-mail é obrigatório.");
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
+        addError("email", "Por favor, informe um e-mail válido.");
+    }
+
+    if (!payload.cpf) {
+        addError("cpf", "O CPF é obrigatório.");
+    } else if (!isValidCpf(payload.cpf)) {
+        addError("cpf", "Por favor, informe um CPF válido.");
+    }
+
+    if (!Object.hasOwn(USER_ROLES, payload.role)) {
+        addError("role", "Selecione uma função válida.");
+    }
+
+    if (!payload.password) {
+        addError("password", "A senha é obrigatória.");
+    } else if (payload.password.length < 6) {
+        addError("password", "A senha deve conter pelo menos 6 caracteres.");
+    }
+
+    const addressLabels = {
+        street: "logradouro",
+        number: "número",
+        neighborhood: "bairro",
+        city: "cidade",
+        state: "estado",
+        zipCode: "CEP"
+    };
+
+    for (const [field, value] of Object.entries(payload.address)) {
+        if (field !== "complement" && !value) {
+            addError(field, `O campo ${addressLabels[field]} é obrigatório.`);
+        }
+    }
+
+    if (payload.address.state && !/^[A-Z]{2}$/.test(payload.address.state)) {
+        addError("state", "Selecione um estado válido.");
+    }
+
+    if (payload.address.zipCode && (!/^\d{8}$/.test(payload.address.zipCode) || /^(\d)\1{7}$/.test(payload.address.zipCode))) {
+        addError("zipCode", "Por favor, informe um CEP válido.");
+    }
+
+    for (const [field, message] of Object.entries(errors)) {
+        showFieldError(field, message);
+    }
+
+    return Object.keys(errors).length === 0;
+}
+
 function resetCitySelect(citySelect) {
     if (!citySelect) {
         return;
@@ -160,7 +339,7 @@ function resetCitySelect(citySelect) {
     citySelect.replaceChildren();
     const option = document.createElement("option");
     option.value = "";
-    option.textContent = "Selecione uma UF primeiro";
+    option.textContent = "Selecione um estado primeiro";
     citySelect.appendChild(option);
     citySelect.disabled = true;
 }
@@ -188,7 +367,7 @@ async function initLocationSelects(stateSelect, citySelect) {
             stateSelect.appendChild(option);
         }
     } catch {
-        showMessage("Não foi possível carregar a lista de estados do IBGE.", "warning");
+        showMessage("Não foi possível carregar a lista de estados.", "warning");
     }
 
     stateSelect.addEventListener("change", async () => {
@@ -237,7 +416,8 @@ document.addEventListener("click", (event) => {
     }
 
     clearAuth();
-    showMessage("Sessão encerrada com sucesso.");
+    window.location.replace("/Guest");
 });
 
 updateAuthNav();
+enforceAuthRoute();

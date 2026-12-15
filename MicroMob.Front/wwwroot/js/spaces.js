@@ -311,5 +311,7 @@ spacesSection.addEventListener("click", (event) => {
     }
 });
 
-syncAllowedVehicleSelect();
-loadSpaces();
+if (isAuthenticated()) {
+    syncAllowedVehicleSelect();
+    loadSpaces();
+}

@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/MicroMob.Front.styles.css" asp-append-version="true" />
 </head>
-<body data-api-base-url="@apiBaseUrl" class="d-flex flex-column min-vh-100">
+<body data-api-base-url="@apiBaseUrl" data-current-page="@currentPage" class="d-flex flex-column min-vh-100">
     <header class="border-bottom bg-light">
         <nav class="navbar navbar-expand-md navbar-light" aria-label="Navegação principal">
             <div class="container">
@@ -23,37 +23,42 @@
                 </button>
                 <div class="collapse navbar-collapse" id="main-navigation">
                     <ul class="navbar-nav ms-auto align-items-md-center gap-md-2">
-                        <li class="nav-item">
+                        <li class="nav-item" data-auth-only hidden>
                             <a class="nav-link @(currentPage == "/Index" ? "active fw-semibold" : "")"
                                aria-current="@(currentPage == "/Index" ? "page" : null)"
                                asp-page="/Index">Dashboard</a>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item" data-auth-only hidden>
                             <a class="nav-link @(currentPage == "/Users" ? "active fw-semibold" : "")"
                                aria-current="@(currentPage == "/Users" ? "page" : null)"
                                asp-page="/Users">Usuários</a>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item" data-auth-only hidden>
                             <a class="nav-link @(currentPage == "/Stations" ? "active fw-semibold" : "")"
                                aria-current="@(currentPage == "/Stations" ? "page" : null)"
                                asp-page="/Stations">Estações</a>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item" data-auth-only hidden>
                             <a class="nav-link @(currentPage == "/Spaces" ? "active fw-semibold" : "")"
                                aria-current="@(currentPage == "/Spaces" ? "page" : null)"
                                asp-page="/Spaces">Vagas</a>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item" data-auth-only hidden>
                             <a class="nav-link @(currentPage == "/Vehicles" ? "active fw-semibold" : "")"
                                aria-current="@(currentPage == "/Vehicles" ? "page" : null)"
                                asp-page="/Vehicles">Veículos</a>
                         </li>
-                        <li class="nav-item" id="nav-login-item">
+                        <li class="nav-item" id="nav-login-item" data-guest-only>
                             <a class="nav-link @(currentPage == "/Login" ? "active fw-semibold" : "")"
                                aria-current="@(currentPage == "/Login" ? "page" : null)"
                                asp-page="/Login">Entrar</a>
                         </li>
-                        <li class="nav-item d-flex align-items-center gap-2" id="nav-user-item" hidden>
+                        <li class="nav-item" id="nav-register-item" data-guest-only>
+                            <a class="nav-link @(currentPage == "/Register" ? "active fw-semibold" : "")"
+                               aria-current="@(currentPage == "/Register" ? "page" : null)"
+                               asp-page="/Register">Cadastrar</a>
+                        </li>
+                        <li class="nav-item d-flex align-items-center gap-2" id="nav-user-item" data-auth-only hidden>
                             <span id="nav-user-name" class="navbar-text small"></span>
                             <button type="button" class="btn btn-sm btn-outline-secondary" data-action="logout">Sair</button>
                         </li>
