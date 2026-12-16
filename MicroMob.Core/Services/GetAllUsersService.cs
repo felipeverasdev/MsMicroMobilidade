@@ -1,3 +1,4 @@
+using System.Text;
 using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Interfaces;
 using MicroMob.Core.Models;
@@ -18,20 +19,24 @@ public class GetAllUsersService
         _logger = logger;
     }
 
-    public async Task<IEnumerable<UserSummaryResponse>> ExecuteAsync(UserRole? role = null, UserStatus? status = null)
+    public async Task<PaginationResponse<UserSummaryResponse>> ExecuteAsync(PaginationRequest? pagination = null, UserRole? role = null, UserStatus? status = null)
     {
         try
         {
             if (role.HasValue && !Enum.IsDefined(role.Value))
-                throw new UserException("O perfil informado para filtro é inválido.", nameof(role));
+                throw new UserException("A função informada no filtro é inválida.", nameof(role));
 
             if (status.HasValue && !Enum.IsDefined(status.Value))
-                throw new UserException("O status informado para filtro é inválido.", nameof(status));
+                throw new UserException("O status informado no filtro é inválido.", nameof(status));
 
-            _logger.LogDebug("Fetching users with filters Role={UserRole}, Status={UserStatus}", role, status);
+            _logger.LogDebug("Fetching users with filters Role={UserRole}, Status={UserStatus}, page: {page}, page size: {pageSize}", role, status, pagination?.Page, pagination?.PageSize);
 
-            var users = await _repository.GetAllAsync(role, status);
-            return users.Select(user => user.ToSummaryResponse());
+            var effectivePagination = pagination ?? new PaginationRequest();
+
+            var (users, totalCount) = await _repository.GetAllAsync(effectivePagination, role, status);
+            var mapped = users.Select(user => user.ToSummaryResponse()).ToList();
+
+            return new PaginationResponse<UserSummaryResponse>(mapped, effectivePagination.Page, effectivePagination.PageSize, totalCount);
         }
         catch (UserException ex)
         {

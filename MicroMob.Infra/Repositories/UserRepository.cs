@@ -2,6 +2,7 @@ using MicroMob.Core.Domain.Entities;
 using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Domain.ValueObjects;
 using MicroMob.Core.Interfaces;
+using MicroMob.Core.Models;
 using MicroMob.Infra.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,7 +35,7 @@ public class UserRepository : IUserRepository
         => await _context.Users
             .AnyAsync(u => u.Cpf == cpf);
 
-    public async Task<IEnumerable<User>> GetAllAsync(UserRole? role = null, UserStatus? status = null)
+    public async Task<(IReadOnlyCollection<User> Items, int TotalCount)> GetAllAsync(PaginationRequest page, UserRole? role = null, UserStatus? status = null)
     {
         var query = _context.Users.AsNoTracking();
 
@@ -44,7 +45,11 @@ public class UserRepository : IUserRepository
         if (status.HasValue)
             query = query.Where(u => u.Status == status.Value);
 
-        return await query.ToListAsync();
+        var totalCount = await query.CountAsync();
+
+        var items = await query.OrderBy(o => o.FullName).ThenBy(o => o.Id).Skip(page.Skip).Take(page.PageSize).ToListAsync();
+
+        return (items, totalCount);
     }
 
     public async Task<User?> GetByIdAsync(long id)

@@ -254,24 +254,57 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task GetAllUsersService_ReturnsCompactSummaryUsersAndPassesFilters()
+    public async Task GetAllUsersService_ReturnsPagedSummaryUsersAndPassesFilters()
     {
         var repository = Substitute.For<IUserRepository>();
+        var pagination = new PaginationRequest(2, 2);
         var users = new[]
         {
             new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash),
             new User("Carlos Lima", Email.Create("carlos@micromob.com"), Cpf.Create(ValidCpf2), SampleAddress(complement: null), UserRole.Operator, ValidPasswordHash)
         };
-        repository.GetAllAsync(UserRole.Customer, UserStatus.Active).Returns(users);
+        repository.GetAllAsync(pagination, UserRole.Customer, UserStatus.Active)
+            .Returns(((IReadOnlyCollection<User>)users, 5));
         var service = new GetAllUsersService(repository, NullLogger<GetAllUsersService>.Instance);
 
-        var response = (await service.ExecuteAsync(UserRole.Customer, UserStatus.Active)).ToList();
+        var response = await service.ExecuteAsync(pagination, UserRole.Customer, UserStatus.Active);
 
-        response.Should().HaveCount(2);
-        response.Should().AllBeOfType<UserSummaryResponse>();
-        response[0].Should().BeEquivalentTo(new UserSummaryResponse(0, "Maria Silva", "maria@micromob.com", UserRole.Customer));
-        response[1].Should().BeEquivalentTo(new UserSummaryResponse(0, "Carlos Lima", "carlos@micromob.com", UserRole.Operator));
-        await repository.Received(1).GetAllAsync(UserRole.Customer, UserStatus.Active);
+        response.Items.Should().HaveCount(2);
+        response.Page.Should().Be(2);
+        response.PageSize.Should().Be(2);
+        response.TotalCount.Should().Be(5);
+        response.TotalPages.Should().Be(3);
+        response.HasPrevious.Should().BeTrue();
+        response.HasNext.Should().BeTrue();
+        response.Items.Should().BeEquivalentTo(new[]
+        {
+            new UserSummaryResponse(0, "Maria Silva", "maria@micromob.com", UserRole.Customer),
+            new UserSummaryResponse(0, "Carlos Lima", "carlos@micromob.com", UserRole.Operator)
+        });
+        await repository.Received(1).GetAllAsync(pagination, UserRole.Customer, UserStatus.Active);
+    }
+
+    [Fact]
+    public async Task GetAllUsersService_UsesDefaultPaginationWhenNull()
+    {
+        var repository = Substitute.For<IUserRepository>();
+        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null)
+            .Returns(((IReadOnlyCollection<User>)Array.Empty<User>(), 0));
+        var service = new GetAllUsersService(repository, NullLogger<GetAllUsersService>.Instance);
+
+        var response = await service.ExecuteAsync();
+
+        response.Items.Should().BeEmpty();
+        response.Page.Should().Be(PaginationRequest.DefaultPage);
+        response.PageSize.Should().Be(PaginationRequest.DefaultPageSize);
+        response.TotalCount.Should().Be(0);
+        response.TotalPages.Should().Be(0);
+        response.HasPrevious.Should().BeFalse();
+        response.HasNext.Should().BeFalse();
+        await repository.Received(1).GetAllAsync(
+            Arg.Is<PaginationRequest>(p => p.Page == PaginationRequest.DefaultPage && p.PageSize == PaginationRequest.DefaultPageSize),
+            null,
+            null);
     }
 
     [Theory]
@@ -285,6 +318,7 @@ public class UserServicesTests
         var act = () => service.ExecuteAsync(role: role);
 
         (await act.Should().ThrowAsync<UserException>()).Which.ParamName.Should().Be("role");
+        await repository.DidNotReceive().GetAllAsync(Arg.Any<PaginationRequest>(), Arg.Any<UserRole?>(), Arg.Any<UserStatus?>());
     }
 
     [Theory]
@@ -298,6 +332,7 @@ public class UserServicesTests
         var act = () => service.ExecuteAsync(status: status);
 
         (await act.Should().ThrowAsync<UserException>()).Which.ParamName.Should().Be("status");
+        await repository.DidNotReceive().GetAllAsync(Arg.Any<PaginationRequest>(), Arg.Any<UserRole?>(), Arg.Any<UserStatus?>());
     }
 
     [Fact]
