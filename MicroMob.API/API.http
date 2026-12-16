@@ -195,3 +195,4 @@ Content-Type: application/json
 
 ### Excluir usuário (soft delete)
 DELETE {{API_HostAddress}}/api/v1/users/1
+Authorization: Bearer {{Token}}

@@ -48,6 +48,11 @@
                                aria-current="@(currentPage == "/Vehicles" ? "page" : null)"
                                asp-page="/Vehicles">Veículos</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentPage == "/Help" ? "active fw-semibold" : "")"
+                               aria-current="@(currentPage == "/Help" ? "page" : null)"
+                               asp-page="/Help">Ajuda</a>
+                        </li>
                         <li class="nav-item" id="nav-login-item" data-guest-only>
                             <a class="nav-link @(currentPage == "/Login" ? "active fw-semibold" : "")"
                                aria-current="@(currentPage == "/Login" ? "page" : null)"
@@ -74,8 +79,12 @@
     </main>
 
     <footer class="border-top py-3 text-muted small">
-        <div class="container">
-            &copy; 2026 - MicroMob
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>&copy; 2026 - MicroMob</span>
+            <nav aria-label="Links do rodapé" class="d-flex gap-3">
+                <a class="link-secondary text-decoration-none" asp-page="/Help">Ajuda</a>
+                <a class="link-secondary text-decoration-none" asp-page="/Faq">Dúvidas Frequentes</a>
+            </nav>
         </div>
     </footer>
 

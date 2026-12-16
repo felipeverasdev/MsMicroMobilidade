@@ -1,3 +1,4 @@
+using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Interfaces;
 using MicroMob.Core.Models.Exceptions;
 using Microsoft.Extensions.Logging;
@@ -15,21 +16,32 @@ public class DeleteUserService
         _logger = logger;
     }
 
-    public async Task ExecuteAsync(long id)
+    public async Task ExecuteAsync(long id, long requesterId, UserRole requesterRole)
     {
         try
         {
+            if (requesterRole != UserRole.Admin && requesterId != id)
+                throw new ForbiddenException("Você só tem permissão para excluir a própria conta.");
+
             _logger.LogDebug("Attempting to delete user with ID {UserId}", id);
             var user = await _repository.GetByIdWithStationsAsync(id);
 
             if (user is null)
                 throw new NotFoundException($"Não foi possível encontrar o usuário com o ID '{id}'.", nameof(id));
 
+            if (user.Role == UserRole.Admin && requesterId == id)
+                throw new UserException("Não é possível excluir a conta do administrador principal.");
+
             user.Deactivate();
 
             await _repository.UpdateAsync(user);
 
             _logger.LogInformation("User with ID {UserId} deleted successfully", id);
+        }
+        catch (ForbiddenException)
+        {
+            _logger.LogWarning("User {RequesterId} attempted to delete user {TargetUserId} without permission", requesterId, id);
+            throw;
         }
         catch (NotFoundException)
         {

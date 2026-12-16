@@ -241,7 +241,7 @@ async function deleteStation(id, name) {
 
     try {
         await api.delete(`/api/v1/stations/${id}`);
-        showMessage(`Estação "${displayName}" excluída com sucesso.`);
+        showMessage("Estação excluída com sucesso.");
         await loadStations();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");

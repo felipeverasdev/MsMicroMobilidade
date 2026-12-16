@@ -1,6 +1,9 @@
+using System.Security.Claims;
 using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Models;
+using MicroMob.Core.Models.Exceptions;
 using MicroMob.Core.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MicroMob.API.Controllers;
@@ -94,11 +97,23 @@ public class UserController : ControllerBase
     }
 
     [HttpDelete("{id:long}")]
+    [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(long id)
     {
-        await _deleteUserService.ExecuteAsync(id);
+        var rawUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        var rawRole = User.FindFirstValue(ClaimTypes.Role);
+
+        if (!long.TryParse(rawUserId, out var requesterId) ||
+            !Enum.TryParse<UserRole>(rawRole, out var requesterRole))
+        {
+            throw new UnauthorizedException("Token de autenticação inválido.");
+        }
+
+        await _deleteUserService.ExecuteAsync(id, requesterId, requesterRole);
         return NoContent();
     }
 }

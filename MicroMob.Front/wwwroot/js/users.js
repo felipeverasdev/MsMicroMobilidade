@@ -16,7 +16,11 @@ let loadedUsers = [];
 function renderUsers() {
     if (!usersTbody || !userRowTemplate) return;
 
+    const auth = getAuth();
+    const isAdmin = auth?.role === "Admin";
+    const currentEmail = normalizeText(auth?.email);
     const query = normalizeText(usersSearchQuery?.value);
+
     const filteredUsers = loadedUsers.filter(user => {
         if (!query) return true;
         return normalizeText(user.fullName).includes(query)
@@ -36,13 +40,23 @@ function renderUsers() {
 
     for (const user of filteredUsers) {
         const row = userRowTemplate.content.cloneNode(true);
+        const isSelf = Boolean(currentEmail) && normalizeText(user.email) === currentEmail;
+        const canDelete = (isAdmin && !isSelf) || (!isAdmin && isSelf);
+
         row.querySelector('[data-field="fullName"]').textContent = user.fullName;
         row.querySelector('[data-field="email"]').textContent = user.email;
         row.querySelector('[data-field="role"]').textContent = USER_ROLES[user.role] || user.role;
 
         const deleteButton = row.querySelector('[data-action="delete-user"]');
-        deleteButton.dataset.id = user.id;
-        deleteButton.dataset.name = user.fullName;
+        if (canDelete) {
+            deleteButton.dataset.id = user.id;
+            deleteButton.dataset.self = String(isSelf);
+            deleteButton.textContent = isSelf ? "Excluir minha conta" : "Excluir";
+        } else {
+            const cell = deleteButton.parentElement;
+            deleteButton.remove();
+            cell.textContent = "—";
+        }
 
         usersTbody.appendChild(row);
     }
@@ -93,20 +107,29 @@ async function createUser(event) {
     }
 }
 
-async function deleteUser(id, name) {
+async function deleteUser(id, isSelf) {
     if (!id) {
         return;
     }
 
-    const displayName = name || "selecionado";
+    const confirmationMessage = isSelf
+        ? "Tem certeza que deseja excluir a sua própria conta?"
+        : "Tem certeza que deseja excluir este usuário?";
 
-    if (!confirm(`Excluir usuário "${displayName}"?`)) {
+    if (!confirm(confirmationMessage)) {
         return;
     }
 
     try {
         await api.delete(`/api/v1/users/${id}`);
-        showMessage(`Usuário "${displayName}" excluído com sucesso.`);
+
+        if (isSelf) {
+            clearAuth();
+            window.location.replace("/Guest");
+            return;
+        }
+
+        showMessage("Usuário excluído com sucesso.");
         await loadUsers();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
@@ -132,7 +155,7 @@ if (usersSection) {
         if (button.dataset.action === "reload-users") {
             loadUsers();
         } else if (button.dataset.action === "delete-user") {
-            deleteUser(button.dataset.id, button.dataset.name);
+            deleteUser(button.dataset.id, button.dataset.self === "true");
         } else if (button.dataset.action === "clear-user-search") {
             usersSearchForm.reset();
             loadUsers();

@@ -1,0 +1,88 @@
+@page
+@model MicroMob.Front.Pages.HelpModel
+@{
+    ViewData["Title"] = "Ajuda";
+}
+
+<section aria-labelledby="help-heading">
+    <h1 id="help-heading" class="h3 mb-2">Central de Ajuda</h1>
+    <p class="text-muted mb-4">Guia prático para começar e utilizar os recursos do MicroMob.</p>
+
+    <nav aria-label="Tópicos de ajuda" class="border rounded p-3 mb-4 bg-light">
+        <h2 class="h6 mb-2">Tópicos disponíveis</h2>
+        <ul class="mb-0">
+            <li><a href="#help-access">Como criar conta e acessar o sistema</a></li>
+            <li><a href="#help-overview">Como funciona a micromobilidade no MicroMob</a></li>
+            <li data-auth-only hidden><a href="#help-dashboard">Acompanhando métricas no Dashboard</a></li>
+            <li data-auth-only hidden><a href="#help-stations">Cadastrando e gerenciando Estações</a></li>
+            <li data-auth-only hidden><a href="#help-vehicles">Cadastrando e gerenciando Veículos</a></li>
+            <li data-auth-only hidden><a href="#help-spaces">Gerenciando Vagas, Ocupação e Liberação</a></li>
+            <li data-auth-only hidden><a href="#help-users">Gerenciamento de Usuários e Conta</a></li>
+            <li data-auth-only hidden><a href="#help-search">Como usar a busca e os filtros</a></li>
+        </ul>
+    </nav>
+
+    <article id="help-access" class="mb-4">
+        <h2 class="h5">1. Como criar conta e acessar o sistema</h2>
+        <ol>
+            <li>Na tela inicial ou na barra superior, acesse <a asp-page="/Register">Cadastrar</a>.</li>
+            <li>Preencha os campos obrigatórios (marcados com <span class="text-danger">*</span>), selecione seu estado e cidade e defina uma senha com no mínimo 6 caracteres.</li>
+            <li>Clique em <strong>Cadastrar</strong>. Você será autenticado automaticamente.</li>
+            <li>Nos próximos acessos, utilize <a asp-page="/Login">Entrar</a> com seu e-mail e senha. Para encerrar a sessão com segurança, clique em <strong>Sair</strong> na barra superior.</li>
+        </ol>
+    </article>
+
+    <article id="help-overview" class="mb-4">
+        <h2 class="h5">2. Como funciona a micromobilidade no MicroMob</h2>
+        <p>O sistema organiza a operação em torno de estações físicas equipadas com vagas para bicicletas e patinetes. Vagas com ponto de recarga elétrica permitem estacionar veículos elétricos, mantendo a frota organizada e pronta para uso.</p>
+        <p class="text-muted" data-guest-only>Faça <a asp-page="/Login">login</a> para visualizar os tópicos detalhados de operação interna do sistema.</p>
+    </article>
+
+    <article id="help-dashboard" class="mb-4" data-auth-only hidden>
+        <h2 class="h5">3. Acompanhando métricas no Dashboard</h2>
+        <p>A página <a asp-page="/Index">Dashboard</a> exibe um resumo em tempo real da operação: total de usuários cadastrados, estações ativas, vagas ocupadas e vagas disponíveis em estações ativas. Use o botão <strong>Atualizar métricas</strong> sempre que quiser recarregar os indicadores.</p>
+    </article>
+
+    <article id="help-stations" class="mb-4" data-auth-only hidden>
+        <h2 class="h5">4. Cadastrando e gerenciando Estações</h2>
+        <ol>
+            <li>Acesse <a asp-page="/Stations">Estações</a> e abra a opção <strong>Cadastrar estação</strong>.</li>
+            <li>Escolha o(a) operador(a) responsável, informe o nome, a capacidade total de vagas e o endereço completo.</li>
+            <li>Se a estação não funcionar 24 horas, desmarque <strong>Aberta 24 horas</strong> para informar os horários de abertura e fechamento.</li>
+            <li>Para excluir uma estação, certifique-se primeiro de que ela não possui vagas ativas vinculadas.</li>
+        </ol>
+    </article>
+
+    <article id="help-vehicles" class="mb-4" data-auth-only hidden>
+        <h2 class="h5">5. Cadastrando e gerenciando Veículos</h2>
+        <ol>
+            <li>Acesse <a asp-page="/Vehicles">Veículos</a> e abra <strong>Cadastrar veículo</strong>.</li>
+            <li>Selecione a categoria (<strong>Bicicleta</strong> ou <strong>Patinete</strong>), informe o modelo e o <strong>Número de Série / Chassi</strong> (único por veículo).</li>
+            <li>Marque <strong>Elétrico / Requer Recarga</strong> caso o veículo seja elétrico e preencha a <strong>Carga de bateria atual</strong> (0 a 100%).</li>
+            <li>A coluna <strong>Vaga atual</strong> mostra em qual vaga o veículo está estacionado no momento.</li>
+        </ol>
+    </article>
+
+    <article id="help-spaces" class="mb-4" data-auth-only hidden>
+        <h2 class="h5">6. Gerenciando Vagas, Ocupação e Liberação</h2>
+        <ol>
+            <li>Acesse <a asp-page="/Spaces">Vagas</a> e abra <strong>Cadastrar vaga</strong>.</li>
+            <li>Selecione uma estação ativa, informe o <strong>Código identificador</strong> (ex.: <code>A-01</code>) e escolha o <strong>Tipo de vaga</strong> (<strong>Normal</strong> ou <strong>Compartilhada</strong>).</li>
+            <li>Para vagas normais, escolha o veículo permitido; marque <strong>Possui ponto de recarga elétrica</strong> se a vaga suportar veículos elétricos.</li>
+            <li>Na tabela, selecione um veículo livre e clique em <strong>Ocupar</strong> para estacioná-lo, ou clique em <strong>Liberar</strong> para desocupar a vaga.</li>
+        </ol>
+    </article>
+
+    <article id="help-users" class="mb-4" data-auth-only hidden>
+        <h2 class="h5">7. Gerenciamento de Usuários e Conta</h2>
+        <p>Na página <a asp-page="/Users">Usuários</a>, você pode consultar os usuários cadastrados. Clientes e operadores podem excluir apenas a própria conta, desde que não tenham estações ativas vinculadas.</p>
+        <p data-admin-only hidden>Como <strong>Administrador</strong>, você também tem acesso ao formulário de cadastro de novos usuários e pode excluir contas de outros usuários diretamente pela tabela.</p>
+    </article>
+
+    <article id="help-search" class="mb-4" data-auth-only hidden>
+        <h2 class="h5">8. Como usar a busca e os filtros</h2>
+        <p>Todas as telas de listagem contam com uma barra de busca que ignora maiúsculas e acentos, além de filtros específicos (como função, status, estação, categoria e situação). Clique em <strong>Limpar</strong> para restaurar a visualização completa.</p>
+    </article>
+
+    <p class="small text-muted">Ainda ficou com alguma dúvida? Consulte também a página de <a asp-page="/Faq">Dúvidas Frequentes</a>.</p>
+</section>

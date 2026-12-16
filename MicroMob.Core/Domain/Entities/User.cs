@@ -108,6 +108,18 @@ public class User : BaseEntity
         MarkAsUpdated();
     }
 
+    public void UpdatePasswordHash(string passwordHash)
+    {
+        if (!IsActive)
+            throw new UserException("Não é possível atualizar a senha de um usuário excluído.");
+
+        if (string.IsNullOrWhiteSpace(passwordHash))
+            throw new UserException("A senha do usuário é obrigatória.", "password");
+
+        PasswordHash = passwordHash;
+        MarkAsUpdated();
+    }
+
     public void Deactivate()
     {
         if (!IsActive)

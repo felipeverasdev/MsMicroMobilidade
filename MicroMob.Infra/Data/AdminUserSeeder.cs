@@ -35,10 +35,10 @@ public static class AdminUserSeeder
             logger.LogInformation("Demoted user {UserId} from Admin to Operator", admin.Id);
         }
 
-        var rootExists = await context.Users.AnyAsync(u => u.Email == rootEmail);
-        if (!rootExists)
+        var rootUser = await context.Users.FirstOrDefaultAsync(u => u.Email == rootEmail);
+        if (rootUser is null)
         {
-            var rootUser = new User(
+            rootUser = new User(
                 "Root",
                 rootEmail,
                 Cpf.Create("12345678909"),
@@ -49,6 +49,12 @@ public static class AdminUserSeeder
             await context.Users.AddAsync(rootUser);
             hasChanges = true;
             logger.LogInformation("Seeded root administrator user");
+        }
+        else if (!passwordHasher.Verify(settings.Password, rootUser.PasswordHash))
+        {
+            rootUser.UpdatePasswordHash(passwordHasher.Hash(settings.Password));
+            hasChanges = true;
+            logger.LogInformation("Updated root administrator password hash");
         }
 
         if (hasChanges)

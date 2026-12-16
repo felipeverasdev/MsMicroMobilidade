@@ -368,19 +368,67 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task DeleteUserService_DeactivatesUserAndPersists()
+    public async Task DeleteUserService_AllowsAdminToDeleteAnotherUser()
     {
-        const long userId = 12;
+        const long targetUserId = 12;
+        const long adminId = 1;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
         var repository = Substitute.For<IUserRepository>();
-        repository.GetByIdWithStationsAsync(userId).Returns(user);
+        repository.GetByIdWithStationsAsync(targetUserId).Returns(user);
         var service = new DeleteUserService(repository, NullLogger<DeleteUserService>.Instance);
 
-        await service.ExecuteAsync(userId);
+        await service.ExecuteAsync(targetUserId, adminId, UserRole.Admin);
 
         user.IsActive.Should().BeFalse();
         user.Status.Should().Be(UserStatus.Inactive);
         await repository.Received(1).UpdateAsync(user);
+    }
+
+    [Theory]
+    [InlineData(UserRole.Customer)]
+    [InlineData(UserRole.Operator)]
+    public async Task DeleteUserService_AllowsLowerRoleToDeleteSelf(UserRole role)
+    {
+        const long userId = 12;
+        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), role, ValidPasswordHash);
+        var repository = Substitute.For<IUserRepository>();
+        repository.GetByIdWithStationsAsync(userId).Returns(user);
+        var service = new DeleteUserService(repository, NullLogger<DeleteUserService>.Instance);
+
+        await service.ExecuteAsync(userId, userId, role);
+
+        user.IsActive.Should().BeFalse();
+        await repository.Received(1).UpdateAsync(user);
+    }
+
+    [Theory]
+    [InlineData(UserRole.Customer)]
+    [InlineData(UserRole.Operator)]
+    public async Task DeleteUserService_RejectsLowerRoleDeletingAnotherUser(UserRole role)
+    {
+        var repository = Substitute.For<IUserRepository>();
+        var service = new DeleteUserService(repository, NullLogger<DeleteUserService>.Instance);
+
+        var act = () => service.ExecuteAsync(12, 5, role);
+
+        await act.Should().ThrowAsync<ForbiddenException>();
+        await repository.DidNotReceive().GetByIdWithStationsAsync(Arg.Any<long>());
+        await repository.DidNotReceive().UpdateAsync(Arg.Any<User>());
+    }
+
+    [Fact]
+    public async Task DeleteUserService_RejectsAdminDeletingOwnAccount()
+    {
+        const long adminId = 1;
+        var admin = new User("Root", Email.Create("root@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Admin, ValidPasswordHash);
+        var repository = Substitute.For<IUserRepository>();
+        repository.GetByIdWithStationsAsync(adminId).Returns(admin);
+        var service = new DeleteUserService(repository, NullLogger<DeleteUserService>.Instance);
+
+        var act = () => service.ExecuteAsync(adminId, adminId, UserRole.Admin);
+
+        await act.Should().ThrowAsync<UserException>();
+        await repository.DidNotReceive().UpdateAsync(Arg.Any<User>());
     }
 
     private sealed class CapturingLogger<T> : ILogger<T>

@@ -7,7 +7,7 @@ const api = axios.create({
 
 const AUTH_STORAGE_KEY = "microMobAuth";
 const IBGE_STATES_URL = "https://servicodados.ibge.gov.br/api/v1/localidades/estados?orderBy=nome";
-const PUBLIC_PAGES = new Set(["/Guest", "/Login", "/Register", "/Error", "/Privacy"]);
+const PUBLIC_PAGES = new Set(["/Guest", "/Login", "/Register", "/Faq", "/Help", "/Error", "/Privacy"]);
 const GUEST_ONLY_PAGES = new Set(["/Guest", "/Login", "/Register"]);
 
 const VEHICLE_TYPES = {

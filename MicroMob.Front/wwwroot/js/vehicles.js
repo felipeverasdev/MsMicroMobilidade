@@ -162,7 +162,7 @@ async function deleteVehicle(id, label) {
 
     try {
         await api.delete(`/api/v1/vehicles/${id}`);
-        showMessage(`Veículo "${displayLabel}" excluído com sucesso.`);
+        showMessage("Veículo excluído com sucesso.");
         await loadVehicles();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");

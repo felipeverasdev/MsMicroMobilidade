@@ -258,7 +258,7 @@ async function occupySpace(id, code, row) {
 
     try {
         await api.patch(`/api/v1/spaces/${id}/occupy`, { vehicleId });
-        showMessage(`Vaga "${label}" ocupada com sucesso.`);
+        showMessage("Vaga ocupada com sucesso.");
         await loadSpaces();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
@@ -279,7 +279,7 @@ async function releaseSpace(id, code) {
 
     try {
         await api.patch(`/api/v1/spaces/${id}/release`);
-        showMessage(`Vaga "${label}" liberada com sucesso.`);
+        showMessage("Vaga liberada com sucesso.");
         await loadSpaces();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
@@ -300,7 +300,7 @@ async function deleteSpace(id, code) {
 
     try {
         await api.delete(`/api/v1/spaces/${id}`);
-        showMessage(`Vaga "${label}" excluída com sucesso.`);
+        showMessage("Vaga excluída com sucesso.");
         await loadSpaces();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
