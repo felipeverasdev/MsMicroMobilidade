@@ -16,4 +16,5 @@ public record StationResponse(
     TimeOnly? ClosingTime,
     StationStatus Status,
     DateTime CreatedAt,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    string? OperatorName = null);

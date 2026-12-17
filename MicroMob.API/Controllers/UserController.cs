@@ -1,4 +1,4 @@
-using System.Security.Claims;
+using MicroMob.API.Extensions;
 using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Models;
 using MicroMob.Core.Models.Exceptions;
@@ -36,19 +36,25 @@ public class UserController : ControllerBase
     }
 
     [HttpPost]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(UserResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create([FromBody] CreateUserRequest request)
     {
-        var response = await _createUserService.ExecuteAsync(request);
+        var requesterRole = User.TryGetUserRole();
+        var response = await _createUserService.ExecuteAsync(request, requesterRole);
 
         return CreatedAtAction(nameof(GetUserById), new { id = response.Id }, response);
     }
 
     [HttpGet]
+    [Authorize(Roles = "Operator,Admin")]
     [ProducesResponseType(typeof(PaginationResponse<UserSummaryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetAllUsers(
         [FromQuery] PaginationRequest pagination,
         [FromQuery] UserRole? role = null,
@@ -60,16 +66,26 @@ public class UserController : ControllerBase
     }
 
     [HttpGet("{id:long}")]
+    [Authorize]
     [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetUserById(long id, CancellationToken ct)
     {
+        var (requesterId, requesterRole) = User.GetRequiredUserContext();
+        if (requesterRole == UserRole.Customer && requesterId != id)
+            throw new ForbiddenException("Você só tem permissão para visualizar a própria conta.");
+
         var response = await _getUserService.ExecuteAsync(id, ct);
         return Ok(response);
     }
 
     [HttpGet("by-email")]
+    [Authorize(Roles = "Operator,Admin")]
     [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetUserByEmail([FromQuery] string email, CancellationToken ct)
     {
@@ -78,23 +94,31 @@ public class UserController : ControllerBase
     }
 
     [HttpPut("{id:long}")]
+    [Authorize]
     [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Update(long id, [FromBody] UpdateUserRequest request)
     {
-        var response = await _updateUserService.ExecuteAsync(id, request);
+        var (requesterId, requesterRole) = User.GetRequiredUserContext();
+        var response = await _updateUserService.ExecuteAsync(id, request, requesterId, requesterRole);
         return Ok(response);
     }
 
     [HttpPatch("{id:long}/status")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ChangeStatus(long id, [FromBody] UpdateUserStatusRequest request)
     {
-        var response = await _changeUserStatusService.ExecuteAsync(id, request);
+        var (_, requesterRole) = User.GetRequiredUserContext();
+        var response = await _changeUserStatusService.ExecuteAsync(id, request, requesterRole);
         return Ok(response);
     }
 
@@ -106,15 +130,7 @@ public class UserController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(long id)
     {
-        var rawUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
-        var rawRole = User.FindFirstValue(ClaimTypes.Role);
-
-        if (!long.TryParse(rawUserId, out var requesterId) ||
-            !Enum.TryParse<UserRole>(rawRole, out var requesterRole))
-        {
-            throw new UnauthorizedException("Token de autenticação inválido.");
-        }
-
+        var (requesterId, requesterRole) = User.GetRequiredUserContext();
         await _deleteUserService.ExecuteAsync(id, requesterId, requesterRole);
         return NoContent();
     }

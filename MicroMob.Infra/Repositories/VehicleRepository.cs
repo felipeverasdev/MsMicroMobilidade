@@ -28,11 +28,15 @@ public class VehicleRepository : IVehicleRepository
     public async Task<bool> ExistsBySerialCodeExcludingIdAsync(string serialCode, long excludedId, CancellationToken ct = default)
         => await _context.Vehicles.AnyAsync(v => v.SerialCode == serialCode && v.Id != excludedId, ct);
 
+    public async Task<bool> ExistsByCurrentUserIdAsync(long userId, CancellationToken ct = default)
+        => await _context.Vehicles.AnyAsync(v => v.CurrentUserId == userId, ct);
+
     public async Task<(IReadOnlyCollection<Vehicle> Items, int TotalCount)> GetAllAsync(
         PaginationRequest pagination,
         VehicleType? category = null,
         VehicleStatus? status = null,
         bool? isElectric = null,
+        long? customerViewerId = null,
         CancellationToken ct = default)
     {
         var query = _context.Vehicles.AsNoTracking();
@@ -45,6 +49,9 @@ public class VehicleRepository : IVehicleRepository
 
         if (isElectric.HasValue)
             query = query.Where(v => v.IsElectric == isElectric.Value);
+
+        if (customerViewerId.HasValue)
+            query = query.Where(v => v.CurrentSpace != null || v.CurrentUserId == customerViewerId.Value);
 
         var totalCount = await query.CountAsync(ct);
 
@@ -63,6 +70,11 @@ public class VehicleRepository : IVehicleRepository
         => await _context.Vehicles
             .Include(v => v.CurrentSpace)
             .FirstOrDefaultAsync(v => v.Id == id, ct);
+
+    public async Task<Vehicle?> GetByCurrentUserIdAsync(long userId, CancellationToken ct = default)
+        => await _context.Vehicles
+            .Include(v => v.CurrentSpace)
+            .FirstOrDefaultAsync(v => v.CurrentUserId == userId, ct);
 
     public async Task UpdateAsync(Vehicle vehicle)
     {

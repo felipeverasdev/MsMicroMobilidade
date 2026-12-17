@@ -91,6 +91,30 @@ public class Space : BaseEntity
         MarkAsUpdated();
     }
 
+    public void ReleaseForCustomer(long customerId)
+    {
+        if (customerId <= 0)
+            throw new SpaceException("O cliente informado é inválido.", nameof(customerId));
+
+        if (!IsActive)
+            throw new SpaceException($"A vaga '{Code}' não está ativa.");
+
+        if (Station is not null && (!Station.IsActive || Station.Status != StationStatus.Active))
+            throw new SpaceException($"Não é possível retirar um veículo da vaga '{Code}' pois a estação não está ativa.");
+
+        if (!IsOccupied || ParkedVehicle is null)
+            throw new SpaceException($"A vaga '{Code}' já está livre.");
+
+        if (!ParkedVehicle.IsActive || ParkedVehicle.Status != VehicleStatus.Available)
+            throw new SpaceException($"O veículo '{ParkedVehicle.SerialCode}' não está disponível para retirada.");
+
+        ParkedVehicle.StartUseByCustomer(customerId);
+        IsOccupied = false;
+        ParkedVehicle = null;
+        ParkedVehicleId = null;
+        MarkAsUpdated();
+    }
+
     public void UpdateDetails(
         string code,
         SpaceType spaceType,

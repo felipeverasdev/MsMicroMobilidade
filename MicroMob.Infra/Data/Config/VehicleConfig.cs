@@ -35,6 +35,18 @@ public class VehicleConfig : IEntityTypeConfiguration<Vehicle>
         builder.Property(x => x.Status)
             .IsRequired();
 
+        builder.Property(x => x.CurrentUserId)
+            .IsRequired(false);
+
+        builder.HasIndex(x => x.CurrentUserId)
+            .IsUnique()
+            .HasFilter("\"CurrentUserId\" IS NOT NULL AND \"IsActive\" = 1");
+
+        builder.HasOne(x => x.CurrentUser)
+            .WithMany()
+            .HasForeignKey(x => x.CurrentUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.Property(x => x.IsActive)
             .IsRequired()
             .HasDefaultValue(true);

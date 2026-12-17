@@ -13,9 +13,11 @@ const spacesTableWrapper = document.getElementById("spaces-table-wrapper");
 const spacesTbody = document.getElementById("spaces-tbody");
 const spacesEmpty = document.getElementById("spaces-empty");
 const spaceRowTemplate = document.getElementById("space-row-template");
+const customerActiveVehicleBanner = document.getElementById("customer-active-vehicle-banner");
 
 let loadedSpaces = [];
 let unparkedVehicles = [];
+let myActiveVehicle = null;
 
 const spacesPaginator = createPaginator({
     wrapper: document.getElementById("spaces-pagination-wrapper"),
@@ -83,10 +85,33 @@ function populateVehicleSelect(select) {
     }
 }
 
+function updateCustomerVehicleBanner() {
+    if (!customerActiveVehicleBanner) {
+        return;
+    }
+
+    const isCustomer = getAuth()?.role === "Customer";
+    if (!isCustomer || !myActiveVehicle) {
+        customerActiveVehicleBanner.hidden = true;
+        customerActiveVehicleBanner.textContent = "";
+        return;
+    }
+
+    customerActiveVehicleBanner.hidden = false;
+    customerActiveVehicleBanner.textContent = `Você está com o veículo ${myActiveVehicle.model} (${myActiveVehicle.serialCode}) em uso. Selecione uma vaga livre compatível para devolvê-lo.`;
+}
+
 function renderSpaces() {
+    const auth = getAuth();
+    const isAdmin = auth?.role === "Admin";
+    const isOperator = auth?.role === "Operator";
+    const isCustomer = auth?.role === "Customer";
+    const currentUserId = getCurrentUserId();
     const query = normalizeText(spacesSearchQuery?.value);
     const spaceTypeFilter = spacesFilterType?.value || "";
     const occupiedFilter = spacesFilterStatus?.value || "";
+
+    updateCustomerVehicleBanner();
 
     const filteredSpaces = loadedSpaces.filter(space => {
         const matchesQuery = !query
@@ -126,8 +151,7 @@ function renderSpaces() {
         const occupyButton = row.querySelector('[data-action="occupy-space"]');
         const releaseButton = row.querySelector('[data-action="release-space"]');
         const deleteButton = row.querySelector('[data-action="delete-space"]');
-
-        populateVehicleSelect(vehicleSelect);
+        const actionsContainer = deleteButton.parentElement;
 
         occupyButton.dataset.id = space.id;
         occupyButton.dataset.code = space.code;
@@ -136,15 +160,56 @@ function renderSpaces() {
         deleteButton.dataset.id = space.id;
         deleteButton.dataset.code = space.code;
 
-        vehicleSelect.hidden = space.isOccupied;
-        occupyButton.hidden = space.isOccupied;
-        releaseButton.hidden = !space.isOccupied;
+        if (isCustomer) {
+            vehicleSelect.remove();
+            deleteButton.remove();
+
+            const stationActive = space.stationStatus === "Active";
+            const canPickup = space.isOccupied
+                && stationActive
+                && !myActiveVehicle
+                && space.parkedVehicle?.status === "Available";
+            const canReturn = !space.isOccupied
+                && stationActive
+                && Boolean(myActiveVehicle);
+
+            occupyButton.textContent = "Devolver veículo";
+            releaseButton.textContent = "Retirar veículo";
+            occupyButton.hidden = !canReturn;
+            releaseButton.hidden = !canPickup;
+
+            if (!canReturn && !canPickup) {
+                occupyButton.remove();
+                releaseButton.remove();
+                actionsContainer.textContent = "—";
+            }
+        } else {
+            const canManage = isAdmin || (isOperator && space.stationUserId === currentUserId);
+
+            if (!canManage) {
+                vehicleSelect.remove();
+                occupyButton.remove();
+                releaseButton.remove();
+                deleteButton.remove();
+                actionsContainer.textContent = "—";
+            } else {
+                populateVehicleSelect(vehicleSelect);
+                vehicleSelect.hidden = space.isOccupied;
+                occupyButton.hidden = space.isOccupied;
+                releaseButton.hidden = !space.isOccupied;
+            }
+        }
 
         spacesTbody.appendChild(row);
     }
 }
 
 async function loadSpaces() {
+    const auth = getAuth();
+    const isOperator = auth?.role === "Operator";
+    const isCustomer = auth?.role === "Customer";
+    const currentUserId = getCurrentUserId();
+
     const params = {
         ...spacesPaginator.getParams()
     };
@@ -162,28 +227,42 @@ async function loadSpaces() {
 
         const pageData = spacesResponse.data;
         const spaces = Array.isArray(pageData?.items) ? pageData.items : [];
-        const activeStations = stations.filter(station => station.status === "Active");
-        const stationsMap = new Map(stations.map(station => [station.id, station.name]));
+        const activeStations = stations.filter(station =>
+            station.status === "Active" && (!isOperator || station.userId === currentUserId)
+        );
+        const stationsMap = new Map(stations.map(station => [station.id, station]));
 
-        unparkedVehicles = vehicles.filter(vehicle => !vehicle.currentSpaceId);
+        myActiveVehicle = isCustomer
+            ? vehicles.find(vehicle => vehicle.currentUserId === currentUserId) || null
+            : null;
+
+        unparkedVehicles = vehicles.filter(vehicle =>
+            !vehicle.currentSpaceId && (auth?.role === "Admin" || (!vehicle.currentUserId && vehicle.status !== "InUse"))
+        );
 
         populateStationSelect(
             spaceStationSelect,
             activeStations,
-            activeStations.length > 0 ? "Selecione" : "Nenhuma estação ativa cadastrada"
+            activeStations.length > 0 ? "Selecione" : "Nenhuma estação ativa disponível"
         );
         populateStationSelect(spacesFilterStation, stations, "Todas");
 
-        loadedSpaces = spaces.map(space => ({
-            ...space,
-            stationName: stationsMap.get(space.stationId) || "Desconhecida"
-        }));
+        loadedSpaces = spaces.map(space => {
+            const station = stationsMap.get(space.stationId);
+            return {
+                ...space,
+                stationName: station?.name || "Desconhecida",
+                stationUserId: station?.userId || 0,
+                stationStatus: station?.status || ""
+            };
+        });
 
         spacesPaginator.update(pageData);
         renderSpaces();
     } catch (error) {
         loadedSpaces = [];
         unparkedVehicles = [];
+        myActiveVehicle = null;
         spacesPaginator.clear();
         renderSpaces();
         showMessage(getErrorMessage(error), "danger");
@@ -259,16 +338,22 @@ async function occupySpace(id, code, row) {
         return;
     }
 
-    const vehicleId = Number(row.querySelector("[data-vehicle-select]").value);
+    const isCustomer = getAuth()?.role === "Customer";
+    const vehicleId = isCustomer
+        ? myActiveVehicle?.id
+        : Number(row.querySelector("[data-vehicle-select]")?.value);
 
     if (!vehicleId) {
-        showMessage("Por favor, selecione um veículo.", "danger");
+        showMessage(
+            isCustomer ? "Você não possui veículo em uso para devolver." : "Por favor, selecione um veículo.",
+            "danger"
+        );
         return;
     }
 
     try {
         await api.patch(`/api/v1/spaces/${id}/occupy`, { vehicleId });
-        showMessage("Vaga ocupada com sucesso.");
+        showMessage(isCustomer ? "Veículo devolvido com sucesso." : "Vaga ocupada com sucesso.");
         await loadSpaces();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
@@ -281,15 +366,19 @@ async function releaseSpace(id, code) {
         return;
     }
 
+    const isCustomer = getAuth()?.role === "Customer";
     const label = code || "selecionada";
+    const confirmationText = isCustomer
+        ? `Retirar o veículo da vaga "${label}"?`
+        : `Liberar vaga "${label}"?`;
 
-    if (!confirm(`Liberar vaga "${label}"?`)) {
+    if (!confirm(confirmationText)) {
         return;
     }
 
     try {
         await api.patch(`/api/v1/spaces/${id}/release`);
-        showMessage("Vaga liberada com sucesso.");
+        showMessage(isCustomer ? "Veículo retirado com sucesso." : "Vaga liberada com sucesso.");
         await loadSpaces();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");

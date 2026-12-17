@@ -37,5 +37,6 @@ public static class StationMappings
             station.ClosingTime,
             station.Status,
             station.CreatedAt,
-            station.UpdatedAt);
+            station.UpdatedAt,
+            station.User?.FullName);
 }

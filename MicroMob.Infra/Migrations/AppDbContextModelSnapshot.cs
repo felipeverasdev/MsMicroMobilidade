@@ -198,6 +198,9 @@ namespace MicroMob.Infra.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("CurrentUserId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
@@ -223,6 +226,10 @@ namespace MicroMob.Infra.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CurrentUserId")
+                        .IsUnique()
+                        .HasFilter("\"CurrentUserId\" IS NOT NULL AND \"IsActive\" = 1");
 
                     b.HasIndex("SerialCode")
                         .IsUnique()
@@ -375,6 +382,16 @@ namespace MicroMob.Infra.Migrations
 
                     b.Navigation("Address")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("MicroMob.Core.Domain.Entities.Vehicle", b =>
+                {
+                    b.HasOne("MicroMob.Core.Domain.Entities.User", "CurrentUser")
+                        .WithMany()
+                        .HasForeignKey("CurrentUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CurrentUser");
                 });
 
             modelBuilder.Entity("MicroMob.Core.Domain.Entities.Station", b =>

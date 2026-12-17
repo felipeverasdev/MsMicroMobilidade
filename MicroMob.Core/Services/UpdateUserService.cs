@@ -19,18 +19,28 @@ public class UpdateUserService
         _logger = logger;
     }
 
-    public async Task<UserResponse> ExecuteAsync(long id, UpdateUserRequest request)
+    public async Task<UserResponse> ExecuteAsync(
+        long id,
+        UpdateUserRequest request,
+        long requesterId = 0,
+        UserRole requesterRole = UserRole.Admin)
     {
         try
         {
             if (request is null)
                 throw new UserException("Os dados para atualização do usuário são obrigatórios.", nameof(request));
 
+            if (requesterRole != UserRole.Admin && requesterId != id)
+                throw new ForbiddenException("Você só tem permissão para editar a própria conta.");
+
             _logger.LogDebug("Attempting to update user with ID {UserId}", id);
             var user = await _repository.GetByIdAsync(id);
 
             if (user is null)
                 throw new NotFoundException($"Não foi possível encontrar o usuário com o ID '{id}'.", nameof(id));
+
+            if (requesterRole != UserRole.Admin && request.Role != user.Role)
+                throw new ForbiddenException("Apenas o administrador pode alterar o perfil de um usuário.");
 
             if (request.Address is null)
                 throw new UserException("O endereço do usuário é obrigatório.", nameof(request.Address));
@@ -50,6 +60,11 @@ public class UpdateUserService
 
             _logger.LogInformation("User with ID {UserId} updated successfully", id);
             return user.ToResponse();
+        }
+        catch (ForbiddenException)
+        {
+            _logger.LogWarning("User {RequesterId} attempted to update user {TargetUserId} without permission", requesterId, id);
+            throw;
         }
         catch (NotFoundException)
         {

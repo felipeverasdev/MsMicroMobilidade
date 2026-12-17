@@ -24,15 +24,15 @@ public static class AdminUserSeeder
         var rootEmail = Email.Create(settings.Email);
         var hasChanges = false;
 
-        var otherAdmins = await context.Users
+        var demotedCount = await context.Users
             .Where(u => u.Role == UserRole.Admin && u.Email != rootEmail)
-            .ToListAsync();
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(u => u.Role, UserRole.Operator)
+                .SetProperty(u => u.UpdatedAt, DateTime.UtcNow));
 
-        foreach (var admin in otherAdmins)
+        if (demotedCount > 0)
         {
-            admin.UpdateDetails(admin.FullName, admin.Email, admin.Address, UserRole.Operator);
-            hasChanges = true;
-            logger.LogInformation("Demoted user {UserId} from Admin to Operator", admin.Id);
+            logger.LogInformation("Demoted {DemotedCount} secondary Admin user(s) to Operator", demotedCount);
         }
 
         var rootUser = await context.Users.FirstOrDefaultAsync(u => u.Email == rootEmail);

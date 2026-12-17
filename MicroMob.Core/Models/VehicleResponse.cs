@@ -13,4 +13,5 @@ public record VehicleResponse(
     long? CurrentSpaceId,
     string? CurrentSpaceCode,
     DateTime CreatedAt,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    long? CurrentUserId = null);

@@ -118,7 +118,7 @@ public class UserServicesTests
             ValidCpf1,
             SampleAddressRequest(),
             UserRole.Admin,
-            ValidPassword));
+            ValidPassword), UserRole.Admin);
 
         (await act.Should().ThrowAsync<UserException>()).Which.ParamName.Should().Be("role");
         hasher.DidNotReceive().Hash(Arg.Any<string>());
@@ -410,7 +410,8 @@ public class UserServicesTests
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
         var repository = Substitute.For<IUserRepository>();
         repository.GetByIdWithStationsAsync(targetUserId).Returns(user);
-        var service = new DeleteUserService(repository, NullLogger<DeleteUserService>.Instance);
+        var vehicleRepository = Substitute.For<IVehicleRepository>();
+        var service = new DeleteUserService(repository, vehicleRepository, NullLogger<DeleteUserService>.Instance);
 
         await service.ExecuteAsync(targetUserId, adminId, UserRole.Admin);
 
@@ -428,7 +429,8 @@ public class UserServicesTests
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), role, ValidPasswordHash);
         var repository = Substitute.For<IUserRepository>();
         repository.GetByIdWithStationsAsync(userId).Returns(user);
-        var service = new DeleteUserService(repository, NullLogger<DeleteUserService>.Instance);
+        var vehicleRepository = Substitute.For<IVehicleRepository>();
+        var service = new DeleteUserService(repository, vehicleRepository, NullLogger<DeleteUserService>.Instance);
 
         await service.ExecuteAsync(userId, userId, role);
 
@@ -442,7 +444,8 @@ public class UserServicesTests
     public async Task DeleteUserService_RejectsLowerRoleDeletingAnotherUser(UserRole role)
     {
         var repository = Substitute.For<IUserRepository>();
-        var service = new DeleteUserService(repository, NullLogger<DeleteUserService>.Instance);
+        var vehicleRepository = Substitute.For<IVehicleRepository>();
+        var service = new DeleteUserService(repository, vehicleRepository, NullLogger<DeleteUserService>.Instance);
 
         var act = () => service.ExecuteAsync(12, 5, role);
 
@@ -458,7 +461,8 @@ public class UserServicesTests
         var admin = new User("Root", Email.Create("root@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Admin, ValidPasswordHash);
         var repository = Substitute.For<IUserRepository>();
         repository.GetByIdWithStationsAsync(adminId).Returns(admin);
-        var service = new DeleteUserService(repository, NullLogger<DeleteUserService>.Instance);
+        var vehicleRepository = Substitute.For<IVehicleRepository>();
+        var service = new DeleteUserService(repository, vehicleRepository, NullLogger<DeleteUserService>.Instance);
 
         var act = () => service.ExecuteAsync(adminId, adminId, UserRole.Admin);
 

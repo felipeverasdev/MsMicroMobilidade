@@ -1,5 +1,10 @@
 const vehiclesSection = document.getElementById("vehicles");
+const vehicleFormDetails = document.getElementById("vehicle-form-details");
+const vehicleFormSummary = document.getElementById("vehicle-form-summary");
 const vehicleForm = document.getElementById("vehicle-form");
+const vehicleEditIdInput = document.getElementById("vehicle-edit-id");
+const vehicleSubmitButton = document.getElementById("vehicle-submit-button");
+const vehicleCancelEditButton = document.getElementById("vehicle-cancel-edit");
 const vehicleElectricCheckbox = document.getElementById("vehicle-electric");
 const vehicleBatteryGroup = document.getElementById("vehicle-battery-group");
 const vehicleBatteryInput = document.getElementById("vehicle-battery");
@@ -32,7 +37,44 @@ function syncBatteryInput() {
     }
 }
 
+function resetVehicleFormMode() {
+    vehicleForm.reset();
+    if (vehicleEditIdInput) vehicleEditIdInput.value = "";
+    if (vehicleFormSummary) vehicleFormSummary.textContent = "Cadastrar veículo";
+    if (vehicleSubmitButton) vehicleSubmitButton.textContent = "Salvar veículo";
+    if (vehicleCancelEditButton) vehicleCancelEditButton.hidden = true;
+    clearFormErrors(vehicleForm);
+    syncBatteryInput();
+}
+
+function startEditVehicle(id) {
+    const vehicle = loadedVehicles.find(item => String(item.id) === String(id));
+    if (!vehicle) {
+        return;
+    }
+
+    clearFormErrors(vehicleForm);
+    vehicleEditIdInput.value = vehicle.id;
+    vehicleForm.elements.category.value = vehicle.category;
+    vehicleForm.elements.model.value = vehicle.model;
+    vehicleForm.elements.serialCode.value = vehicle.serialCode;
+    vehicleElectricCheckbox.checked = Boolean(vehicle.isElectric);
+    syncBatteryInput();
+    if (vehicle.isElectric && vehicle.batteryLevel !== null && vehicle.batteryLevel !== undefined) {
+        vehicleBatteryInput.value = vehicle.batteryLevel;
+    }
+
+    if (vehicleFormSummary) vehicleFormSummary.textContent = "Editar veículo";
+    if (vehicleSubmitButton) vehicleSubmitButton.textContent = "Atualizar veículo";
+    if (vehicleCancelEditButton) vehicleCancelEditButton.hidden = false;
+    if (vehicleFormDetails) vehicleFormDetails.open = true;
+    vehicleForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
 function renderVehicles() {
+    const auth = getAuth();
+    const isStaff = auth?.role === "Admin" || auth?.role === "Operator";
+    const currentUserId = getCurrentUserId();
     const query = normalizeText(vehiclesSearchQuery?.value);
 
     const filteredVehicles = loadedVehicles.filter(vehicle => {
@@ -54,6 +96,10 @@ function renderVehicles() {
 
     for (const vehicle of filteredVehicles) {
         const row = vehicleRowTemplate.content.cloneNode(true);
+        const actionsCell = row.querySelector('[data-field="actions"]');
+        const editButton = row.querySelector('[data-action="edit-vehicle"]');
+        const deleteButton = row.querySelector('[data-action="delete-vehicle"]');
+
         row.querySelector('[data-field="model"]').textContent = vehicle.model;
         row.querySelector('[data-field="serialCode"]').textContent = vehicle.serialCode;
         row.querySelector('[data-field="category"]').textContent = VEHICLE_TYPES[vehicle.category] || vehicle.category;
@@ -61,11 +107,15 @@ function renderVehicles() {
             ? `Sim (${vehicle.batteryLevel}%)`
             : "Não";
         row.querySelector('[data-field="status"]').textContent = VEHICLE_STATUS[vehicle.status] || vehicle.status;
-        row.querySelector('[data-field="currentSpace"]').textContent = vehicle.currentSpaceCode || "—";
+        row.querySelector('[data-field="currentSpace"]').textContent = vehicle.currentSpaceCode
+            || (vehicle.currentUserId && vehicle.currentUserId === currentUserId ? "Em uso por você" : "—");
 
-        const deleteButton = row.querySelector('[data-action="delete-vehicle"]');
-        deleteButton.dataset.id = vehicle.id;
-        deleteButton.dataset.label = `${vehicle.model} (${vehicle.serialCode})`;
+        actionsCell.hidden = !isStaff;
+        if (isStaff) {
+            editButton.dataset.id = vehicle.id;
+            deleteButton.dataset.id = vehicle.id;
+            deleteButton.dataset.label = `${vehicle.model} (${vehicle.serialCode})`;
+        }
 
         vehiclesTbody.appendChild(row);
     }
@@ -130,11 +180,12 @@ function validateVehiclePayload(payload) {
     return Object.keys(errors).length === 0;
 }
 
-async function createVehicle(event) {
+async function saveVehicle(event) {
     event.preventDefault();
     clearFormErrors(vehicleForm);
 
     const form = new FormData(vehicleForm);
+    const editId = String(vehicleEditIdInput?.value || "").trim();
     const isElectric = vehicleElectricCheckbox.checked;
     const rawBattery = String(form.get("batteryLevel") || "").trim();
 
@@ -152,10 +203,16 @@ async function createVehicle(event) {
     }
 
     try {
-        await api.post("/api/v1/vehicles", payload);
-        vehicleForm.reset();
-        syncBatteryInput();
-        showMessage("Veículo salvo com sucesso.");
+        if (editId) {
+            await api.put(`/api/v1/vehicles/${editId}`, payload);
+            resetVehicleFormMode();
+            showMessage("Veículo atualizado com sucesso.");
+        } else {
+            await api.post("/api/v1/vehicles", payload);
+            resetVehicleFormMode();
+            showMessage("Veículo salvo com sucesso.");
+        }
+
         await loadVehicles();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
@@ -183,7 +240,7 @@ async function deleteVehicle(id, label) {
     }
 }
 
-vehicleForm.addEventListener("submit", createVehicle);
+vehicleForm.addEventListener("submit", saveVehicle);
 vehicleElectricCheckbox.addEventListener("change", syncBatteryInput);
 
 vehiclesSearchForm.addEventListener("submit", event => event.preventDefault());
@@ -209,6 +266,10 @@ vehiclesSection.addEventListener("click", (event) => {
 
     if (button.dataset.action === "reload-vehicles") {
         loadVehicles();
+    } else if (button.dataset.action === "edit-vehicle") {
+        startEditVehicle(button.dataset.id);
+    } else if (button.dataset.action === "cancel-edit-vehicle") {
+        resetVehicleFormMode();
     } else if (button.dataset.action === "delete-vehicle") {
         deleteVehicle(button.dataset.id, button.dataset.label);
     } else if (button.dataset.action === "clear-vehicle-search") {

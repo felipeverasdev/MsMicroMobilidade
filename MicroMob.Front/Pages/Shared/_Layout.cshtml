@@ -28,10 +28,15 @@
                                aria-current="@(currentPage == "/Index" ? "page" : null)"
                                asp-page="/Index">Dashboard</a>
                         </li>
-                        <li class="nav-item" data-auth-only hidden>
+                        <li class="nav-item" data-staff-only hidden>
                             <a class="nav-link @(currentPage == "/Users" ? "active fw-semibold" : "")"
                                aria-current="@(currentPage == "/Users" ? "page" : null)"
                                asp-page="/Users">Usuários</a>
+                        </li>
+                        <li class="nav-item" data-customer-only hidden>
+                            <a class="nav-link @(currentPage == "/Users" ? "active fw-semibold" : "")"
+                               aria-current="@(currentPage == "/Users" ? "page" : null)"
+                               asp-page="/Users">Minha Conta</a>
                         </li>
                         <li class="nav-item" data-auth-only hidden>
                             <a class="nav-link @(currentPage == "/Stations" ? "active fw-semibold" : "")"

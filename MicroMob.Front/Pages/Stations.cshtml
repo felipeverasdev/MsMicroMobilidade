@@ -13,17 +13,17 @@
         <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-stations">Atualizar</button>
     </div>
 
-    <details class="border rounded p-3 mb-3">
+    <details class="border rounded p-3 mb-3" data-staff-only hidden>
         <summary class="fw-semibold">Cadastrar estação</summary>
         <form id="station-form" class="mt-3" novalidate>
             <p class="text-info">Campos obrigatórios estão marcados com <span class="text-danger">*</span></p>
             <fieldset class="mb-3">
                 <legend class="fs-6">Dados da estação</legend>
                 <div class="row g-2">
-                    <div class="col-md-4">
+                    <div id="station-user-group" class="col-md-4" data-admin-only hidden>
                         <label for="station-user-id" class="form-label">Operador(a) responsável <span class="text-danger">*</span></label>
                         <select id="station-user-id" name="userId" class="form-select">
-                            <option value="">Carregando usuários...</option>
+                            <option value="">Carregando operadores...</option>
                         </select>
                         <span data-error-for="userId" class="invalid-feedback" aria-live="polite"></span>
                     </div>
@@ -149,11 +149,11 @@
             <thead>
                 <tr>
                     <th scope="col">Nome</th>
-                    <th scope="col">Operador(a)</th>
+                    <th scope="col" data-staff-only hidden>Operador(a)</th>
                     <th scope="col">Status</th>
                     <th scope="col">Vagas (Livres/Cad./Cap.)</th>
                     <th scope="col">Horário</th>
-                    <th scope="col">Ações</th>
+                    <th scope="col" data-staff-only hidden>Ações</th>
                 </tr>
             </thead>
             <tbody id="stations-tbody"></tbody>
@@ -175,11 +175,11 @@
 <template id="station-row-template">
     <tr>
         <td data-field="name"></td>
-        <td data-field="operator"></td>
+        <td data-field="operator" data-staff-only></td>
         <td data-field="status"></td>
         <td data-field="capacity"></td>
         <td data-field="schedule"></td>
-        <td>
+        <td data-field="actions" data-staff-only>
             <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete-station">Excluir</button>
         </td>
     </tr>

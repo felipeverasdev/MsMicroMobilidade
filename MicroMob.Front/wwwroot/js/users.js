@@ -1,3 +1,6 @@
+const usersPageTitle = document.getElementById("users-page-title");
+const usersPageSubtitle = document.getElementById("users-page-subtitle");
+const usersHeading = document.getElementById("users-heading");
 const usersSection = document.getElementById("users");
 const userForm = document.getElementById("user-form");
 const usersSearchForm = document.getElementById("users-search-form");
@@ -72,6 +75,32 @@ function renderUsers() {
 
 async function loadUsers() {
     if (!usersTbody || !userRowTemplate) return;
+
+    const auth = getAuth();
+    const isCustomer = auth?.role === "Customer";
+
+    if (isCustomer) {
+        const userId = getCurrentUserId();
+        if (!userId) {
+            loadedUsers = [];
+            renderUsers();
+            return;
+        }
+
+        try {
+            const { data } = await api.get(`/api/v1/users/${userId}`);
+            loadedUsers = data ? [data] : [];
+            usersPaginator.clear();
+            renderUsers();
+        } catch (error) {
+            loadedUsers = [];
+            usersPaginator.clear();
+            renderUsers();
+            showMessage(getErrorMessage(error), "danger");
+        }
+
+        return;
+    }
 
     const params = {
         ...usersPaginator.getParams()
@@ -185,6 +214,13 @@ if (usersSection) {
 }
 
 if (isAuthenticated()) {
-    initLocationSelects(userStateSelect, userCitySelect);
+    if (getAuth()?.role === "Customer") {
+        if (usersPageTitle) usersPageTitle.textContent = "Minha Conta";
+        if (usersPageSubtitle) usersPageSubtitle.textContent = "Visualize os dados da sua conta ou solicite a exclusão.";
+        if (usersHeading) usersHeading.textContent = "Meus dados";
+    } else {
+        initLocationSelects(userStateSelect, userCitySelect);
+    }
+
     loadUsers();
 }

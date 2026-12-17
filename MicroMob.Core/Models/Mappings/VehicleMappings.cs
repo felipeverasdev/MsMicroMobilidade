@@ -26,5 +26,6 @@ public static class VehicleMappings
             vehicle.CurrentSpace?.Id,
             vehicle.CurrentSpace?.Code,
             vehicle.CreatedAt,
-            vehicle.UpdatedAt);
+            vehicle.UpdatedAt,
+            vehicle.CurrentUserId);
 }

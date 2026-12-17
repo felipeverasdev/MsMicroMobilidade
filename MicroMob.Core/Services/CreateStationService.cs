@@ -1,3 +1,4 @@
+using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Interfaces;
 using MicroMob.Core.Models;
 using MicroMob.Core.Models.Exceptions;
@@ -22,39 +23,66 @@ public class CreateStationService
         _logger = logger;
     }
 
-    public async Task<StationResponse> ExecuteAsync(CreateStationRequest request)
+    public async Task<StationResponse> ExecuteAsync(
+        CreateStationRequest request,
+        long requesterId = 0,
+        UserRole requesterRole = UserRole.Admin)
     {
         try
         {
-            var normalizedName = request.Name?.Trim() ?? string.Empty;
-            _logger.LogDebug("Attempting to create station with name {StationName} for user ID {UserId}", normalizedName, request.UserId);
+            if (request is null)
+                throw new StationException("Os dados da estação são obrigatórios.", nameof(request));
 
-            if (request.UserId <= 0)
-                throw new StationException("A estação deve estar vinculada a um usuário válido.", nameof(request.UserId));
+            if (requesterRole == UserRole.Customer)
+                throw new ForbiddenException("Apenas administradores e operadores podem cadastrar estações.");
+
+            long ownerId;
+            if (requesterRole == UserRole.Operator)
+            {
+                if (request.UserId > 0 && request.UserId != requesterId)
+                    throw new ForbiddenException("Operadores só podem cadastrar estações vinculadas à própria conta.");
+
+                ownerId = requesterId;
+            }
+            else
+            {
+                ownerId = request.UserId;
+            }
+
+            var normalizedName = request.Name?.Trim() ?? string.Empty;
+            _logger.LogDebug("Attempting to create station with name {StationName} for user ID {UserId}", normalizedName, ownerId);
+
+            if (ownerId <= 0)
+                throw new StationException("A estação deve estar vinculada a um operador válido.", nameof(request.UserId));
 
             if (!string.IsNullOrWhiteSpace(normalizedName) && await _stationRepository.ExistsByNameAsync(normalizedName))
                 throw new ConflictException($"Já existe uma estação com o nome '{normalizedName}'.", nameof(request.Name));
 
-            var user = await _userRepository.GetByIdWithStationsAsync(request.UserId);
+            var user = await _userRepository.GetByIdWithStationsAsync(ownerId);
 
             if (user is null)
-                throw new NotFoundException($"Não foi possível encontrar o usuário com o ID '{request.UserId}'.", nameof(request.UserId));
+                throw new NotFoundException($"Não foi possível encontrar o usuário com o ID '{ownerId}'.", nameof(request.UserId));
 
-            var station = request.ToDomain();
-            var previousRole = user.Role;
+            if (user.Role == UserRole.Admin)
+                throw new StationException("O administrador principal não pode ser vinculado a estações.", nameof(request.UserId));
+
+            if (user.Role != UserRole.Operator)
+                throw new StationException("A estação deve estar vinculada a um operador ativo.", nameof(request.UserId));
+
+            var effectiveRequest = request with { UserId = ownerId };
+            var station = effectiveRequest.ToDomain();
 
             user.AddStation(station);
 
             await _stationRepository.AddAsync(station);
 
-            if (user.Role != previousRole)
-            {
-                await _userRepository.UpdateAsync(user);
-                _logger.LogInformation("User {UserId} promoted from {PreviousRole} to {NewRole}", request.UserId, previousRole, user.Role);
-            }
-
-            _logger.LogInformation("Station created successfully for user ID {UserId}", request.UserId);
+            _logger.LogInformation("Station created successfully for user ID {UserId}", ownerId);
             return station.ToResponse();
+        }
+        catch (ForbiddenException)
+        {
+            _logger.LogWarning("User {RequesterId} attempted to create station without permission", requesterId);
+            throw;
         }
         catch (NotFoundException)
         {

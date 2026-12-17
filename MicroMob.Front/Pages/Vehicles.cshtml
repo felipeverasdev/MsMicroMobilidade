@@ -13,9 +13,10 @@
         <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-vehicles">Atualizar</button>
     </div>
 
-    <details class="border rounded p-3 mb-3">
-        <summary class="fw-semibold">Cadastrar veículo</summary>
+    <details id="vehicle-form-details" class="border rounded p-3 mb-3" data-staff-only hidden>
+        <summary id="vehicle-form-summary" class="fw-semibold">Cadastrar veículo</summary>
         <form id="vehicle-form" class="mt-3" novalidate>
+            <input type="hidden" id="vehicle-edit-id" name="id" value="" />
             <p class="text-info">Campos obrigatórios estão marcados com <span class="text-danger">*</span></p>
             <div class="row g-2 align-items-start">
                 <div class="col-md-2">
@@ -49,8 +50,9 @@
                     <span data-error-for="batteryLevel" class="invalid-feedback" aria-live="polite"></span>
                 </div>
             </div>
-            <div class="mt-3">
-                <button type="submit" class="btn btn-success btn-sm">Salvar veículo</button>
+            <div class="mt-3 d-flex gap-2">
+                <button type="submit" id="vehicle-submit-button" class="btn btn-success btn-sm">Salvar veículo</button>
+                <button type="button" id="vehicle-cancel-edit" class="btn btn-outline-secondary btn-sm" data-action="cancel-edit-vehicle" hidden>Cancelar edição</button>
             </div>
         </form>
     </details>
@@ -118,7 +120,7 @@
                     <th scope="col">Elétrico / Bateria</th>
                     <th scope="col">Status</th>
                     <th scope="col">Vaga atual</th>
-                    <th scope="col">Ações</th>
+                    <th scope="col" data-staff-only hidden>Ações</th>
                 </tr>
             </thead>
             <tbody id="vehicles-tbody"></tbody>
@@ -145,8 +147,11 @@
         <td data-field="electric"></td>
         <td data-field="status"></td>
         <td data-field="currentSpace"></td>
-        <td>
-            <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete-vehicle">Excluir</button>
+        <td data-field="actions" data-staff-only>
+            <div class="d-flex gap-1">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-action="edit-vehicle">Editar</button>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete-vehicle">Excluir</button>
+            </div>
         </td>
     </tr>
 </template>

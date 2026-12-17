@@ -58,6 +58,6 @@ public class AuthService
         var token = _tokenGenerator.GenerateToken(user);
 
         _logger.LogInformation("User {UserId} authenticated successfully", user.Id);
-        return new LoginResponse(token, user.FullName, user.Email.Value, user.Role);
+        return new LoginResponse(token, user.FullName, user.Email.Value, user.Role, user.Id);
     }
 }
