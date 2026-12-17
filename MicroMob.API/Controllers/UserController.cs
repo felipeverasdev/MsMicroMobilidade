@@ -12,27 +12,11 @@ namespace MicroMob.API.Controllers;
 [Route("api/v1/users")]
 public class UserController : ControllerBase
 {
-    private readonly CreateUserService _createUserService;
-    private readonly GetAllUsersService _getAllUsersService;
-    private readonly GetUserService _getUserService;
-    private readonly UpdateUserService _updateUserService;
-    private readonly ChangeUserStatusService _changeUserStatusService;
-    private readonly DeleteUserService _deleteUserService;
+    private readonly UserService _userService;
 
-    public UserController(
-        CreateUserService createUserService,
-        GetAllUsersService getAllUsersService,
-        GetUserService getUserService,
-        UpdateUserService updateUserService,
-        ChangeUserStatusService changeUserStatusService,
-        DeleteUserService deleteUserService)
+    public UserController(UserService userService)
     {
-        _createUserService = createUserService;
-        _getAllUsersService = getAllUsersService;
-        _getUserService = getUserService;
-        _updateUserService = updateUserService;
-        _changeUserStatusService = changeUserStatusService;
-        _deleteUserService = deleteUserService;
+        _userService = userService;
     }
 
     [HttpPost]
@@ -44,7 +28,7 @@ public class UserController : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateUserRequest request)
     {
         var requesterRole = User.TryGetUserRole();
-        var response = await _createUserService.ExecuteAsync(request, requesterRole);
+        var response = await _userService.CreateAsync(request, requesterRole);
 
         return CreatedAtAction(nameof(GetUserById), new { id = response.Id }, response);
     }
@@ -61,7 +45,7 @@ public class UserController : ControllerBase
         [FromQuery] UserStatus? status = null,
         CancellationToken ct = default)
     {
-        var response = await _getAllUsersService.ExecuteAsync(pagination, role, status, ct);
+        var response = await _userService.GetAllAsync(pagination, role, status, ct);
         return Ok(response);
     }
 
@@ -77,7 +61,7 @@ public class UserController : ControllerBase
         if (requesterRole == UserRole.Customer && requesterId != id)
             throw new ForbiddenException("Você só tem permissão para visualizar a própria conta.");
 
-        var response = await _getUserService.ExecuteAsync(id, ct);
+        var response = await _userService.GetByIdAsync(id, ct);
         return Ok(response);
     }
 
@@ -89,7 +73,7 @@ public class UserController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetUserByEmail([FromQuery] string email, CancellationToken ct)
     {
-        var response = await _getUserService.GetByEmailAsync(email, ct);
+        var response = await _userService.GetByEmailAsync(email, ct);
         return Ok(response);
     }
 
@@ -104,7 +88,7 @@ public class UserController : ControllerBase
     public async Task<IActionResult> Update(long id, [FromBody] UpdateUserRequest request)
     {
         var (requesterId, requesterRole) = User.GetRequiredUserContext();
-        var response = await _updateUserService.ExecuteAsync(id, request, requesterId, requesterRole);
+        var response = await _userService.UpdateAsync(id, request, requesterId, requesterRole);
         return Ok(response);
     }
 
@@ -118,7 +102,7 @@ public class UserController : ControllerBase
     public async Task<IActionResult> ChangeStatus(long id, [FromBody] UpdateUserStatusRequest request)
     {
         var (_, requesterRole) = User.GetRequiredUserContext();
-        var response = await _changeUserStatusService.ExecuteAsync(id, request, requesterRole);
+        var response = await _userService.ChangeStatusAsync(id, request, requesterRole);
         return Ok(response);
     }
 
@@ -131,7 +115,7 @@ public class UserController : ControllerBase
     public async Task<IActionResult> Delete(long id)
     {
         var (requesterId, requesterRole) = User.GetRequiredUserContext();
-        await _deleteUserService.ExecuteAsync(id, requesterId, requesterRole);
+        await _userService.DeleteAsync(id, requesterId, requesterRole);
         return NoContent();
     }
 }

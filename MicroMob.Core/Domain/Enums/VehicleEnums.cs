@@ -2,6 +2,12 @@ using System.ComponentModel;
 
 namespace MicroMob.Core.Domain.Enums;
 
+public enum VehicleType
+{
+    Bicycle = 1,
+    Scooter = 2
+}
+
 public enum VehicleStatus
 {
     [Description("Disponível")]

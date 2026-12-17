@@ -92,32 +92,34 @@ public class CoreBehaviorTests
     }
 
     [Fact]
-    public async Task OccupySpaceService_ExecuteAsync_WhenSpaceDoesNotExist_ThrowsWithoutUpdating()
+    public async Task SpaceService_OccupyAsync_WhenSpaceDoesNotExist_ThrowsWithoutUpdating()
     {
         var spaceRepository = Substitute.For<ISpaceRepository>();
+        var stationRepository = Substitute.For<IStationRepository>();
         var vehicleRepository = Substitute.For<IVehicleRepository>();
         const long id = 99;
         spaceRepository.GetByIdAsync(id).Returns((Space?)null);
-        var service = new OccupySpaceService(spaceRepository, vehicleRepository, NullLogger<OccupySpaceService>.Instance);
+        var service = new SpaceService(spaceRepository, stationRepository, vehicleRepository, NullLogger<SpaceService>.Instance);
 
-        var act = () => service.ExecuteAsync(id, new OccupySpaceRequest(1));
+        var act = () => service.OccupyAsync(id, new OccupySpaceRequest(1));
 
         await act.Should().ThrowAsync<NotFoundException>();
         await spaceRepository.DidNotReceive().UpdateAsync(Arg.Any<Space>());
     }
 
     [Fact]
-    public async Task OccupySpaceService_ExecuteAsync_OccupiesAndPersistsSpace()
+    public async Task SpaceService_OccupyAsync_OccupiesAndPersistsSpace()
     {
         var spaceRepository = Substitute.For<ISpaceRepository>();
+        var stationRepository = Substitute.For<IStationRepository>();
         var vehicleRepository = Substitute.For<IVehicleRepository>();
         var space = new Space(1, "A-01", SpaceType.Shared, null, hasChargingPoint: false);
         var vehicle = new Vehicle(VehicleType.Scooter, "Urban Kick", "SCT-001", isElectric: false);
         spaceRepository.GetByIdAsync(space.Id).Returns(space);
         vehicleRepository.GetByIdAsync(10).Returns(vehicle);
-        var service = new OccupySpaceService(spaceRepository, vehicleRepository, NullLogger<OccupySpaceService>.Instance);
+        var service = new SpaceService(spaceRepository, stationRepository, vehicleRepository, NullLogger<SpaceService>.Instance);
 
-        var result = await service.ExecuteAsync(space.Id, new OccupySpaceRequest(10));
+        var result = await service.OccupyAsync(space.Id, new OccupySpaceRequest(10));
 
         result.Should().NotBeNull();
         result.IsOccupied.Should().BeTrue();

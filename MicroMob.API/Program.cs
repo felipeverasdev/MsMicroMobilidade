@@ -78,35 +78,11 @@ builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
 builder.Services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
 builder.Services.AddSingleton<ITokenGenerator, JwtTokenGenerator>();
 
-builder.Services.AddScoped<CreateStationService>();
-builder.Services.AddScoped<GetAllStationsService>();
-builder.Services.AddScoped<GetStationService>();
-builder.Services.AddScoped<UpdateStationService>();
-builder.Services.AddScoped<ChangeStationStatusService>();
-builder.Services.AddScoped<DeleteStationService>();
-
-builder.Services.AddScoped<CreateSpaceService>();
-builder.Services.AddScoped<GetAllSpacesService>();
-builder.Services.AddScoped<GetSpaceService>();
-builder.Services.AddScoped<UpdateSpaceService>();
-builder.Services.AddScoped<OccupySpaceService>();
-builder.Services.AddScoped<ReleaseSpaceService>();
-builder.Services.AddScoped<DeleteSpaceService>();
-
-builder.Services.AddScoped<CreateUserService>();
-builder.Services.AddScoped<GetAllUsersService>();
-builder.Services.AddScoped<GetUserService>();
-builder.Services.AddScoped<UpdateUserService>();
-builder.Services.AddScoped<ChangeUserStatusService>();
-builder.Services.AddScoped<DeleteUserService>();
+builder.Services.AddScoped<StationService>();
+builder.Services.AddScoped<SpaceService>();
+builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<VehicleService>();
 builder.Services.AddScoped<AuthService>();
-
-builder.Services.AddScoped<CreateVehicleService>();
-builder.Services.AddScoped<GetAllVehiclesService>();
-builder.Services.AddScoped<GetVehicleService>();
-builder.Services.AddScoped<UpdateVehicleService>();
-builder.Services.AddScoped<ChangeVehicleStatusService>();
-builder.Services.AddScoped<DeleteVehicleService>();
 
 var app = builder.Build();
 

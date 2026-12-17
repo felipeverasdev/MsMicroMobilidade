@@ -33,14 +33,25 @@ public class UserServicesTests
         return hasher;
     }
 
+    private static UserService CreateService(
+        IUserRepository userRepository,
+        IVehicleRepository? vehicleRepository = null,
+        IPasswordHasher? passwordHasher = null,
+        ILogger<UserService>? logger = null)
+        => new(
+            userRepository,
+            vehicleRepository ?? Substitute.For<IVehicleRepository>(),
+            passwordHasher ?? CreateHasherMock(),
+            logger ?? NullLogger<UserService>.Instance);
+
     [Fact]
-    public async Task CreateUserService_CreatesValidUserWithHashedPasswordAndReturnsMaskedCpf()
+    public async Task UserService_CreateAsync_CreatesValidUserWithHashedPasswordAndReturnsMaskedCpf()
     {
         var repository = Substitute.For<IUserRepository>();
         var hasher = CreateHasherMock();
-        var service = new CreateUserService(repository, hasher, NullLogger<CreateUserService>.Instance);
+        var service = CreateService(repository, passwordHasher: hasher);
 
-        var response = await service.ExecuteAsync(new CreateUserRequest(
+        var response = await service.CreateAsync(new CreateUserRequest(
             "  Maria Silva  ",
             "  Maria.Silva@MicroMob.COM ",
             ValidCpf1,
@@ -69,13 +80,12 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task CreateUserService_RejectsNullRequestWithoutRepositoryCalls()
+    public async Task UserService_CreateAsync_RejectsNullRequestWithoutRepositoryCalls()
     {
         var repository = Substitute.For<IUserRepository>();
-        var hasher = CreateHasherMock();
-        var service = new CreateUserService(repository, hasher, NullLogger<CreateUserService>.Instance);
+        var service = CreateService(repository);
 
-        var act = () => service.ExecuteAsync(null!);
+        var act = () => service.CreateAsync(null!);
 
         await act.Should().ThrowAsync<UserException>();
         await repository.DidNotReceive().AddAsync(Arg.Any<User>());
@@ -86,13 +96,13 @@ public class UserServicesTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("12345")]
-    public async Task CreateUserService_RejectsWeakOrBlankPassword(string? password)
+    public async Task UserService_CreateAsync_RejectsWeakOrBlankPassword(string? password)
     {
         var repository = Substitute.For<IUserRepository>();
         var hasher = CreateHasherMock();
-        var service = new CreateUserService(repository, hasher, NullLogger<CreateUserService>.Instance);
+        var service = CreateService(repository, passwordHasher: hasher);
 
-        var act = () => service.ExecuteAsync(new CreateUserRequest(
+        var act = () => service.CreateAsync(new CreateUserRequest(
             "Maria Silva",
             "maria@micromob.com",
             ValidCpf1,
@@ -106,13 +116,13 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task CreateUserService_RejectsAdminRoleAssignment()
+    public async Task UserService_CreateAsync_RejectsAdminRoleAssignment()
     {
         var repository = Substitute.For<IUserRepository>();
         var hasher = CreateHasherMock();
-        var service = new CreateUserService(repository, hasher, NullLogger<CreateUserService>.Instance);
+        var service = CreateService(repository, passwordHasher: hasher);
 
-        var act = () => service.ExecuteAsync(new CreateUserRequest(
+        var act = () => service.CreateAsync(new CreateUserRequest(
             "Maria Silva",
             "maria@micromob.com",
             ValidCpf1,
@@ -126,12 +136,12 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task CreateUserService_NormalizesFormattedCpfWhenCreatingUser()
+    public async Task UserService_CreateAsync_NormalizesFormattedCpfWhenCreatingUser()
     {
         var repository = Substitute.For<IUserRepository>();
-        var service = new CreateUserService(repository, CreateHasherMock(), NullLogger<CreateUserService>.Instance);
+        var service = CreateService(repository);
 
-        var response = await service.ExecuteAsync(new CreateUserRequest(
+        var response = await service.CreateAsync(new CreateUserRequest(
             "Maria Silva",
             "maria@micromob.com",
             ValidCpf1Formatted,
@@ -144,12 +154,12 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task CreateUserService_RejectsInvalidCpfBeforeQueryingRepository()
+    public async Task UserService_CreateAsync_RejectsInvalidCpfBeforeQueryingRepository()
     {
         var repository = Substitute.For<IUserRepository>();
-        var service = new CreateUserService(repository, CreateHasherMock(), NullLogger<CreateUserService>.Instance);
+        var service = CreateService(repository);
 
-        var act = () => service.ExecuteAsync(new CreateUserRequest(
+        var act = () => service.CreateAsync(new CreateUserRequest(
             "Maria Silva",
             "maria@micromob.com",
             "11111111111",
@@ -164,12 +174,12 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task CreateUserService_RejectsNullAndInvalidAddressWithoutQueryingRepository()
+    public async Task UserService_CreateAsync_RejectsNullAndInvalidAddressWithoutQueryingRepository()
     {
         var repository = Substitute.For<IUserRepository>();
-        var service = new CreateUserService(repository, CreateHasherMock(), NullLogger<CreateUserService>.Instance);
+        var service = CreateService(repository);
 
-        var actNull = () => service.ExecuteAsync(new CreateUserRequest(
+        var actNull = () => service.CreateAsync(new CreateUserRequest(
             "Maria Silva",
             "maria@micromob.com",
             ValidCpf1,
@@ -177,7 +187,7 @@ public class UserServicesTests
             UserRole.Customer,
             ValidPassword));
 
-        var actInvalid = () => service.ExecuteAsync(new CreateUserRequest(
+        var actInvalid = () => service.CreateAsync(new CreateUserRequest(
             "Maria Silva",
             "maria@micromob.com",
             ValidCpf1,
@@ -191,13 +201,13 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task CreateUserService_RejectsDuplicateEmailWithoutCheckingCpfOrAdding()
+    public async Task UserService_CreateAsync_RejectsDuplicateEmailWithoutCheckingCpfOrAdding()
     {
         var repository = Substitute.For<IUserRepository>();
         repository.ExistsByEmailAsync(Email.Create("maria@micromob.com")).Returns(true);
-        var service = new CreateUserService(repository, CreateHasherMock(), NullLogger<CreateUserService>.Instance);
+        var service = CreateService(repository);
 
-        var act = () => service.ExecuteAsync(new CreateUserRequest(
+        var act = () => service.CreateAsync(new CreateUserRequest(
             "Maria Silva",
             "MARIA@micromob.com",
             ValidCpf1,
@@ -211,14 +221,14 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task CreateUserService_RejectsDuplicateCpfWithoutAdding()
+    public async Task UserService_CreateAsync_RejectsDuplicateCpfWithoutAdding()
     {
         var repository = Substitute.For<IUserRepository>();
         repository.ExistsByEmailAsync(Arg.Any<Email>()).Returns(false);
         repository.ExistsByCpfAsync(Cpf.Create(ValidCpf1)).Returns(true);
-        var service = new CreateUserService(repository, CreateHasherMock(), NullLogger<CreateUserService>.Instance);
+        var service = CreateService(repository);
 
-        var act = () => service.ExecuteAsync(new CreateUserRequest(
+        var act = () => service.CreateAsync(new CreateUserRequest(
             "Maria Silva",
             "maria@micromob.com",
             ValidCpf1,
@@ -231,13 +241,13 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task CreateUserService_NeverLogsConfidentialUserData()
+    public async Task UserService_CreateAsync_NeverLogsConfidentialUserData()
     {
         var repository = Substitute.For<IUserRepository>();
-        var logger = new CapturingLogger<CreateUserService>();
-        var service = new CreateUserService(repository, CreateHasherMock(), logger);
+        var logger = new CapturingLogger<UserService>();
+        var service = CreateService(repository, logger: logger);
 
-        await service.ExecuteAsync(new CreateUserRequest(
+        await service.CreateAsync(new CreateUserRequest(
             "Maria Confidencial",
             "maria.secreta@micromob.com",
             ValidCpf1,
@@ -254,7 +264,7 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task GetAllUsersService_ReturnsPagedSummaryUsersAndPassesFilters()
+    public async Task UserService_GetAllAsync_ReturnsPagedSummaryUsersAndPassesFilters()
     {
         var repository = Substitute.For<IUserRepository>();
         var pagination = new PaginationRequest(2, 2);
@@ -265,9 +275,9 @@ public class UserServicesTests
         };
         repository.GetAllAsync(pagination, UserRole.Customer, UserStatus.Active)
             .Returns(((IReadOnlyCollection<User>)users, 5));
-        var service = new GetAllUsersService(repository, NullLogger<GetAllUsersService>.Instance);
+        var service = CreateService(repository);
 
-        var response = await service.ExecuteAsync(pagination, UserRole.Customer, UserStatus.Active);
+        var response = await service.GetAllAsync(pagination, UserRole.Customer, UserStatus.Active);
 
         response.Items.Should().HaveCount(2);
         response.Page.Should().Be(2);
@@ -285,14 +295,14 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task GetAllUsersService_UsesDefaultPaginationWhenNull()
+    public async Task UserService_GetAllAsync_UsesDefaultPaginationWhenNull()
     {
         var repository = Substitute.For<IUserRepository>();
         repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null)
             .Returns(((IReadOnlyCollection<User>)Array.Empty<User>(), 0));
-        var service = new GetAllUsersService(repository, NullLogger<GetAllUsersService>.Instance);
+        var service = CreateService(repository);
 
-        var response = await service.ExecuteAsync();
+        var response = await service.GetAllAsync();
 
         response.Items.Should().BeEmpty();
         response.Page.Should().Be(PaginationRequest.DefaultPage);
@@ -310,12 +320,12 @@ public class UserServicesTests
     [Theory]
     [InlineData((UserRole)0)]
     [InlineData((UserRole)99)]
-    public async Task GetAllUsersService_RejectsInvalidRoleFilter(UserRole role)
+    public async Task UserService_GetAllAsync_RejectsInvalidRoleFilter(UserRole role)
     {
         var repository = Substitute.For<IUserRepository>();
-        var service = new GetAllUsersService(repository, NullLogger<GetAllUsersService>.Instance);
+        var service = CreateService(repository);
 
-        var act = () => service.ExecuteAsync(role: role);
+        var act = () => service.GetAllAsync(role: role);
 
         (await act.Should().ThrowAsync<UserException>()).Which.ParamName.Should().Be("role");
         await repository.DidNotReceive().GetAllAsync(Arg.Any<PaginationRequest>(), Arg.Any<UserRole?>(), Arg.Any<UserStatus?>());
@@ -324,27 +334,27 @@ public class UserServicesTests
     [Theory]
     [InlineData((UserStatus)0)]
     [InlineData((UserStatus)99)]
-    public async Task GetAllUsersService_RejectsInvalidStatusFilter(UserStatus status)
+    public async Task UserService_GetAllAsync_RejectsInvalidStatusFilter(UserStatus status)
     {
         var repository = Substitute.For<IUserRepository>();
-        var service = new GetAllUsersService(repository, NullLogger<GetAllUsersService>.Instance);
+        var service = CreateService(repository);
 
-        var act = () => service.ExecuteAsync(status: status);
+        var act = () => service.GetAllAsync(status: status);
 
         (await act.Should().ThrowAsync<UserException>()).Which.ParamName.Should().Be("status");
         await repository.DidNotReceive().GetAllAsync(Arg.Any<PaginationRequest>(), Arg.Any<UserRole?>(), Arg.Any<UserStatus?>());
     }
 
     [Fact]
-    public async Task GetUserService_ReturnsFullUserWithMaskedCpfWhenFound()
+    public async Task UserService_GetByIdAsync_ReturnsFullUserWithMaskedCpfWhenFound()
     {
         const long userId = 10;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Admin, ValidPasswordHash);
         var repository = Substitute.For<IUserRepository>();
         repository.GetByIdAsync(userId).Returns(user);
-        var service = new GetUserService(repository, NullLogger<GetUserService>.Instance);
+        var service = CreateService(repository);
 
-        var response = await service.ExecuteAsync(userId);
+        var response = await service.GetByIdAsync(userId);
 
         response.FullName.Should().Be("Maria Silva");
         response.Email.Should().Be("maria@micromob.com");
@@ -353,19 +363,19 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task GetUserService_ThrowsNotFoundWhenMissing()
+    public async Task UserService_GetByIdAsync_ThrowsNotFoundWhenMissing()
     {
         const long userId = 999;
         var repository = Substitute.For<IUserRepository>();
         repository.GetByIdAsync(userId).Returns((User?)null);
-        var service = new GetUserService(repository, NullLogger<GetUserService>.Instance);
+        var service = CreateService(repository);
 
-        await FluentActions.Invoking(() => service.ExecuteAsync(userId))
+        await FluentActions.Invoking(() => service.GetByIdAsync(userId))
             .Should().ThrowAsync<NotFoundException>();
     }
 
     [Fact]
-    public async Task UpdateUserService_UpdatesUserAndChecksEmailConflictWhenEmailChanges()
+    public async Task UserService_UpdateAsync_UpdatesUserAndChecksEmailConflictWhenEmailChanges()
     {
         const long userId = 5;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
@@ -373,9 +383,9 @@ public class UserServicesTests
         var repository = Substitute.For<IUserRepository>();
         repository.GetByIdAsync(userId).Returns(user);
         repository.ExistsByEmailExcludingIdAsync(newEmail, userId).Returns(false);
-        var service = new UpdateUserService(repository, NullLogger<UpdateUserService>.Instance);
+        var service = CreateService(repository);
 
-        var response = await service.ExecuteAsync(userId, new UpdateUserRequest(
+        var response = await service.UpdateAsync(userId, new UpdateUserRequest(
             "Maria Souza",
             "MARIA.SOUZA@micromob.com",
             new AddressRequest("Rua Augusta", "500", "Consolação", "São Paulo", "SP", "01305000", null),
@@ -388,32 +398,31 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task ChangeUserStatusService_UpdatesStatusWhenDifferent()
+    public async Task UserService_ChangeStatusAsync_UpdatesStatusWhenDifferent()
     {
         const long userId = 8;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
         var repository = Substitute.For<IUserRepository>();
         repository.GetByIdAsync(userId).Returns(user);
-        var service = new ChangeUserStatusService(repository, NullLogger<ChangeUserStatusService>.Instance);
+        var service = CreateService(repository);
 
-        var response = await service.ExecuteAsync(userId, new UpdateUserStatusRequest(UserStatus.Inactive));
+        var response = await service.ChangeStatusAsync(userId, new UpdateUserStatusRequest(UserStatus.Inactive));
 
         response.Status.Should().Be(UserStatus.Inactive);
         await repository.Received(1).UpdateAsync(user);
     }
 
     [Fact]
-    public async Task DeleteUserService_AllowsAdminToDeleteAnotherUser()
+    public async Task UserService_DeleteAsync_AllowsAdminToDeleteAnotherUser()
     {
         const long targetUserId = 12;
         const long adminId = 1;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
         var repository = Substitute.For<IUserRepository>();
         repository.GetByIdWithStationsAsync(targetUserId).Returns(user);
-        var vehicleRepository = Substitute.For<IVehicleRepository>();
-        var service = new DeleteUserService(repository, vehicleRepository, NullLogger<DeleteUserService>.Instance);
+        var service = CreateService(repository);
 
-        await service.ExecuteAsync(targetUserId, adminId, UserRole.Admin);
+        await service.DeleteAsync(targetUserId, adminId, UserRole.Admin);
 
         user.IsActive.Should().BeFalse();
         user.Status.Should().Be(UserStatus.Inactive);
@@ -423,16 +432,15 @@ public class UserServicesTests
     [Theory]
     [InlineData(UserRole.Customer)]
     [InlineData(UserRole.Operator)]
-    public async Task DeleteUserService_AllowsLowerRoleToDeleteSelf(UserRole role)
+    public async Task UserService_DeleteAsync_AllowsLowerRoleToDeleteSelf(UserRole role)
     {
         const long userId = 12;
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), role, ValidPasswordHash);
         var repository = Substitute.For<IUserRepository>();
         repository.GetByIdWithStationsAsync(userId).Returns(user);
-        var vehicleRepository = Substitute.For<IVehicleRepository>();
-        var service = new DeleteUserService(repository, vehicleRepository, NullLogger<DeleteUserService>.Instance);
+        var service = CreateService(repository);
 
-        await service.ExecuteAsync(userId, userId, role);
+        await service.DeleteAsync(userId, userId, role);
 
         user.IsActive.Should().BeFalse();
         await repository.Received(1).UpdateAsync(user);
@@ -441,13 +449,12 @@ public class UserServicesTests
     [Theory]
     [InlineData(UserRole.Customer)]
     [InlineData(UserRole.Operator)]
-    public async Task DeleteUserService_RejectsLowerRoleDeletingAnotherUser(UserRole role)
+    public async Task UserService_DeleteAsync_RejectsLowerRoleDeletingAnotherUser(UserRole role)
     {
         var repository = Substitute.For<IUserRepository>();
-        var vehicleRepository = Substitute.For<IVehicleRepository>();
-        var service = new DeleteUserService(repository, vehicleRepository, NullLogger<DeleteUserService>.Instance);
+        var service = CreateService(repository);
 
-        var act = () => service.ExecuteAsync(12, 5, role);
+        var act = () => service.DeleteAsync(12, 5, role);
 
         await act.Should().ThrowAsync<ForbiddenException>();
         await repository.DidNotReceive().GetByIdWithStationsAsync(Arg.Any<long>());
@@ -455,16 +462,15 @@ public class UserServicesTests
     }
 
     [Fact]
-    public async Task DeleteUserService_RejectsAdminDeletingOwnAccount()
+    public async Task UserService_DeleteAsync_RejectsAdminDeletingOwnAccount()
     {
         const long adminId = 1;
         var admin = new User("Root", Email.Create("root@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Admin, ValidPasswordHash);
         var repository = Substitute.For<IUserRepository>();
         repository.GetByIdWithStationsAsync(adminId).Returns(admin);
-        var vehicleRepository = Substitute.For<IVehicleRepository>();
-        var service = new DeleteUserService(repository, vehicleRepository, NullLogger<DeleteUserService>.Instance);
+        var service = CreateService(repository);
 
-        var act = () => service.ExecuteAsync(adminId, adminId, UserRole.Admin);
+        var act = () => service.DeleteAsync(adminId, adminId, UserRole.Admin);
 
         await act.Should().ThrowAsync<UserException>();
         await repository.DidNotReceive().UpdateAsync(Arg.Any<User>());

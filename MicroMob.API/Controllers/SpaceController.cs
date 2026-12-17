@@ -11,30 +11,11 @@ namespace MicroMob.API.Controllers;
 [Authorize]
 public class SpaceController : ControllerBase
 {
-    private readonly CreateSpaceService _createSpaceService;
-    private readonly GetAllSpacesService _getAllSpacesService;
-    private readonly GetSpaceService _getSpaceService;
-    private readonly UpdateSpaceService _updateSpaceService;
-    private readonly OccupySpaceService _occupySpaceService;
-    private readonly ReleaseSpaceService _releaseSpaceService;
-    private readonly DeleteSpaceService _deleteSpaceService;
+    private readonly SpaceService _spaceService;
 
-    public SpaceController(
-        CreateSpaceService createSpaceService,
-        GetAllSpacesService getAllSpacesService,
-        GetSpaceService getSpaceService,
-        UpdateSpaceService updateSpaceService,
-        OccupySpaceService occupySpaceService,
-        ReleaseSpaceService releaseSpaceService,
-        DeleteSpaceService deleteSpaceService)
+    public SpaceController(SpaceService spaceService)
     {
-        _createSpaceService = createSpaceService;
-        _getAllSpacesService = getAllSpacesService;
-        _getSpaceService = getSpaceService;
-        _updateSpaceService = updateSpaceService;
-        _occupySpaceService = occupySpaceService;
-        _releaseSpaceService = releaseSpaceService;
-        _deleteSpaceService = deleteSpaceService;
+        _spaceService = spaceService;
     }
 
     [HttpPost]
@@ -48,7 +29,7 @@ public class SpaceController : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateSpaceRequest request)
     {
         var (requesterId, requesterRole) = User.GetRequiredUserContext();
-        var response = await _createSpaceService.ExecuteAsync(request, requesterId, requesterRole);
+        var response = await _spaceService.CreateAsync(request, requesterId, requesterRole);
 
         return CreatedAtAction(nameof(GetSpaceById), new { id = response.Id }, response);
     }
@@ -60,7 +41,7 @@ public class SpaceController : ControllerBase
         [FromQuery] long? stationId = null,
         CancellationToken ct = default)
     {
-        var response = await _getAllSpacesService.ExecuteAsync(pagination, stationId, ct);
+        var response = await _spaceService.GetAllAsync(pagination, stationId, ct);
         return Ok(response);
     }
 
@@ -69,7 +50,7 @@ public class SpaceController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetSpaceById(long id, CancellationToken ct)
     {
-        var response = await _getSpaceService.ExecuteAsync(id, ct);
+        var response = await _spaceService.GetByIdAsync(id, ct);
         return Ok(response);
     }
 
@@ -84,7 +65,7 @@ public class SpaceController : ControllerBase
     public async Task<IActionResult> Update(long id, [FromBody] UpdateSpaceRequest request)
     {
         var (requesterId, requesterRole) = User.GetRequiredUserContext();
-        var response = await _updateSpaceService.ExecuteAsync(id, request, requesterId, requesterRole);
+        var response = await _spaceService.UpdateAsync(id, request, requesterId, requesterRole);
         return Ok(response);
     }
 
@@ -98,7 +79,7 @@ public class SpaceController : ControllerBase
     public async Task<IActionResult> Occupy(long id, [FromBody] OccupySpaceRequest request)
     {
         var (requesterId, requesterRole) = User.GetRequiredUserContext();
-        var response = await _occupySpaceService.ExecuteAsync(id, request, requesterId, requesterRole);
+        var response = await _spaceService.OccupyAsync(id, request, requesterId, requesterRole);
         return Ok(response);
     }
 
@@ -112,7 +93,7 @@ public class SpaceController : ControllerBase
     public async Task<IActionResult> Release(long id)
     {
         var (requesterId, requesterRole) = User.GetRequiredUserContext();
-        var response = await _releaseSpaceService.ExecuteAsync(id, requesterId, requesterRole);
+        var response = await _spaceService.ReleaseAsync(id, requesterId, requesterRole);
         return Ok(response);
     }
 
@@ -126,7 +107,7 @@ public class SpaceController : ControllerBase
     public async Task<IActionResult> Delete(long id)
     {
         var (requesterId, requesterRole) = User.GetRequiredUserContext();
-        await _deleteSpaceService.ExecuteAsync(id, requesterId, requesterRole);
+        await _spaceService.DeleteAsync(id, requesterId, requesterRole);
         return NoContent();
     }
 }
