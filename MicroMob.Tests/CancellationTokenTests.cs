@@ -19,13 +19,13 @@ public class CancellationTokenTests
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<IUserRepository>();
         var pagination = new PaginationRequest(1, 10);
-        repository.GetAllAsync(pagination, UserRole.Customer, UserStatus.Active, cts.Token)
+        repository.GetAllAsync(pagination, UserRole.Customer, UserStatus.Active, null, cts.Token)
             .Returns(((IReadOnlyCollection<User>)Array.Empty<User>(), 0));
         var service = CreateUserService(repository);
 
-        await service.GetAllAsync(pagination, UserRole.Customer, UserStatus.Active, cts.Token);
+        await service.GetAllAsync(pagination, UserRole.Customer, UserStatus.Active, null, cts.Token);
 
-        await repository.Received(1).GetAllAsync(pagination, UserRole.Customer, UserStatus.Active, cts.Token);
+        await repository.Received(1).GetAllAsync(pagination, UserRole.Customer, UserStatus.Active, null, cts.Token);
     }
 
     [Fact]
@@ -61,12 +61,12 @@ public class CancellationTokenTests
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<IStationRepository>();
         var pagination = new PaginationRequest(1, 10);
-        repository.GetAllAsync(pagination, cts.Token).Returns(((IReadOnlyCollection<Station>)Array.Empty<Station>(), 0));
+        repository.GetAllAsync(pagination, null, null, cts.Token).Returns(((IReadOnlyCollection<Station>)Array.Empty<Station>(), 0));
         var service = CreateStationService(repository);
 
-        await service.GetAllAsync(pagination, cts.Token);
+        await service.GetAllAsync(pagination, ct: cts.Token);
 
-        await repository.Received(1).GetAllAsync(pagination, cts.Token);
+        await repository.Received(1).GetAllAsync(pagination, null, null, cts.Token);
     }
 
     [Fact]
@@ -88,12 +88,12 @@ public class CancellationTokenTests
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<ISpaceRepository>();
         var pagination = new PaginationRequest(1, 10);
-        repository.GetAllAsync(pagination, 3, cts.Token).Returns(((IReadOnlyCollection<Space>)Array.Empty<Space>(), 0));
+        repository.GetAllAsync(pagination, 3, null, null, null, cts.Token).Returns(((IReadOnlyCollection<Space>)Array.Empty<Space>(), 0));
         var service = CreateSpaceService(repository);
 
-        await service.GetAllAsync(pagination, 3, cts.Token);
+        await service.GetAllAsync(pagination, 3, ct: cts.Token);
 
-        await repository.Received(1).GetAllAsync(pagination, 3, cts.Token);
+        await repository.Received(1).GetAllAsync(pagination, 3, null, null, null, cts.Token);
     }
 
     [Fact]
@@ -115,13 +115,13 @@ public class CancellationTokenTests
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<IVehicleRepository>();
         var pagination = new PaginationRequest(1, 10);
-        repository.GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, null, cts.Token)
+        repository.GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, null, null, cts.Token)
             .Returns(((IReadOnlyCollection<Vehicle>)Array.Empty<Vehicle>(), 0));
         var service = new VehicleService(repository, NullLogger<VehicleService>.Instance);
 
-        await service.GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, null, cts.Token);
+        await service.GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, null, null, cts.Token);
 
-        await repository.Received(1).GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, null, cts.Token);
+        await repository.Received(1).GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, null, null, cts.Token);
     }
 
     [Fact]
@@ -144,7 +144,7 @@ public class CancellationTokenTests
         cts.Cancel();
         var repository = Substitute.For<IUserRepository>();
         var logger = new RecordingLogger<UserService>();
-        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, cts.Token)
+        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, null, cts.Token)
             .Returns<Task<(IReadOnlyCollection<User>, int)>>(_ => throw new OperationCanceledException(cts.Token));
         repository.GetByIdAsync(1, cts.Token).Returns<Task<User?>>(_ => throw new OperationCanceledException(cts.Token));
         repository.GetByEmailAsync(Arg.Any<Email>(), cts.Token).Returns<Task<User?>>(_ => throw new OperationCanceledException(cts.Token));
@@ -163,7 +163,7 @@ public class CancellationTokenTests
         cts.Cancel();
         var repository = Substitute.For<IStationRepository>();
         var logger = new RecordingLogger<StationService>();
-        repository.GetAllAsync(Arg.Any<PaginationRequest>(), cts.Token)
+        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, cts.Token)
             .Returns<Task<(IReadOnlyCollection<Station>, int)>>(_ => throw new OperationCanceledException(cts.Token));
         repository.GetByIdWithSpacesAsync(1, cts.Token).Returns<Task<Station?>>(_ => throw new OperationCanceledException(cts.Token));
         var service = CreateStationService(repository, logger);
@@ -180,7 +180,7 @@ public class CancellationTokenTests
         cts.Cancel();
         var repository = Substitute.For<ISpaceRepository>();
         var logger = new RecordingLogger<SpaceService>();
-        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, cts.Token)
+        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, null, null, cts.Token)
             .Returns<Task<(IReadOnlyCollection<Space>, int)>>(_ => throw new OperationCanceledException(cts.Token));
         repository.GetByIdAsync(1, cts.Token).Returns<Task<Space?>>(_ => throw new OperationCanceledException(cts.Token));
         var service = CreateSpaceService(repository, logger);
@@ -197,7 +197,7 @@ public class CancellationTokenTests
         cts.Cancel();
         var repository = Substitute.For<IVehicleRepository>();
         var logger = new RecordingLogger<VehicleService>();
-        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, null, null, cts.Token)
+        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, null, null, null, cts.Token)
             .Returns<Task<(IReadOnlyCollection<Vehicle>, int)>>(_ => throw new OperationCanceledException(cts.Token));
         repository.GetByIdAsync(1, cts.Token).Returns<Task<Vehicle?>>(_ => throw new OperationCanceledException(cts.Token));
         var service = new VehicleService(repository, logger);
@@ -216,20 +216,16 @@ public class CancellationTokenTests
     private static SpaceService CreateSpaceService(ISpaceRepository repository, ILogger<SpaceService>? logger = null)
         => new(repository, Substitute.For<IStationRepository>(), Substitute.For<IVehicleRepository>(), logger ?? NullLogger<SpaceService>.Instance);
 
-    private static Address SampleAddress() =>
-        Address.Create("Rua A", "1", "Centro", "Curitiba", "PR", "80000123");
+    private static Address SampleAddress() => Address.Create("Rua A", "1", "Centro", "Curitiba", "PR", "80000123");
 
     private static User SampleUser() =>
         new("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create("52998224725"), SampleAddress(), UserRole.Customer, "hashed-password");
 
-    private static Station SampleStation() =>
-        new(1, "Central", SampleAddress(), 4, true, null, null, StationStatus.Active);
+    private static Station SampleStation() => new(1, "Central", SampleAddress(), 4, true, null, null, StationStatus.Active);
 
-    private static Space SampleSpace() =>
-        new(3, "A-01", SpaceType.Shared, null, false);
+    private static Space SampleSpace() => new(3, "A-01", SpaceType.Shared, null, false);
 
-    private static Vehicle SampleVehicle() =>
-        new(VehicleType.Scooter, "Xiaomi", "SCT-001", true, 90);
+    private static Vehicle SampleVehicle() => new(VehicleType.Scooter, "Xiaomi", "SCT-001", true, 90);
 
     private sealed class RecordingLogger<T> : ILogger<T>
     {

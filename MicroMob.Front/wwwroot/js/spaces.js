@@ -101,29 +101,28 @@ function updateCustomerVehicleBanner() {
     customerActiveVehicleBanner.textContent = `Você está com o veículo ${myActiveVehicle.model} (${myActiveVehicle.serialCode}) em uso. Selecione uma vaga livre compatível para devolvê-lo.`;
 }
 
+function getSpaceFilterParams() {
+    const params = {};
+    const search = String(spacesSearchQuery?.value || "").trim();
+    if (search) params.search = search;
+    if (spacesFilterStation?.value) params.stationId = spacesFilterStation.value;
+    if (spacesFilterType?.value) params.spaceType = spacesFilterType.value;
+    if (spacesFilterStatus?.value) params.isOccupied = spacesFilterStatus.value;
+    return params;
+}
+
 function renderSpaces() {
     const auth = getAuth();
     const isAdmin = auth?.role === "Admin";
     const isOperator = auth?.role === "Operator";
     const isCustomer = auth?.role === "Customer";
     const currentUserId = getCurrentUserId();
-    const query = normalizeText(spacesSearchQuery?.value);
-    const spaceTypeFilter = spacesFilterType?.value || "";
-    const occupiedFilter = spacesFilterStatus?.value || "";
 
     updateCustomerVehicleBanner();
 
-    const filteredSpaces = loadedSpaces.filter(space => {
-        const matchesQuery = !query || normalizeText(space.code).includes(query) || normalizeText(space.stationName).includes(query);
-        const matchesType = !spaceTypeFilter || space.spaceType === spaceTypeFilter;
-        const matchesOccupied = !occupiedFilter || String(space.isOccupied) === occupiedFilter;
-
-        return matchesQuery && matchesType && matchesOccupied;
-    });
-
     spacesTbody.replaceChildren();
 
-    if (filteredSpaces.length === 0) {
+    if (loadedSpaces.length === 0) {
         spacesTableWrapper.hidden = true;
         spacesEmpty.hidden = false;
         return;
@@ -132,7 +131,7 @@ function renderSpaces() {
     spacesTableWrapper.hidden = false;
     spacesEmpty.hidden = true;
 
-    for (const space of filteredSpaces) {
+    for (const space of loadedSpaces) {
         const row = spaceRowTemplate.content.cloneNode(true);
         row.querySelector('[data-field="stationName"]').textContent = space.stationName;
         row.querySelector('[data-field="code"]').textContent = space.code;
@@ -229,12 +228,9 @@ async function loadSpaces() {
     const currentUserId = getCurrentUserId();
 
     const params = {
-        ...spacesPaginator.getParams()
+        ...spacesPaginator.getParams(),
+        ...getSpaceFilterParams()
     };
-
-    if (spacesFilterStation?.value) {
-        params.stationId = spacesFilterStation.value;
-    }
 
     try {
         const [spacesResponse, stations, vehicles] = await Promise.all([
@@ -415,14 +411,25 @@ async function deleteSpace(id, code) {
 spaceForm.addEventListener("submit", createSpace);
 spaceTypeSelect.addEventListener("change", syncAllowedVehicleSelect);
 
+const debouncedLoadSpaces = debounce(() => {
+    spacesPaginator.reset();
+    loadSpaces();
+});
+
 spacesSearchForm.addEventListener("submit", event => event.preventDefault());
-spacesSearchQuery.addEventListener("input", renderSpaces);
+spacesSearchQuery.addEventListener("input", debouncedLoadSpaces);
 spacesFilterStation.addEventListener("change", () => {
     spacesPaginator.reset();
     loadSpaces();
 });
-spacesFilterType.addEventListener("change", renderSpaces);
-spacesFilterStatus.addEventListener("change", renderSpaces);
+spacesFilterType.addEventListener("change", () => {
+    spacesPaginator.reset();
+    loadSpaces();
+});
+spacesFilterStatus.addEventListener("change", () => {
+    spacesPaginator.reset();
+    loadSpaces();
+});
 
 spacesSection.addEventListener("click", (event) => {
     const button = event.target.closest("[data-action]");
@@ -434,10 +441,10 @@ spacesSection.addEventListener("click", (event) => {
 
     if (action === "reload-spaces") {
         loadSpaces();
-    } else if (action === "export-spaces") {
-        const params = {};
-        if (spacesFilterStation?.value) params.stationId = spacesFilterStation.value;
-        downloadCsv("/api/v1/spaces/export", params, "vagas.csv");
+    } else if (action === "export-spaces-page") {
+        downloadCsv("/api/v1/spaces/export", { ...spacesPaginator.getParams(), ...getSpaceFilterParams(), exportAll: false }, "vagas-pagina.csv");
+    } else if (action === "export-spaces-all") {
+        downloadCsv("/api/v1/spaces/export", { ...getSpaceFilterParams(), exportAll: true }, "vagas.csv");
     } else if (action === "occupy-space") {
         occupySpace(id, code, button.closest("tr"));
     } else if (action === "release-space") {

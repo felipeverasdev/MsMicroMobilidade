@@ -113,6 +113,14 @@ function setIconButton(button, iconClass, label) {
     button.replaceChildren(createIconNode(iconClass));
 }
 
+function debounce(fn, delay = 300) {
+    let timerId;
+    return (...args) => {
+        clearTimeout(timerId);
+        timerId = setTimeout(() => fn(...args), delay);
+    };
+}
+
 async function downloadCsv(url, params, filename) {
     try {
         const response = await api.get(url, { params, responseType: "blob" });

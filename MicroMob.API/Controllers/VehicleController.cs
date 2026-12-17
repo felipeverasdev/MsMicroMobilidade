@@ -38,12 +38,12 @@ public class VehicleController : ControllerBase
     [ProducesResponseType(typeof(PaginationResponse<VehicleResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetAllVehicles([FromQuery] PaginationRequest pagination, [FromQuery] VehicleType? category = null,
-        [FromQuery] VehicleStatus? status = null, [FromQuery] bool? isElectric = null, CancellationToken ct = default)
+        [FromQuery] VehicleStatus? status = null, [FromQuery] bool? isElectric = null, [FromQuery] string? search = null, CancellationToken ct = default)
     {
         var (requesterId, requesterRole) = User.GetRequiredUserContext();
         long? customerViewerId = requesterRole == UserRole.Customer ? requesterId : null;
 
-        var response = await _vehicleService.GetAllAsync(pagination, category, status, isElectric, customerViewerId, ct);
+        var response = await _vehicleService.GetAllAsync(pagination, category, status, isElectric, customerViewerId, search, ct);
 
         if (requesterRole == UserRole.Customer)
         {
@@ -57,15 +57,16 @@ public class VehicleController : ControllerBase
     }
 
     [HttpGet("export")]
+    [Authorize(Roles = "Operator,Admin")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> ExportCsv([FromQuery] VehicleType? category = null, [FromQuery] VehicleStatus? status = null,
-        [FromQuery] bool? isElectric = null, CancellationToken ct = default)
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ExportCsv([FromQuery] PaginationRequest pagination, [FromQuery] bool exportAll = false,
+        [FromQuery] VehicleType? category = null, [FromQuery] VehicleStatus? status = null, [FromQuery] bool? isElectric = null,
+        [FromQuery] string? search = null, CancellationToken ct = default)
     {
-        var (requesterId, requesterRole) = User.GetRequiredUserContext();
-        long? customerViewerId = requesterRole == UserRole.Customer ? requesterId : null;
-        var bytes = await _vehicleService.ExportCsvAsync(category, status, isElectric, customerViewerId, ct);
+        var bytes = await _vehicleService.ExportCsvAsync(pagination, exportAll, category, status, isElectric, search, ct);
         return File(bytes, "text/csv; charset=utf-8", "veiculos.csv");
     }
 

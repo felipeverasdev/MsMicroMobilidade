@@ -111,21 +111,30 @@ public class StationService
         }
     }
 
-    public async Task<PaginationResponse<StationResponse>> GetAllAsync(PaginationRequest? pagination = null, CancellationToken ct = default)
+    public async Task<PaginationResponse<StationResponse>> GetAllAsync(PaginationRequest? pagination = null, StationStatus? status = null,
+        string? search = null, CancellationToken ct = default)
     {
         try
         {
+            if (status.HasValue && (!Enum.IsDefined(status.Value) || status.Value == StationStatus.None))
+                throw new StationException("O status informado no filtro é inválido.", nameof(status));
+
             var effectivePagination = pagination ?? new PaginationRequest();
 
-            _logger.LogDebug("Fetching all stations, Page={Page}, PageSize={PageSize}", effectivePagination.Page, effectivePagination.PageSize);
+            _logger.LogDebug("Fetching all stations, Page={Page}, PageSize={PageSize}, Status={Status}", effectivePagination.Page, effectivePagination.PageSize, status);
 
-            var (stations, totalCount) = await _stationRepository.GetAllAsync(effectivePagination, ct);
+            var (stations, totalCount) = await _stationRepository.GetAllAsync(effectivePagination, status, search, ct);
             var mapped = stations.Select(station => station.ToResponse()).ToList();
 
             return new PaginationResponse<StationResponse>(mapped, effectivePagination.Page, effectivePagination.PageSize, totalCount);
         }
         catch (OperationCanceledException)
         {
+            throw;
+        }
+        catch (StationException ex)
+        {
+            _logger.LogWarning("Invalid filter while fetching stations on field {Field}", ex.ParamName);
             throw;
         }
         catch (Exception ex)
@@ -135,33 +144,38 @@ public class StationService
         }
     }
 
-    public async Task<byte[]> ExportCsvAsync(bool includeOperator = true, CancellationToken ct = default)
+    public async Task<byte[]> ExportCsvAsync(PaginationRequest? pagination = null, bool exportAll = false, StationStatus? status = null,
+        string? search = null, CancellationToken ct = default)
     {
         try
         {
-            _logger.LogDebug("Exporting stations CSV");
+            if (status.HasValue && (!Enum.IsDefined(status.Value) || status.Value == StationStatus.None))
+                throw new StationException("O status informado no filtro é inválido.", nameof(status));
 
-            var stations = await _stationRepository.GetAllForExportAsync(ct);
+            _logger.LogDebug("Exporting stations CSV with ExportAll={ExportAll}, Status={Status}", exportAll, status);
+
+            var stations = exportAll
+                ? await _stationRepository.GetAllForExportAsync(status, search, ct)
+                : (await _stationRepository.GetAllAsync(pagination ?? new PaginationRequest(), status, search, ct)).Items;
+
             var builder = new StringBuilder();
-
-            if (includeOperator)
-                builder.AppendLine(CsvHelper.BuildLine("Nome", "Operador", "Status", "Vagas Livres", "Vagas Cadastradas", "Capacidade Total", "Horário", "Endereço"));
-            else
-                builder.AppendLine(CsvHelper.BuildLine("Nome", "Status", "Vagas Livres", "Vagas Cadastradas", "Capacidade Total", "Horário", "Endereço"));
+            builder.AppendLine(CsvHelper.BuildLine("Nome", "Operador", "Status", "Vagas Livres", "Vagas Cadastradas", "Capacidade Total", "Horário", "Endereço"));
 
             foreach (var station in stations)
             {
                 var schedule = station.Is24Hours ? "24 horas" : $"{station.OpeningTime} - {station.ClosingTime}";
-                if (includeOperator)
-                    builder.AppendLine(CsvHelper.BuildLine(station.Name, station.User?.FullName ?? "Desconhecido", station.Status, station.AvailableSpacesCount, station.RegisteredSpacesCount, station.TotalCapacity, schedule, station.Address.ToString()));
-                else
-                    builder.AppendLine(CsvHelper.BuildLine(station.Name, station.Status, station.AvailableSpacesCount, station.RegisteredSpacesCount, station.TotalCapacity, schedule, station.Address.ToString()));
+                builder.AppendLine(CsvHelper.BuildLine(station.Name, station.User?.FullName ?? "Desconhecido", station.Status, station.AvailableSpacesCount, station.RegisteredSpacesCount, station.TotalCapacity, schedule, station.Address.ToString()));
             }
 
             return CsvHelper.ToUtf8Bytes(builder);
         }
         catch (OperationCanceledException)
         {
+            throw;
+        }
+        catch (StationException ex)
+        {
+            _logger.LogWarning("Invalid filter while exporting stations CSV on field {Field}", ex.ParamName);
             throw;
         }
         catch (Exception ex)

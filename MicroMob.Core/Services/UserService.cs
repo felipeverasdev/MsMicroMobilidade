@@ -89,7 +89,7 @@ public class UserService
     }
 
     public async Task<PaginationResponse<UserSummaryResponse>> GetAllAsync(PaginationRequest? pagination = null, UserRole? role = null,
-        UserStatus? status = null, CancellationToken ct = default)
+        UserStatus? status = null, string? search = null, CancellationToken ct = default)
     {
         try
         {
@@ -103,7 +103,7 @@ public class UserService
 
             _logger.LogDebug("Fetching users with filters Role={UserRole}, Status={UserStatus}, Page={Page}, PageSize={PageSize}", role, status, effectivePagination.Page, effectivePagination.PageSize);
 
-            var (users, totalCount) = await _userRepository.GetAllAsync(effectivePagination, role, status, ct);
+            var (users, totalCount) = await _userRepository.GetAllAsync(effectivePagination, role, status, search, ct);
             var mapped = users.Select(user => user.ToSummaryResponse()).ToList();
 
             return new PaginationResponse<UserSummaryResponse>(mapped, effectivePagination.Page, effectivePagination.PageSize, totalCount);
@@ -124,7 +124,8 @@ public class UserService
         }
     }
 
-    public async Task<byte[]> ExportCsvAsync(UserRole? role = null, UserStatus? status = null, CancellationToken ct = default)
+    public async Task<byte[]> ExportCsvAsync(PaginationRequest? pagination = null, bool exportAll = false, UserRole? role = null,
+        UserStatus? status = null, string? search = null, CancellationToken ct = default)
     {
         try
         {
@@ -134,9 +135,12 @@ public class UserService
             if (status.HasValue && !Enum.IsDefined(status.Value))
                 throw new UserException("O status informado no filtro é inválido.", nameof(status));
 
-            _logger.LogDebug("Exporting users CSV with filters Role={UserRole}, Status={UserStatus}", role, status);
+            _logger.LogDebug("Exporting users CSV with ExportAll={ExportAll}, Role={UserRole}, Status={UserStatus}", exportAll, role, status);
 
-            var users = await _userRepository.GetAllForExportAsync(role, status, ct);
+            var users = exportAll
+                ? await _userRepository.GetAllForExportAsync(role, status, search, ct)
+                : (await _userRepository.GetAllAsync(pagination ?? new PaginationRequest(), role, status, search, ct)).Items;
+
             var builder = new StringBuilder();
             builder.AppendLine(CsvHelper.BuildLine("Nome", "E-mail", "CPF", "Função", "Status", "Cidade", "UF"));
 

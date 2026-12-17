@@ -88,21 +88,29 @@ public class SpaceService
     }
 
     public async Task<PaginationResponse<SpaceResponse>> GetAllAsync(PaginationRequest? pagination = null, long? stationId = null,
-        CancellationToken ct = default)
+        SpaceType? spaceType = null, bool? isOccupied = null, string? search = null, CancellationToken ct = default)
     {
         try
         {
+            if (spaceType.HasValue && !Enum.IsDefined(spaceType.Value))
+                throw new SpaceException("O tipo de vaga informado no filtro é inválido.", nameof(spaceType));
+
             var effectivePagination = pagination ?? new PaginationRequest();
 
-            _logger.LogDebug("Fetching all parking spaces (StationId: {StationId}), Page={Page}, PageSize={PageSize}", stationId, effectivePagination.Page, effectivePagination.PageSize);
+            _logger.LogDebug("Fetching all parking spaces (StationId: {StationId}, SpaceType: {SpaceType}, IsOccupied: {IsOccupied}), Page={Page}, PageSize={PageSize}", stationId, spaceType, isOccupied, effectivePagination.Page, effectivePagination.PageSize);
 
-            var (spaces, totalCount) = await _spaceRepository.GetAllAsync(effectivePagination, stationId, ct);
+            var (spaces, totalCount) = await _spaceRepository.GetAllAsync(effectivePagination, stationId, spaceType, isOccupied, search, ct);
             var mapped = spaces.Select(space => space.ToResponse()).ToList();
 
             return new PaginationResponse<SpaceResponse>(mapped, effectivePagination.Page, effectivePagination.PageSize, totalCount);
         }
         catch (OperationCanceledException)
         {
+            throw;
+        }
+        catch (SpaceException ex)
+        {
+            _logger.LogWarning("Invalid filter while fetching parking spaces on field {Field}", ex.ParamName);
             throw;
         }
         catch (Exception ex)
@@ -112,13 +120,20 @@ public class SpaceService
         }
     }
 
-    public async Task<byte[]> ExportCsvAsync(long? stationId = null, CancellationToken ct = default)
+    public async Task<byte[]> ExportCsvAsync(PaginationRequest? pagination = null, bool exportAll = false, long? stationId = null,
+        SpaceType? spaceType = null, bool? isOccupied = null, string? search = null, CancellationToken ct = default)
     {
         try
         {
-            _logger.LogDebug("Exporting parking spaces CSV (StationId: {StationId})", stationId);
+            if (spaceType.HasValue && !Enum.IsDefined(spaceType.Value))
+                throw new SpaceException("O tipo de vaga informado no filtro é inválido.", nameof(spaceType));
 
-            var spaces = await _spaceRepository.GetAllForExportAsync(stationId, ct);
+            _logger.LogDebug("Exporting parking spaces CSV (ExportAll: {ExportAll}, StationId: {StationId}, SpaceType: {SpaceType}, IsOccupied: {IsOccupied})", exportAll, stationId, spaceType, isOccupied);
+
+            var spaces = exportAll
+                ? await _spaceRepository.GetAllForExportAsync(stationId, spaceType, isOccupied, search, ct)
+                : (await _spaceRepository.GetAllAsync(pagination ?? new PaginationRequest(), stationId, spaceType, isOccupied, search, ct)).Items;
+
             var builder = new StringBuilder();
             builder.AppendLine(CsvHelper.BuildLine("Estação", "Código", "Tipo", "Veículo Permitido", "Ponto de Recarga", "Situação", "Veículo Estacionado"));
 
@@ -136,6 +151,11 @@ public class SpaceService
         }
         catch (OperationCanceledException)
         {
+            throw;
+        }
+        catch (SpaceException ex)
+        {
+            _logger.LogWarning("Invalid filter while exporting parking spaces CSV on field {Field}", ex.ParamName);
             throw;
         }
         catch (Exception ex)

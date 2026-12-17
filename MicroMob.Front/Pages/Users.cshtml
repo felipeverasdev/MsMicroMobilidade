@@ -11,9 +11,15 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 id="users-heading" class="h4 mb-0">Gerenciamento de Usuários</h2>
         <div class="d-flex gap-1">
-            <button type="button" class="btn btn-sm btn-outline-success" data-action="export-users" data-staff-only hidden aria-label="Exportar usuários em CSV" title="Exportar CSV">
-                <i class="bi bi-filetype-csv" aria-hidden="true"></i>
-            </button>
+            <div class="btn-group" data-staff-only hidden>
+                <button type="button" class="btn btn-sm btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Exportar usuários em CSV" title="Exportar CSV">
+                    <i class="bi bi-filetype-csv" aria-hidden="true"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><button type="button" class="dropdown-item" data-action="export-users-page">Exportar página atual</button></li>
+                    <li><button type="button" class="dropdown-item" data-action="export-users-all">Exportar tudo</button></li>
+                </ul>
+            </div>
             <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-users" aria-label="Atualizar lista de usuários" title="Atualizar lista">
                 <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
             </button>

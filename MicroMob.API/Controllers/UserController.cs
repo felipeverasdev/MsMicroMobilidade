@@ -40,9 +40,9 @@ public class UserController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetAllUsers([FromQuery] PaginationRequest pagination, [FromQuery] UserRole? role = null,
-        [FromQuery] UserStatus? status = null, CancellationToken ct = default)
+        [FromQuery] UserStatus? status = null, [FromQuery] string? search = null, CancellationToken ct = default)
     {
-        var response = await _userService.GetAllAsync(pagination, role, status, ct);
+        var response = await _userService.GetAllAsync(pagination, role, status, search, ct);
         return Ok(response);
     }
 
@@ -52,9 +52,10 @@ public class UserController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> ExportCsv([FromQuery] UserRole? role = null, [FromQuery] UserStatus? status = null, CancellationToken ct = default)
+    public async Task<IActionResult> ExportCsv([FromQuery] PaginationRequest pagination, [FromQuery] bool exportAll = false,
+        [FromQuery] UserRole? role = null, [FromQuery] UserStatus? status = null, [FromQuery] string? search = null, CancellationToken ct = default)
     {
-        var bytes = await _userService.ExportCsvAsync(role, status, ct);
+        var bytes = await _userService.ExportCsvAsync(pagination, exportAll, role, status, search, ct);
         return File(bytes, "text/csv; charset=utf-8", "usuarios.csv");
     }
 

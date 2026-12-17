@@ -1,4 +1,5 @@
 using MicroMob.API.Extensions;
+using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Models;
 using MicroMob.Core.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -36,19 +37,25 @@ public class SpaceController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(PaginationResponse<SpaceResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetAllSpaces([FromQuery] PaginationRequest pagination, [FromQuery] long? stationId = null,
-        CancellationToken ct = default)
+        [FromQuery] SpaceType? spaceType = null, [FromQuery] bool? isOccupied = null, [FromQuery] string? search = null, CancellationToken ct = default)
     {
-        var response = await _spaceService.GetAllAsync(pagination, stationId, ct);
+        var response = await _spaceService.GetAllAsync(pagination, stationId, spaceType, isOccupied, search, ct);
         return Ok(response);
     }
 
     [HttpGet("export")]
+    [Authorize(Roles = "Operator,Admin")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> ExportCsv([FromQuery] long? stationId = null, CancellationToken ct = default)
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ExportCsv([FromQuery] PaginationRequest pagination, [FromQuery] bool exportAll = false,
+        [FromQuery] long? stationId = null, [FromQuery] SpaceType? spaceType = null, [FromQuery] bool? isOccupied = null,
+        [FromQuery] string? search = null, CancellationToken ct = default)
     {
-        var bytes = await _spaceService.ExportCsvAsync(stationId, ct);
+        var bytes = await _spaceService.ExportCsvAsync(pagination, exportAll, stationId, spaceType, isOccupied, search, ct);
         return File(bytes, "text/csv; charset=utf-8", "vagas.csv");
     }
 

@@ -11,9 +11,15 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 id="stations-heading" class="h4 mb-0">Gerenciamento de estações</h2>
         <div class="d-flex gap-1">
-            <button type="button" class="btn btn-sm btn-outline-success" data-action="export-stations" aria-label="Exportar estações em CSV" title="Exportar CSV">
-                <i class="bi bi-filetype-csv" aria-hidden="true"></i>
-            </button>
+            <div class="btn-group" data-staff-only hidden>
+                <button type="button" class="btn btn-sm btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Exportar estações em CSV" title="Exportar CSV">
+                    <i class="bi bi-filetype-csv" aria-hidden="true"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><button type="button" class="dropdown-item" data-action="export-stations-page">Exportar página atual</button></li>
+                    <li><button type="button" class="dropdown-item" data-action="export-stations-all">Exportar tudo</button></li>
+                </ul>
+            </div>
             <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-stations" aria-label="Atualizar lista de estações" title="Atualizar estações">
                 <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
             </button>
