@@ -10,7 +10,9 @@
 <section id="vehicles" class="mb-5" aria-labelledby="vehicles-heading">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 id="vehicles-heading" class="h4 mb-0">Gerenciamento de veículos</h2>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-vehicles">Atualizar</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-vehicles" aria-label="Atualizar lista de veículos" title="Atualizar veículos">
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+        </button>
     </div>
 
     <details id="vehicle-form-details" class="border rounded p-3 mb-3" data-staff-only hidden>
@@ -90,7 +92,9 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-action="clear-vehicle-search">Limpar</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-action="clear-vehicle-search" aria-label="Limpar filtros de veículos" title="Limpar filtros">
+                    <i class="bi bi-eraser" aria-hidden="true"></i>
+                </button>
             </div>
         </form>
     </search>
@@ -116,11 +120,11 @@
                 <tr>
                     <th scope="col">Modelo</th>
                     <th scope="col">Número de Série / Chassi</th>
-                    <th scope="col">Categoria</th>
-                    <th scope="col">Elétrico / Bateria</th>
-                    <th scope="col">Status</th>
+                    <th scope="col" class="icon-cell">Categoria</th>
+                    <th scope="col" class="icon-cell">Bateria</th>
+                    <th scope="col" class="icon-cell">Status</th>
                     <th scope="col">Vaga atual</th>
-                    <th scope="col" data-staff-only hidden>Ações</th>
+                    <th scope="col" class="icon-cell" data-staff-only hidden>Ações</th>
                 </tr>
             </thead>
             <tbody id="vehicles-tbody"></tbody>
@@ -143,14 +147,18 @@
     <tr>
         <td data-field="model"></td>
         <td data-field="serialCode"></td>
-        <td data-field="category"></td>
-        <td data-field="electric"></td>
-        <td data-field="status"></td>
+        <td data-field="category" class="icon-cell"></td>
+        <td data-field="electric" class="icon-cell"></td>
+        <td data-field="status" class="icon-cell"></td>
         <td data-field="currentSpace"></td>
-        <td data-field="actions" data-staff-only>
-            <div class="d-flex gap-1">
-                <button type="button" class="btn btn-sm btn-outline-primary" data-action="edit-vehicle">Editar</button>
-                <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete-vehicle">Excluir</button>
+        <td data-field="actions" class="icon-cell" data-staff-only>
+            <div class="d-flex gap-1 justify-content-center">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-action="edit-vehicle" aria-label="Editar veículo" title="Editar veículo">
+                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete-vehicle" aria-label="Excluir veículo" title="Excluir veículo">
+                    <i class="bi bi-trash" aria-hidden="true"></i>
+                </button>
             </div>
         </td>
     </tr>

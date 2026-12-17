@@ -46,7 +46,7 @@ function buildPageNumbers(currentPage, totalPages) {
     return pages;
 }
 
-function createPageItem(label, targetPage, { disabled = false, active = false } = {}) {
+function createPageItem(label, targetPage, { disabled = false, active = false, iconClass = "", ariaLabel = "" } = {}) {
     const li = document.createElement("li");
     li.className = "page-item";
 
@@ -69,9 +69,19 @@ function createPageItem(label, targetPage, { disabled = false, active = false } 
     const button = document.createElement("button");
     button.type = "button";
     button.className = "page-link";
-    button.textContent = label;
     button.dataset.page = String(targetPage);
     button.disabled = disabled;
+
+    if (iconClass) {
+        const icon = document.createElement("i");
+        icon.className = `bi ${iconClass}`;
+        icon.setAttribute("aria-hidden", "true");
+        button.appendChild(icon);
+        button.setAttribute("aria-label", ariaLabel || label);
+        button.title = ariaLabel || label;
+    } else {
+        button.textContent = label;
+    }
 
     if (active) {
         button.setAttribute("aria-current", "page");
@@ -126,7 +136,7 @@ function createPaginator({ wrapper, list, infoElements, pageSizeSelect, onChange
         wrapper.classList.remove("d-none");
 
         list.appendChild(
-            createPageItem("Anterior", state.page - 1, { disabled: !state.hasPrevious })
+            createPageItem("Anterior", state.page - 1, { disabled: !state.hasPrevious, iconClass: "bi-chevron-left", ariaLabel: "Página anterior" })
         );
 
         const pages = buildPageNumbers(state.page, state.totalPages);
@@ -141,7 +151,7 @@ function createPaginator({ wrapper, list, infoElements, pageSizeSelect, onChange
         }
 
         list.appendChild(
-            createPageItem("Próxima", state.page + 1, { disabled: !state.hasNext })
+            createPageItem("Próxima", state.page + 1, { disabled: !state.hasNext, iconClass: "bi-chevron-right", ariaLabel: "Próxima página" })
         );
     }
 

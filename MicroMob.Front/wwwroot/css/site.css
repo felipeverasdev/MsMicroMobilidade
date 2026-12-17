@@ -1,3 +1,16 @@
 output.alert {
     display: block;
 }
+
+.icon-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.icon-cell {
+    text-align: center;
+    white-space: nowrap;
+}

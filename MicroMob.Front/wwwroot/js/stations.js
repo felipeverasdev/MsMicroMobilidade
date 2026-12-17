@@ -100,15 +100,26 @@ function renderStations() {
         row.querySelector('[data-field="name"]').textContent = station.name;
         operatorCell.textContent = station.operatorName || "Desconhecido";
         operatorCell.hidden = !isStaff;
-        row.querySelector('[data-field="status"]').textContent = STATION_STATUS[station.status] || station.status;
+
+        const statusLabel = STATION_STATUS[station.status] || station.status;
+        const statusIcon = STATION_STATUS_ICONS[station.status] || "bi-question-circle text-muted";
+        renderIconIndicator(row.querySelector('[data-field="status"]'), statusIcon, statusLabel);
+
         row.querySelector('[data-field="capacity"]').textContent = `${station.availableSpacesCount} / ${station.registeredSpacesCount} / ${station.totalCapacity}`;
-        row.querySelector('[data-field="schedule"]').textContent = station.is24Hours ? "24 horas"
-            : `${station.openingTime} - ${station.closingTime}`;
+
+        const scheduleCell = row.querySelector('[data-field="schedule"]');
+        if (station.is24Hours) {
+            renderIconIndicator(scheduleCell, "bi-clock-history text-primary", "Aberta 24 horas", "24h");
+        } else {
+            const scheduleText = `${station.openingTime} - ${station.closingTime}`;
+            renderIconIndicator(scheduleCell, "bi-clock text-secondary", `Horário: ${scheduleText}`, scheduleText);
+        }
 
         actionsCell.hidden = !isStaff;
         if (canManage) {
             deleteButton.dataset.id = station.id;
             deleteButton.dataset.name = station.name;
+            setIconButton(deleteButton, "bi-trash", `Excluir estação ${station.name}`);
         } else {
             deleteButton.remove();
             actionsCell.textContent = "—";
