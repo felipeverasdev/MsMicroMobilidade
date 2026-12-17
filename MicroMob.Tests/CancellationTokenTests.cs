@@ -14,41 +14,41 @@ namespace MicroMob.Tests;
 public class CancellationTokenTests
 {
     [Fact]
-    public async Task GetAllUsersService_ForwardsCancellationTokenToRepository()
+    public async Task UserService_GetAllAsync_ForwardsCancellationTokenToRepository()
     {
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<IUserRepository>();
         var pagination = new PaginationRequest(1, 10);
         repository.GetAllAsync(pagination, UserRole.Customer, UserStatus.Active, cts.Token)
             .Returns(((IReadOnlyCollection<User>)Array.Empty<User>(), 0));
-        var service = new GetAllUsersService(repository, NullLogger<GetAllUsersService>.Instance);
+        var service = CreateUserService(repository);
 
-        await service.ExecuteAsync(pagination, UserRole.Customer, UserStatus.Active, cts.Token);
+        await service.GetAllAsync(pagination, UserRole.Customer, UserStatus.Active, cts.Token);
 
         await repository.Received(1).GetAllAsync(pagination, UserRole.Customer, UserStatus.Active, cts.Token);
     }
 
     [Fact]
-    public async Task GetUserService_ExecuteAsync_ForwardsCancellationTokenToRepository()
+    public async Task UserService_GetByIdAsync_ForwardsCancellationTokenToRepository()
     {
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<IUserRepository>();
         repository.GetByIdAsync(1, cts.Token).Returns(SampleUser());
-        var service = new GetUserService(repository, NullLogger<GetUserService>.Instance);
+        var service = CreateUserService(repository);
 
-        await service.ExecuteAsync(1, cts.Token);
+        await service.GetByIdAsync(1, cts.Token);
 
         await repository.Received(1).GetByIdAsync(1, cts.Token);
     }
 
     [Fact]
-    public async Task GetUserService_GetByEmailAsync_ForwardsCancellationTokenToRepository()
+    public async Task UserService_GetByEmailAsync_ForwardsCancellationTokenToRepository()
     {
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<IUserRepository>();
         var email = Email.Create("maria@micromob.com");
         repository.GetByEmailAsync(email, cts.Token).Returns(SampleUser());
-        var service = new GetUserService(repository, NullLogger<GetUserService>.Instance);
+        var service = CreateUserService(repository);
 
         await service.GetByEmailAsync("maria@micromob.com", cts.Token);
 
@@ -56,228 +56,172 @@ public class CancellationTokenTests
     }
 
     [Fact]
-    public async Task GetAllStationsService_ForwardsCancellationTokenToRepository()
+    public async Task StationService_GetAllAsync_ForwardsCancellationTokenToRepository()
     {
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<IStationRepository>();
         var pagination = new PaginationRequest(1, 10);
         repository.GetAllAsync(pagination, cts.Token)
             .Returns(((IReadOnlyCollection<Station>)Array.Empty<Station>(), 0));
-        var service = new GetAllStationsService(repository, NullLogger<GetAllStationsService>.Instance);
+        var service = CreateStationService(repository);
 
-        await service.ExecuteAsync(pagination, cts.Token);
+        await service.GetAllAsync(pagination, cts.Token);
 
         await repository.Received(1).GetAllAsync(pagination, cts.Token);
     }
 
     [Fact]
-    public async Task GetStationService_ForwardsCancellationTokenToRepository()
+    public async Task StationService_GetByIdAsync_ForwardsCancellationTokenToRepository()
     {
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<IStationRepository>();
         repository.GetByIdWithSpacesAsync(1, cts.Token).Returns(SampleStation());
-        var service = new GetStationService(repository, NullLogger<GetStationService>.Instance);
+        var service = CreateStationService(repository);
 
-        await service.ExecuteAsync(1, cts.Token);
+        await service.GetByIdAsync(1, cts.Token);
 
         await repository.Received(1).GetByIdWithSpacesAsync(1, cts.Token);
     }
 
     [Fact]
-    public async Task GetAllSpacesService_ForwardsCancellationTokenToRepository()
+    public async Task SpaceService_GetAllAsync_ForwardsCancellationTokenToRepository()
     {
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<ISpaceRepository>();
         var pagination = new PaginationRequest(1, 10);
         repository.GetAllAsync(pagination, 3, cts.Token)
             .Returns(((IReadOnlyCollection<Space>)Array.Empty<Space>(), 0));
-        var service = new GetAllSpacesService(repository, NullLogger<GetAllSpacesService>.Instance);
+        var service = CreateSpaceService(repository);
 
-        await service.ExecuteAsync(pagination, 3, cts.Token);
+        await service.GetAllAsync(pagination, 3, cts.Token);
 
         await repository.Received(1).GetAllAsync(pagination, 3, cts.Token);
     }
 
     [Fact]
-    public async Task GetSpaceService_ForwardsCancellationTokenToRepository()
+    public async Task SpaceService_GetByIdAsync_ForwardsCancellationTokenToRepository()
     {
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<ISpaceRepository>();
         repository.GetByIdAsync(1, cts.Token).Returns(SampleSpace());
-        var service = new GetSpaceService(repository, NullLogger<GetSpaceService>.Instance);
+        var service = CreateSpaceService(repository);
 
-        await service.ExecuteAsync(1, cts.Token);
+        await service.GetByIdAsync(1, cts.Token);
 
         await repository.Received(1).GetByIdAsync(1, cts.Token);
     }
 
     [Fact]
-    public async Task GetAllVehiclesService_ForwardsCancellationTokenToRepository()
+    public async Task VehicleService_GetAllAsync_ForwardsCancellationTokenToRepository()
     {
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<IVehicleRepository>();
         var pagination = new PaginationRequest(1, 10);
         repository.GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, null, cts.Token)
             .Returns(((IReadOnlyCollection<Vehicle>)Array.Empty<Vehicle>(), 0));
-        var service = new GetAllVehiclesService(repository, NullLogger<GetAllVehiclesService>.Instance);
+        var service = new VehicleService(repository, NullLogger<VehicleService>.Instance);
 
-        await service.ExecuteAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, null, cts.Token);
+        await service.GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, null, cts.Token);
 
         await repository.Received(1).GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, null, cts.Token);
     }
 
     [Fact]
-    public async Task GetVehicleService_ForwardsCancellationTokenToRepository()
+    public async Task VehicleService_GetByIdAsync_ForwardsCancellationTokenToRepository()
     {
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<IVehicleRepository>();
         repository.GetByIdAsync(1, cts.Token).Returns(SampleVehicle());
-        var service = new GetVehicleService(repository, NullLogger<GetVehicleService>.Instance);
+        var service = new VehicleService(repository, NullLogger<VehicleService>.Instance);
 
-        await service.ExecuteAsync(1, cts.Token);
+        await service.GetByIdAsync(1, cts.Token);
 
         await repository.Received(1).GetByIdAsync(1, cts.Token);
     }
 
     [Fact]
-    public async Task GetAllUsersService_RethrowsOperationCanceledExceptionWithoutLoggingError()
+    public async Task UserService_RethrowsOperationCanceledExceptionWithoutLoggingError()
     {
         using var cts = new CancellationTokenSource();
         cts.Cancel();
         var repository = Substitute.For<IUserRepository>();
-        var logger = new RecordingLogger<GetAllUsersService>();
+        var logger = new RecordingLogger<UserService>();
         repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, cts.Token)
             .Returns<Task<(IReadOnlyCollection<User>, int)>>(_ => throw new OperationCanceledException(cts.Token));
-        var service = new GetAllUsersService(repository, logger);
-
-        var act = () => service.ExecuteAsync(ct: cts.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        logger.Levels.Should().NotContain(LogLevel.Error);
-    }
-
-    [Fact]
-    public async Task GetUserService_RethrowsOperationCanceledExceptionWithoutLoggingError()
-    {
-        using var cts = new CancellationTokenSource();
-        cts.Cancel();
-        var repository = Substitute.For<IUserRepository>();
-        var logger = new RecordingLogger<GetUserService>();
         repository.GetByIdAsync(1, cts.Token)
             .Returns<Task<User?>>(_ => throw new OperationCanceledException(cts.Token));
         repository.GetByEmailAsync(Arg.Any<Email>(), cts.Token)
             .Returns<Task<User?>>(_ => throw new OperationCanceledException(cts.Token));
-        var service = new GetUserService(repository, logger);
+        var service = CreateUserService(repository, logger);
 
-        var actById = () => service.ExecuteAsync(1, cts.Token);
-        var actByEmail = () => service.GetByEmailAsync("maria@micromob.com", cts.Token);
-
-        await actById.Should().ThrowAsync<OperationCanceledException>();
-        await actByEmail.Should().ThrowAsync<OperationCanceledException>();
+        await FluentActions.Invoking(() => service.GetAllAsync(ct: cts.Token)).Should().ThrowAsync<OperationCanceledException>();
+        await FluentActions.Invoking(() => service.GetByIdAsync(1, cts.Token)).Should().ThrowAsync<OperationCanceledException>();
+        await FluentActions.Invoking(() => service.GetByEmailAsync("maria@micromob.com", cts.Token)).Should().ThrowAsync<OperationCanceledException>();
         logger.Levels.Should().NotContain(LogLevel.Error);
     }
 
     [Fact]
-    public async Task GetAllStationsService_RethrowsOperationCanceledExceptionWithoutLoggingError()
+    public async Task StationService_RethrowsOperationCanceledExceptionWithoutLoggingError()
     {
         using var cts = new CancellationTokenSource();
         cts.Cancel();
         var repository = Substitute.For<IStationRepository>();
-        var logger = new RecordingLogger<GetAllStationsService>();
+        var logger = new RecordingLogger<StationService>();
         repository.GetAllAsync(Arg.Any<PaginationRequest>(), cts.Token)
             .Returns<Task<(IReadOnlyCollection<Station>, int)>>(_ => throw new OperationCanceledException(cts.Token));
-        var service = new GetAllStationsService(repository, logger);
-
-        var act = () => service.ExecuteAsync(ct: cts.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        logger.Levels.Should().NotContain(LogLevel.Error);
-    }
-
-    [Fact]
-    public async Task GetStationService_RethrowsOperationCanceledExceptionWithoutLoggingError()
-    {
-        using var cts = new CancellationTokenSource();
-        cts.Cancel();
-        var repository = Substitute.For<IStationRepository>();
-        var logger = new RecordingLogger<GetStationService>();
         repository.GetByIdWithSpacesAsync(1, cts.Token)
             .Returns<Task<Station?>>(_ => throw new OperationCanceledException(cts.Token));
-        var service = new GetStationService(repository, logger);
+        var service = CreateStationService(repository, logger);
 
-        var act = () => service.ExecuteAsync(1, cts.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
+        await FluentActions.Invoking(() => service.GetAllAsync(ct: cts.Token)).Should().ThrowAsync<OperationCanceledException>();
+        await FluentActions.Invoking(() => service.GetByIdAsync(1, cts.Token)).Should().ThrowAsync<OperationCanceledException>();
         logger.Levels.Should().NotContain(LogLevel.Error);
     }
 
     [Fact]
-    public async Task GetAllSpacesService_RethrowsOperationCanceledExceptionWithoutLoggingError()
+    public async Task SpaceService_RethrowsOperationCanceledExceptionWithoutLoggingError()
     {
         using var cts = new CancellationTokenSource();
         cts.Cancel();
         var repository = Substitute.For<ISpaceRepository>();
-        var logger = new RecordingLogger<GetAllSpacesService>();
+        var logger = new RecordingLogger<SpaceService>();
         repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, cts.Token)
             .Returns<Task<(IReadOnlyCollection<Space>, int)>>(_ => throw new OperationCanceledException(cts.Token));
-        var service = new GetAllSpacesService(repository, logger);
-
-        var act = () => service.ExecuteAsync(ct: cts.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        logger.Levels.Should().NotContain(LogLevel.Error);
-    }
-
-    [Fact]
-    public async Task GetSpaceService_RethrowsOperationCanceledExceptionWithoutLoggingError()
-    {
-        using var cts = new CancellationTokenSource();
-        cts.Cancel();
-        var repository = Substitute.For<ISpaceRepository>();
-        var logger = new RecordingLogger<GetSpaceService>();
         repository.GetByIdAsync(1, cts.Token)
             .Returns<Task<Space?>>(_ => throw new OperationCanceledException(cts.Token));
-        var service = new GetSpaceService(repository, logger);
+        var service = CreateSpaceService(repository, logger);
 
-        var act = () => service.ExecuteAsync(1, cts.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
+        await FluentActions.Invoking(() => service.GetAllAsync(ct: cts.Token)).Should().ThrowAsync<OperationCanceledException>();
+        await FluentActions.Invoking(() => service.GetByIdAsync(1, cts.Token)).Should().ThrowAsync<OperationCanceledException>();
         logger.Levels.Should().NotContain(LogLevel.Error);
     }
 
     [Fact]
-    public async Task GetAllVehiclesService_RethrowsOperationCanceledExceptionWithoutLoggingError()
+    public async Task VehicleService_RethrowsOperationCanceledExceptionWithoutLoggingError()
     {
         using var cts = new CancellationTokenSource();
         cts.Cancel();
         var repository = Substitute.For<IVehicleRepository>();
-        var logger = new RecordingLogger<GetAllVehiclesService>();
+        var logger = new RecordingLogger<VehicleService>();
         repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, null, null, cts.Token)
             .Returns<Task<(IReadOnlyCollection<Vehicle>, int)>>(_ => throw new OperationCanceledException(cts.Token));
-        var service = new GetAllVehiclesService(repository, logger);
-
-        var act = () => service.ExecuteAsync(ct: cts.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        logger.Levels.Should().NotContain(LogLevel.Error);
-    }
-
-    [Fact]
-    public async Task GetVehicleService_RethrowsOperationCanceledExceptionWithoutLoggingError()
-    {
-        using var cts = new CancellationTokenSource();
-        cts.Cancel();
-        var repository = Substitute.For<IVehicleRepository>();
-        var logger = new RecordingLogger<GetVehicleService>();
         repository.GetByIdAsync(1, cts.Token)
             .Returns<Task<Vehicle?>>(_ => throw new OperationCanceledException(cts.Token));
-        var service = new GetVehicleService(repository, logger);
+        var service = new VehicleService(repository, logger);
 
-        var act = () => service.ExecuteAsync(1, cts.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
+        await FluentActions.Invoking(() => service.GetAllAsync(ct: cts.Token)).Should().ThrowAsync<OperationCanceledException>();
+        await FluentActions.Invoking(() => service.GetByIdAsync(1, cts.Token)).Should().ThrowAsync<OperationCanceledException>();
         logger.Levels.Should().NotContain(LogLevel.Error);
     }
+
+    private static UserService CreateUserService(IUserRepository repository, ILogger<UserService>? logger = null)
+        => new(repository, Substitute.For<IVehicleRepository>(), Substitute.For<IPasswordHasher>(), logger ?? NullLogger<UserService>.Instance);
+
+    private static StationService CreateStationService(IStationRepository repository, ILogger<StationService>? logger = null)
+        => new(repository, Substitute.For<IUserRepository>(), logger ?? NullLogger<StationService>.Instance);
+
+    private static SpaceService CreateSpaceService(ISpaceRepository repository, ILogger<SpaceService>? logger = null)
+        => new(repository, Substitute.For<IStationRepository>(), Substitute.For<IVehicleRepository>(), logger ?? NullLogger<SpaceService>.Instance);
 
     private static Address SampleAddress() =>
         Address.Create("Rua A", "1", "Centro", "Curitiba", "PR", "80000123");

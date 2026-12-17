@@ -12,30 +12,13 @@ namespace MicroMob.API.Controllers;
 [Authorize]
 public class StationController : ControllerBase
 {
-    private readonly CreateStationService _createStationService;
-    private readonly GetAllStationsService _getAllStationsService;
-    private readonly GetStationService _getStationService;
-    private readonly UpdateStationService _updateStationService;
-    private readonly ChangeStationStatusService _changeStationStatusService;
-    private readonly DeleteStationService _deleteStationService;
-    private readonly GetAllSpacesService _getAllSpacesService;
+    private readonly StationService _stationService;
+    private readonly SpaceService _spaceService;
 
-    public StationController(
-        CreateStationService createStationService,
-        GetAllStationsService getAllStationsService,
-        GetStationService getStationService,
-        UpdateStationService updateStationService,
-        ChangeStationStatusService changeStationStatusService,
-        DeleteStationService deleteStationService,
-        GetAllSpacesService getAllSpacesService)
+    public StationController(StationService stationService, SpaceService spaceService)
     {
-        _createStationService = createStationService;
-        _getAllStationsService = getAllStationsService;
-        _getStationService = getStationService;
-        _updateStationService = updateStationService;
-        _changeStationStatusService = changeStationStatusService;
-        _deleteStationService = deleteStationService;
-        _getAllSpacesService = getAllSpacesService;
+        _stationService = stationService;
+        _spaceService = spaceService;
     }
 
     [HttpPost]
@@ -49,7 +32,7 @@ public class StationController : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateStationRequest request)
     {
         var (requesterId, requesterRole) = User.GetRequiredUserContext();
-        var response = await _createStationService.ExecuteAsync(request, requesterId, requesterRole);
+        var response = await _stationService.CreateAsync(request, requesterId, requesterRole);
 
         return CreatedAtAction(nameof(GetStationById), new { id = response.Id }, response);
     }
@@ -59,7 +42,7 @@ public class StationController : ControllerBase
     public async Task<IActionResult> GetAllStations([FromQuery] PaginationRequest pagination, CancellationToken ct)
     {
         var (_, requesterRole) = User.GetRequiredUserContext();
-        var response = await _getAllStationsService.ExecuteAsync(pagination, ct);
+        var response = await _stationService.GetAllAsync(pagination, ct);
 
         if (requesterRole == UserRole.Customer)
         {
@@ -76,7 +59,7 @@ public class StationController : ControllerBase
     public async Task<IActionResult> GetStationById(long id, CancellationToken ct)
     {
         var (_, requesterRole) = User.GetRequiredUserContext();
-        var response = await _getStationService.ExecuteAsync(id, ct);
+        var response = await _stationService.GetByIdAsync(id, ct);
 
         if (requesterRole == UserRole.Customer)
             response = response with { OperatorName = null };
@@ -89,9 +72,9 @@ public class StationController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetSpacesByStation(long id, [FromQuery] PaginationRequest pagination, CancellationToken ct)
     {
-        await _getStationService.ExecuteAsync(id, ct);
+        await _stationService.GetByIdAsync(id, ct);
 
-        var spaces = await _getAllSpacesService.ExecuteAsync(pagination, id, ct);
+        var spaces = await _spaceService.GetAllAsync(pagination, id, ct);
         return Ok(spaces);
     }
 
@@ -106,7 +89,7 @@ public class StationController : ControllerBase
     public async Task<IActionResult> Update(long id, [FromBody] UpdateStationRequest request)
     {
         var (requesterId, requesterRole) = User.GetRequiredUserContext();
-        var response = await _updateStationService.ExecuteAsync(id, request, requesterId, requesterRole);
+        var response = await _stationService.UpdateAsync(id, request, requesterId, requesterRole);
         return Ok(response);
     }
 
@@ -120,7 +103,7 @@ public class StationController : ControllerBase
     public async Task<IActionResult> ChangeStatus(long id, [FromBody] UpdateStationStatusRequest request)
     {
         var (requesterId, requesterRole) = User.GetRequiredUserContext();
-        var response = await _changeStationStatusService.ExecuteAsync(id, request, requesterId, requesterRole);
+        var response = await _stationService.ChangeStatusAsync(id, request, requesterId, requesterRole);
         return Ok(response);
     }
 
@@ -134,7 +117,7 @@ public class StationController : ControllerBase
     public async Task<IActionResult> Delete(long id)
     {
         var (requesterId, requesterRole) = User.GetRequiredUserContext();
-        await _deleteStationService.ExecuteAsync(id, requesterId, requesterRole);
+        await _stationService.DeleteAsync(id, requesterId, requesterRole);
         return NoContent();
     }
 }

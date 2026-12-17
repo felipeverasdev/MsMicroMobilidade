@@ -7,6 +7,12 @@ using Microsoft.Extensions.Logging;
 
 namespace MicroMob.Infra.Data;
 
+public class AdminSeedSettings
+{
+    public string Email { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+}
+
 public static class AdminUserSeeder
 {
     public static async Task SeedAsync(

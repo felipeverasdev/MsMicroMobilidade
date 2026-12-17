@@ -13,27 +13,11 @@ namespace MicroMob.API.Controllers;
 [Authorize]
 public class VehicleController : ControllerBase
 {
-    private readonly CreateVehicleService _createVehicleService;
-    private readonly GetAllVehiclesService _getAllVehiclesService;
-    private readonly GetVehicleService _getVehicleService;
-    private readonly UpdateVehicleService _updateVehicleService;
-    private readonly ChangeVehicleStatusService _changeVehicleStatusService;
-    private readonly DeleteVehicleService _deleteVehicleService;
+    private readonly VehicleService _vehicleService;
 
-    public VehicleController(
-        CreateVehicleService createVehicleService,
-        GetAllVehiclesService getAllVehiclesService,
-        GetVehicleService getVehicleService,
-        UpdateVehicleService updateVehicleService,
-        ChangeVehicleStatusService changeVehicleStatusService,
-        DeleteVehicleService deleteVehicleService)
+    public VehicleController(VehicleService vehicleService)
     {
-        _createVehicleService = createVehicleService;
-        _getAllVehiclesService = getAllVehiclesService;
-        _getVehicleService = getVehicleService;
-        _updateVehicleService = updateVehicleService;
-        _changeVehicleStatusService = changeVehicleStatusService;
-        _deleteVehicleService = deleteVehicleService;
+        _vehicleService = vehicleService;
     }
 
     [HttpPost]
@@ -45,7 +29,7 @@ public class VehicleController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create([FromBody] CreateVehicleRequest request)
     {
-        var response = await _createVehicleService.ExecuteAsync(request);
+        var response = await _vehicleService.CreateAsync(request);
 
         return CreatedAtAction(nameof(GetVehicleById), new { id = response.Id }, response);
     }
@@ -63,7 +47,7 @@ public class VehicleController : ControllerBase
         var (requesterId, requesterRole) = User.GetRequiredUserContext();
         long? customerViewerId = requesterRole == UserRole.Customer ? requesterId : null;
 
-        var response = await _getAllVehiclesService.ExecuteAsync(pagination, category, status, isElectric, customerViewerId, ct);
+        var response = await _vehicleService.GetAllAsync(pagination, category, status, isElectric, customerViewerId, ct);
 
         if (requesterRole == UserRole.Customer)
         {
@@ -84,7 +68,7 @@ public class VehicleController : ControllerBase
     public async Task<IActionResult> GetVehicleById(long id, CancellationToken ct)
     {
         var (requesterId, requesterRole) = User.GetRequiredUserContext();
-        var response = await _getVehicleService.ExecuteAsync(id, ct);
+        var response = await _vehicleService.GetByIdAsync(id, ct);
 
         if (requesterRole == UserRole.Customer)
         {
@@ -107,7 +91,7 @@ public class VehicleController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Update(long id, [FromBody] UpdateVehicleRequest request)
     {
-        var response = await _updateVehicleService.ExecuteAsync(id, request);
+        var response = await _vehicleService.UpdateAsync(id, request);
         return Ok(response);
     }
 
@@ -120,7 +104,7 @@ public class VehicleController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ChangeStatus(long id, [FromBody] UpdateVehicleStatusRequest request)
     {
-        var response = await _changeVehicleStatusService.ExecuteAsync(id, request);
+        var response = await _vehicleService.ChangeStatusAsync(id, request);
         return Ok(response);
     }
 
@@ -133,7 +117,7 @@ public class VehicleController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(long id)
     {
-        await _deleteVehicleService.ExecuteAsync(id);
+        await _vehicleService.DeleteAsync(id);
         return NoContent();
     }
 }

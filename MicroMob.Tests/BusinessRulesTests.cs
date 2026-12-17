@@ -17,14 +17,14 @@ public class BusinessRulesTests
     private const string ValidPasswordHash = "$2a$11$hashedpasswordvalue";
 
     [Fact]
-    public async Task CreateUserService_ForcesCustomerRoleForUnauthenticatedSelfRegistration()
+    public async Task UserService_CreateAsync_ForcesCustomerRoleForUnauthenticatedSelfRegistration()
     {
         var repository = Substitute.For<IUserRepository>();
         var hasher = Substitute.For<IPasswordHasher>();
         hasher.Hash(Arg.Any<string>()).Returns(ValidPasswordHash);
-        var service = new CreateUserService(repository, hasher, NullLogger<CreateUserService>.Instance);
+        var service = CreateUserService(repository, hasher: hasher);
 
-        var response = await service.ExecuteAsync(
+        var response = await service.CreateAsync(
             new CreateUserRequest("João Cliente", "joao@micromob.com", ValidCpf1, SampleAddressRequest(), UserRole.Operator, "Senha123"),
             requesterRole: null);
 
@@ -33,39 +33,39 @@ public class BusinessRulesTests
     }
 
     [Fact]
-    public async Task CreateUserService_AllowsAdminToCreateOperatorAndRejectsNonAdminCreators()
+    public async Task UserService_CreateAsync_AllowsAdminToCreateOperatorAndRejectsNonAdminCreators()
     {
         var repository = Substitute.For<IUserRepository>();
         var hasher = Substitute.For<IPasswordHasher>();
         hasher.Hash(Arg.Any<string>()).Returns(ValidPasswordHash);
-        var service = new CreateUserService(repository, hasher, NullLogger<CreateUserService>.Instance);
+        var service = CreateUserService(repository, hasher: hasher);
 
         var request = new CreateUserRequest("Carlos Operador", "carlos@micromob.com", ValidCpf1, SampleAddressRequest(), UserRole.Operator, "Senha123");
 
-        var created = await service.ExecuteAsync(request, requesterRole: UserRole.Admin);
+        var created = await service.CreateAsync(request, requesterRole: UserRole.Admin);
         created.Role.Should().Be(UserRole.Operator);
 
-        await FluentActions.Invoking(() => service.ExecuteAsync(request, requesterRole: UserRole.Operator))
+        await FluentActions.Invoking(() => service.CreateAsync(request, requesterRole: UserRole.Operator))
             .Should().ThrowAsync<ForbiddenException>();
-        await FluentActions.Invoking(() => service.ExecuteAsync(request, requesterRole: UserRole.Customer))
+        await FluentActions.Invoking(() => service.CreateAsync(request, requesterRole: UserRole.Customer))
             .Should().ThrowAsync<ForbiddenException>();
     }
 
     [Fact]
-    public async Task UpdateUserService_RejectsOperatorEditingAnotherUserOrChangingOwnRole()
+    public async Task UserService_UpdateAsync_RejectsOperatorEditingAnotherUserOrChangingOwnRole()
     {
         var repository = Substitute.For<IUserRepository>();
         var operatorUser = NewUser(UserRole.Operator);
         repository.GetByIdAsync(10).Returns(operatorUser);
-        var service = new UpdateUserService(repository, NullLogger<UpdateUserService>.Instance);
+        var service = CreateUserService(repository);
 
-        var updateOther = () => service.ExecuteAsync(
+        var updateOther = () => service.UpdateAsync(
             20,
             new UpdateUserRequest("Outro", "outro@micromob.com", SampleAddressRequest(), UserRole.Customer),
             requesterId: 10,
             requesterRole: UserRole.Operator);
 
-        var promoteSelf = () => service.ExecuteAsync(
+        var promoteSelf = () => service.UpdateAsync(
             10,
             new UpdateUserRequest("Operador", "maria@micromob.com", SampleAddressRequest(), UserRole.Customer),
             requesterId: 10,
@@ -76,16 +76,16 @@ public class BusinessRulesTests
     }
 
     [Fact]
-    public async Task DeleteUserService_BlocksDeletingCustomerWithVehicleInUse()
+    public async Task UserService_DeleteAsync_BlocksDeletingCustomerWithVehicleInUse()
     {
         var userRepository = Substitute.For<IUserRepository>();
         var vehicleRepository = Substitute.For<IVehicleRepository>();
         var customer = NewUser(UserRole.Customer);
         userRepository.GetByIdWithStationsAsync(15).Returns(customer);
         vehicleRepository.ExistsByCurrentUserIdAsync(15).Returns(true);
-        var service = new DeleteUserService(userRepository, vehicleRepository, NullLogger<DeleteUserService>.Instance);
+        var service = CreateUserService(userRepository, vehicleRepository);
 
-        var act = () => service.ExecuteAsync(15, 15, UserRole.Customer);
+        var act = () => service.DeleteAsync(15, 15, UserRole.Customer);
 
         await act.Should().ThrowAsync<UserException>().WithMessage("*veículo em uso*");
         await userRepository.DidNotReceive().UpdateAsync(Arg.Any<User>());
@@ -104,78 +104,75 @@ public class BusinessRulesTests
     }
 
     [Fact]
-    public async Task CreateStationService_RejectsCustomerAndOperatorCreatingStationForAnotherUser()
+    public async Task StationService_CreateAsync_RejectsCustomerAndOperatorCreatingStationForAnotherUser()
     {
         var stationRepository = Substitute.For<IStationRepository>();
         var userRepository = Substitute.For<IUserRepository>();
-        var service = new CreateStationService(stationRepository, userRepository, NullLogger<CreateStationService>.Instance);
+        var service = new StationService(stationRepository, userRepository, NullLogger<StationService>.Instance);
 
-        await FluentActions.Invoking(() => service.ExecuteAsync(StationRequest(userId: 5), requesterId: 5, requesterRole: UserRole.Customer))
+        await FluentActions.Invoking(() => service.CreateAsync(StationRequest(userId: 5), requesterId: 5, requesterRole: UserRole.Customer))
             .Should().ThrowAsync<ForbiddenException>();
 
-        await FluentActions.Invoking(() => service.ExecuteAsync(StationRequest(userId: 9), requesterId: 5, requesterRole: UserRole.Operator))
+        await FluentActions.Invoking(() => service.CreateAsync(StationRequest(userId: 9), requesterId: 5, requesterRole: UserRole.Operator))
             .Should().ThrowAsync<ForbiddenException>();
     }
 
     [Fact]
-    public async Task StationServices_EnforceOwnershipForOperatorAndAllowAdmin()
+    public async Task StationService_EnforcesOwnershipForOperatorAndAllowsAdmin()
     {
         var stationRepository = Substitute.For<IStationRepository>();
+        var userRepository = Substitute.For<IUserRepository>();
         var stationOwnedBy10 = NewStation(ownerId: 10);
         stationRepository.GetByIdWithSpacesAsync(1).Returns(stationOwnedBy10);
 
-        var updateService = new UpdateStationService(stationRepository, NullLogger<UpdateStationService>.Instance);
-        var statusService = new ChangeStationStatusService(stationRepository, NullLogger<ChangeStationStatusService>.Instance);
-        var deleteService = new DeleteStationService(stationRepository, NullLogger<DeleteStationService>.Instance);
-
+        var service = new StationService(stationRepository, userRepository, NullLogger<StationService>.Instance);
         var updateRequest = new UpdateStationRequest("Nova Estação", SampleAddressRequest(), 4, true, null, null, null);
 
-        await FluentActions.Invoking(() => updateService.ExecuteAsync(1, updateRequest, requesterId: 20, requesterRole: UserRole.Operator))
+        await FluentActions.Invoking(() => service.UpdateAsync(1, updateRequest, requesterId: 20, requesterRole: UserRole.Operator))
             .Should().ThrowAsync<ForbiddenException>();
-        await FluentActions.Invoking(() => statusService.ExecuteAsync(1, new UpdateStationStatusRequest(StationStatus.Maintenance), requesterId: 20, requesterRole: UserRole.Operator))
+        await FluentActions.Invoking(() => service.ChangeStatusAsync(1, new UpdateStationStatusRequest(StationStatus.Maintenance), requesterId: 20, requesterRole: UserRole.Operator))
             .Should().ThrowAsync<ForbiddenException>();
-        await FluentActions.Invoking(() => deleteService.ExecuteAsync(1, requesterId: 20, requesterRole: UserRole.Operator))
+        await FluentActions.Invoking(() => service.DeleteAsync(1, requesterId: 20, requesterRole: UserRole.Operator))
             .Should().ThrowAsync<ForbiddenException>();
 
-        var updatedByOwner = await updateService.ExecuteAsync(1, updateRequest, requesterId: 10, requesterRole: UserRole.Operator);
+        var updatedByOwner = await service.UpdateAsync(1, updateRequest, requesterId: 10, requesterRole: UserRole.Operator);
         updatedByOwner.Name.Should().Be("Nova Estação");
 
-        await deleteService.ExecuteAsync(1, requesterId: 1, requesterRole: UserRole.Admin);
+        await service.DeleteAsync(1, requesterId: 1, requesterRole: UserRole.Admin);
         stationOwnedBy10.IsActive.Should().BeFalse();
     }
 
     [Fact]
-    public async Task SpaceManagementServices_EnforceStationOwnershipForOperator()
+    public async Task SpaceService_EnforcesStationOwnershipForOperator()
     {
         var spaceRepository = Substitute.For<ISpaceRepository>();
         var stationRepository = Substitute.For<IStationRepository>();
+        var vehicleRepository = Substitute.For<IVehicleRepository>();
         var stationOwnedBy10 = NewStation(ownerId: 10);
         var space = NewSpaceInStation(stationOwnedBy10, "A-01");
 
         stationRepository.GetByIdWithSpacesAsync(1).Returns(stationOwnedBy10);
         spaceRepository.GetByIdAsync(5).Returns(space);
 
-        var createService = new CreateSpaceService(spaceRepository, stationRepository, NullLogger<CreateSpaceService>.Instance);
-        var updateService = new UpdateSpaceService(spaceRepository, NullLogger<UpdateSpaceService>.Instance);
-        var deleteService = new DeleteSpaceService(spaceRepository, NullLogger<DeleteSpaceService>.Instance);
+        var service = new SpaceService(spaceRepository, stationRepository, vehicleRepository, NullLogger<SpaceService>.Instance);
 
-        await FluentActions.Invoking(() => createService.ExecuteAsync(
+        await FluentActions.Invoking(() => service.CreateAsync(
                 new CreateSpaceRequest(1, "B-01", SpaceType.Shared, null, false),
                 requesterId: 20,
                 requesterRole: UserRole.Operator))
             .Should().ThrowAsync<ForbiddenException>();
 
-        await FluentActions.Invoking(() => updateService.ExecuteAsync(
+        await FluentActions.Invoking(() => service.UpdateAsync(
                 5,
                 new UpdateSpaceRequest("A-02", SpaceType.Shared, null, false),
                 requesterId: 20,
                 requesterRole: UserRole.Operator))
             .Should().ThrowAsync<ForbiddenException>();
 
-        await FluentActions.Invoking(() => deleteService.ExecuteAsync(5, requesterId: 20, requesterRole: UserRole.Operator))
+        await FluentActions.Invoking(() => service.DeleteAsync(5, requesterId: 20, requesterRole: UserRole.Operator))
             .Should().ThrowAsync<ForbiddenException>();
 
-        await deleteService.ExecuteAsync(5, requesterId: 10, requesterRole: UserRole.Operator);
+        await service.DeleteAsync(5, requesterId: 10, requesterRole: UserRole.Operator);
         space.IsActive.Should().BeFalse();
     }
 
@@ -196,6 +193,7 @@ public class BusinessRulesTests
         secondOccupiedSpace.Occupy(vehicle2);
 
         var spaceRepository = Substitute.For<ISpaceRepository>();
+        var stationRepository = Substitute.For<IStationRepository>();
         var vehicleRepository = Substitute.For<IVehicleRepository>();
 
         spaceRepository.GetByIdAsync(1).Returns(originSpace);
@@ -206,34 +204,33 @@ public class BusinessRulesTests
         vehicleRepository.GetByIdAsync(102).Returns(vehicle2);
         vehicleRepository.ExistsByCurrentUserIdAsync(customerId).Returns(false, true, false);
 
-        var releaseService = new ReleaseSpaceService(spaceRepository, vehicleRepository, NullLogger<ReleaseSpaceService>.Instance);
-        var occupyService = new OccupySpaceService(spaceRepository, vehicleRepository, NullLogger<OccupySpaceService>.Instance);
+        var service = new SpaceService(spaceRepository, stationRepository, vehicleRepository, NullLogger<SpaceService>.Instance);
 
-        var released = await releaseService.ExecuteAsync(1, customerId, UserRole.Customer);
+        var released = await service.ReleaseAsync(1, customerId, UserRole.Customer);
         released.IsOccupied.Should().BeFalse();
         vehicle1.Status.Should().Be(VehicleStatus.InUse);
         vehicle1.CurrentUserId.Should().Be(customerId);
 
-        await FluentActions.Invoking(() => releaseService.ExecuteAsync(4, customerId, UserRole.Customer))
+        await FluentActions.Invoking(() => service.ReleaseAsync(4, customerId, UserRole.Customer))
             .Should().ThrowAsync<SpaceException>().WithMessage("*já possui um veículo em uso*");
 
-        await FluentActions.Invoking(() => occupyService.ExecuteAsync(3, new OccupySpaceRequest(102), customerId, UserRole.Customer))
+        await FluentActions.Invoking(() => service.OccupyAsync(3, new OccupySpaceRequest(102), customerId, UserRole.Customer))
             .Should().ThrowAsync<ForbiddenException>();
 
-        var returnedToOtherStation = await occupyService.ExecuteAsync(3, new OccupySpaceRequest(101), customerId, UserRole.Customer);
+        var returnedToOtherStation = await service.OccupyAsync(3, new OccupySpaceRequest(101), customerId, UserRole.Customer);
         returnedToOtherStation.IsOccupied.Should().BeTrue();
         vehicle1.Status.Should().Be(VehicleStatus.Available);
         vehicle1.CurrentUserId.Should().BeNull();
         vehicle1.CurrentSpace.Should().BeSameAs(otherStationFreeSpace);
 
-        await releaseService.ExecuteAsync(3, customerId, UserRole.Customer);
-        var returnedToSameStationOtherSpace = await occupyService.ExecuteAsync(2, new OccupySpaceRequest(101), customerId, UserRole.Customer);
+        await service.ReleaseAsync(3, customerId, UserRole.Customer);
+        var returnedToSameStationOtherSpace = await service.OccupyAsync(2, new OccupySpaceRequest(101), customerId, UserRole.Customer);
         returnedToSameStationOtherSpace.IsOccupied.Should().BeTrue();
         vehicle1.CurrentSpace.Should().BeSameAs(sameStationFreeSpace);
     }
 
     [Fact]
-    public async Task OccupyAndRelease_RejectsOperatorOnOtherOperatorsStationAndBlocksParkingInUseVehicle()
+    public async Task SpaceService_RejectsOperatorOnOtherOperatorsStationAndBlocksParkingInUseVehicle()
     {
         var stationOwnedBy10 = NewStation(ownerId: 10);
         var occupiedSpace = NewSpaceInStation(stationOwnedBy10, "A-01");
@@ -247,23 +244,33 @@ public class BusinessRulesTests
         tempSpace.ReleaseForCustomer(99);
 
         var spaceRepository = Substitute.For<ISpaceRepository>();
+        var stationRepository = Substitute.For<IStationRepository>();
         var vehicleRepository = Substitute.For<IVehicleRepository>();
         spaceRepository.GetByIdAsync(1).Returns(occupiedSpace);
         spaceRepository.GetByIdAsync(2).Returns(freeSpace);
         vehicleRepository.GetByIdAsync(20).Returns(rentedVehicle);
 
-        var releaseService = new ReleaseSpaceService(spaceRepository, vehicleRepository, NullLogger<ReleaseSpaceService>.Instance);
-        var occupyService = new OccupySpaceService(spaceRepository, vehicleRepository, NullLogger<OccupySpaceService>.Instance);
+        var service = new SpaceService(spaceRepository, stationRepository, vehicleRepository, NullLogger<SpaceService>.Instance);
 
-        await FluentActions.Invoking(() => releaseService.ExecuteAsync(1, requesterId: 20, requesterRole: UserRole.Operator))
+        await FluentActions.Invoking(() => service.ReleaseAsync(1, requesterId: 20, requesterRole: UserRole.Operator))
             .Should().ThrowAsync<ForbiddenException>();
 
-        await FluentActions.Invoking(() => occupyService.ExecuteAsync(2, new OccupySpaceRequest(20), requesterId: 20, requesterRole: UserRole.Operator))
+        await FluentActions.Invoking(() => service.OccupyAsync(2, new OccupySpaceRequest(20), requesterId: 20, requesterRole: UserRole.Operator))
             .Should().ThrowAsync<ForbiddenException>();
 
-        await FluentActions.Invoking(() => occupyService.ExecuteAsync(2, new OccupySpaceRequest(20), requesterId: 10, requesterRole: UserRole.Operator))
+        await FluentActions.Invoking(() => service.OccupyAsync(2, new OccupySpaceRequest(20), requesterId: 10, requesterRole: UserRole.Operator))
             .Should().ThrowAsync<SpaceException>().WithMessage("*em uso por um cliente*");
     }
+
+    private static UserService CreateUserService(
+        IUserRepository userRepository,
+        IVehicleRepository? vehicleRepository = null,
+        IPasswordHasher? hasher = null)
+        => new(
+            userRepository,
+            vehicleRepository ?? Substitute.For<IVehicleRepository>(),
+            hasher ?? Substitute.For<IPasswordHasher>(),
+            NullLogger<UserService>.Instance);
 
     private static Address SampleAddress() =>
         Address.Create("Rua A", "1", "Centro", "Curitiba", "PR", "80000123");
