@@ -1,3 +1,4 @@
+using System.Text;
 using MicroMob.Core.Domain.Entities;
 using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Interfaces;
@@ -107,6 +108,39 @@ public class SpaceService
         catch (Exception ex)
         {
             _logger.LogError(ex, "An unexpected error occurred while fetching parking spaces");
+            throw;
+        }
+    }
+
+    public async Task<byte[]> ExportCsvAsync(long? stationId = null, CancellationToken ct = default)
+    {
+        try
+        {
+            _logger.LogDebug("Exporting parking spaces CSV (StationId: {StationId})", stationId);
+
+            var spaces = await _spaceRepository.GetAllForExportAsync(stationId, ct);
+            var builder = new StringBuilder();
+            builder.AppendLine(CsvHelper.BuildLine("Estação", "Código", "Tipo", "Veículo Permitido", "Ponto de Recarga", "Situação", "Veículo Estacionado"));
+
+            foreach (var space in spaces)
+            {
+                var allowed = space.SpaceType == SpaceType.Shared ? "Todos" : space.AllowedVehicleType?.ToString() ?? string.Empty;
+                var charging = space.HasChargingPoint ? "Sim" : "Não";
+                var status = space.IsOccupied ? "Ocupada" : "Livre";
+                var parked = space.ParkedVehicle is not null ? $"{space.ParkedVehicle.Model} ({space.ParkedVehicle.SerialCode})" : string.Empty;
+
+                builder.AppendLine(CsvHelper.BuildLine(space.Station?.Name ?? "Desconhecida", space.Code, space.SpaceType, allowed, charging, status, parked));
+            }
+
+            return CsvHelper.ToUtf8Bytes(builder);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An unexpected error occurred while exporting parking spaces CSV");
             throw;
         }
     }

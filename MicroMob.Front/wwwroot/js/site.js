@@ -113,6 +113,33 @@ function setIconButton(button, iconClass, label) {
     button.replaceChildren(createIconNode(iconClass));
 }
 
+async function downloadCsv(url, params, filename) {
+    try {
+        const response = await api.get(url, { params, responseType: "blob" });
+        const blobUrl = URL.createObjectURL(response.data);
+        const link = document.createElement("a");
+        link.href = blobUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(blobUrl);
+        showMessage("Exportação CSV concluída.");
+    } catch (error) {
+        if (error?.response?.data instanceof Blob) {
+            try {
+                const parsed = JSON.parse(await error.response.data.text());
+                if (parsed?.detail) {
+                    showMessage(parsed.detail, "danger");
+                    return;
+                }
+            } catch {
+            }
+        }
+        showMessage(getErrorMessage(error), "danger");
+    }
+}
+
 function decodeJwtPayload(token) {
     try {
         const payloadPart = token.split(".")[1];

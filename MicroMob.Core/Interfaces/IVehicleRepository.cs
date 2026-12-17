@@ -11,6 +11,7 @@ public interface IVehicleRepository
     Task<bool> ExistsBySerialCodeExcludingIdAsync(string serialCode, long excludedId, CancellationToken ct = default);
     Task<bool> ExistsByCurrentUserIdAsync(long userId, CancellationToken ct = default);
     Task<(IReadOnlyCollection<Vehicle> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, VehicleType? category = null, VehicleStatus? status = null, bool? isElectric = null, long? customerViewerId = null, CancellationToken ct = default);
+    Task<IReadOnlyCollection<Vehicle>> GetAllForExportAsync(VehicleType? category = null, VehicleStatus? status = null, bool? isElectric = null, long? customerViewerId = null, CancellationToken ct = default);
     Task<Vehicle?> GetByIdAsync(long id, CancellationToken ct = default);
     Task<Vehicle?> GetByCurrentUserIdAsync(long userId, CancellationToken ct = default);
     Task UpdateAsync(Vehicle vehicle);

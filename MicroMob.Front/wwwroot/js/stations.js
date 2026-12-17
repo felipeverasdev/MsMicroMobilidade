@@ -312,6 +312,8 @@ stationsSection.addEventListener("click", (event) => {
 
     if (button.dataset.action === "reload-stations") {
         loadStations();
+    } else if (button.dataset.action === "export-stations") {
+        downloadCsv("/api/v1/stations/export", {}, "estacoes.csv");
     } else if (button.dataset.action === "delete-station") {
         deleteStation(button.dataset.id, button.dataset.name);
     } else if (button.dataset.action === "clear-station-search") {

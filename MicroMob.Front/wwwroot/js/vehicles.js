@@ -283,6 +283,12 @@ vehiclesSection.addEventListener("click", (event) => {
 
     if (button.dataset.action === "reload-vehicles") {
         loadVehicles();
+    } else if (button.dataset.action === "export-vehicles") {
+        const params = {};
+        if (vehiclesFilterCategory?.value) params.category = vehiclesFilterCategory.value;
+        if (vehiclesFilterStatus?.value) params.status = vehiclesFilterStatus.value;
+        if (vehiclesFilterElectric?.value) params.isElectric = vehiclesFilterElectric.value;
+        downloadCsv("/api/v1/vehicles/export", params, "veiculos.csv");
     } else if (button.dataset.action === "edit-vehicle") {
         startEditVehicle(button.dataset.id);
     } else if (button.dataset.action === "cancel-edit-vehicle") {

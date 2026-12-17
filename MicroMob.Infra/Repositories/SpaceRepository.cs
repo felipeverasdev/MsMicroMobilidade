@@ -42,6 +42,16 @@ public class SpaceRepository : ISpaceRepository
         return (items, totalCount);
     }
 
+    public async Task<IReadOnlyCollection<Space>> GetAllForExportAsync(long? stationId = null, CancellationToken ct = default)
+    {
+        var query = _context.Spaces.AsNoTracking();
+
+        if (stationId.HasValue)
+            query = query.Where(s => s.StationId == stationId.Value);
+
+        return await query.Include(s => s.Station).Include(s => s.ParkedVehicle).OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).ToListAsync(ct);
+    }
+
     public async Task<Space?> GetByIdAsync(long id, CancellationToken ct = default) => await _context.Spaces
             .Include(s => s.Station).Include(s => s.ParkedVehicle).FirstOrDefaultAsync(s => s.Id == id, ct);
 

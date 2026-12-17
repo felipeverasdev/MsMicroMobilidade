@@ -1,3 +1,4 @@
+using System.Text;
 using MicroMob.Core.Domain.Entities;
 using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Interfaces;
@@ -88,6 +89,50 @@ public class VehicleService
         catch (Exception ex)
         {
             _logger.LogError(ex, "An unexpected error occurred while fetching vehicles");
+            throw;
+        }
+    }
+
+    public async Task<byte[]> ExportCsvAsync(VehicleType? category = null, VehicleStatus? status = null, bool? isElectric = null,
+        long? customerViewerId = null, CancellationToken ct = default)
+    {
+        try
+        {
+            if (category.HasValue && !Enum.IsDefined(category.Value))
+                throw new VehicleException("A categoria informada para filtro é inválida.", nameof(category));
+
+            if (status.HasValue && !Enum.IsDefined(status.Value))
+                throw new VehicleException("O status informado para filtro é inválido.", nameof(status));
+
+            _logger.LogDebug("Exporting vehicles CSV with filters Category={Category}, Status={Status}, IsElectric={IsElectric}", category, status, isElectric);
+
+            var vehicles = await _vehicleRepository.GetAllForExportAsync(category, status, isElectric, customerViewerId, ct);
+            var builder = new StringBuilder();
+            builder.AppendLine(CsvHelper.BuildLine("Modelo", "Número de Série", "Categoria", "Elétrico", "Bateria (%)", "Status", "Vaga Atual"));
+
+            foreach (var vehicle in vehicles)
+            {
+                var electric = vehicle.IsElectric ? "Sim" : "Não";
+                var battery = vehicle.BatteryLevel?.ToString() ?? string.Empty;
+                var currentSpace = vehicle.CurrentSpace?.Code ?? string.Empty;
+
+                builder.AppendLine(CsvHelper.BuildLine(vehicle.Model, vehicle.SerialCode, vehicle.Category, electric, battery, vehicle.Status, currentSpace));
+            }
+
+            return CsvHelper.ToUtf8Bytes(builder);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (VehicleException ex)
+        {
+            _logger.LogWarning("Invalid filter while exporting vehicles CSV on field {Field}", ex.ParamName);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An unexpected error occurred while exporting vehicles CSV");
             throw;
         }
     }

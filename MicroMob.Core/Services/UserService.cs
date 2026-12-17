@@ -1,3 +1,4 @@
+using System.Text;
 using MicroMob.Core.Domain.Entities;
 using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Domain.ValueObjects;
@@ -119,6 +120,43 @@ public class UserService
         catch (Exception ex)
         {
             _logger.LogError(ex, "An unexpected error occurred while fetching users");
+            throw;
+        }
+    }
+
+    public async Task<byte[]> ExportCsvAsync(UserRole? role = null, UserStatus? status = null, CancellationToken ct = default)
+    {
+        try
+        {
+            if (role.HasValue && !Enum.IsDefined(role.Value))
+                throw new UserException("A função informada no filtro é inválida.", nameof(role));
+
+            if (status.HasValue && !Enum.IsDefined(status.Value))
+                throw new UserException("O status informado no filtro é inválido.", nameof(status));
+
+            _logger.LogDebug("Exporting users CSV with filters Role={UserRole}, Status={UserStatus}", role, status);
+
+            var users = await _userRepository.GetAllForExportAsync(role, status, ct);
+            var builder = new StringBuilder();
+            builder.AppendLine(CsvHelper.BuildLine("Nome", "E-mail", "CPF", "Função", "Status", "Cidade", "UF"));
+
+            foreach (var user in users)
+                builder.AppendLine(CsvHelper.BuildLine(user.FullName, user.Email.Value, user.Cpf.Masked, user.Role, user.Status, user.Address.City, user.Address.State));
+
+            return CsvHelper.ToUtf8Bytes(builder);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (UserException ex)
+        {
+            _logger.LogWarning("Invalid filter while exporting users CSV on field {Field}", ex.ParamName);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An unexpected error occurred while exporting users CSV");
             throw;
         }
     }

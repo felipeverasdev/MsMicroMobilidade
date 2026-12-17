@@ -434,6 +434,10 @@ spacesSection.addEventListener("click", (event) => {
 
     if (action === "reload-spaces") {
         loadSpaces();
+    } else if (action === "export-spaces") {
+        const params = {};
+        if (spacesFilterStation?.value) params.stationId = spacesFilterStation.value;
+        downloadCsv("/api/v1/spaces/export", params, "vagas.csv");
     } else if (action === "occupy-space") {
         occupySpace(id, code, button.closest("tr"));
     } else if (action === "release-space") {

@@ -56,6 +56,19 @@ public class VehicleController : ControllerBase
         return Ok(response);
     }
 
+    [HttpGet("export")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ExportCsv([FromQuery] VehicleType? category = null, [FromQuery] VehicleStatus? status = null,
+        [FromQuery] bool? isElectric = null, CancellationToken ct = default)
+    {
+        var (requesterId, requesterRole) = User.GetRequiredUserContext();
+        long? customerViewerId = requesterRole == UserRole.Customer ? requesterId : null;
+        var bytes = await _vehicleService.ExportCsvAsync(category, status, isElectric, customerViewerId, ct);
+        return File(bytes, "text/csv; charset=utf-8", "veiculos.csv");
+    }
+
     [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(VehicleResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]

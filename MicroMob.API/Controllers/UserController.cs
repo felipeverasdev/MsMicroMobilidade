@@ -46,6 +46,18 @@ public class UserController : ControllerBase
         return Ok(response);
     }
 
+    [HttpGet("export")]
+    [Authorize(Roles = "Operator,Admin")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ExportCsv([FromQuery] UserRole? role = null, [FromQuery] UserStatus? status = null, CancellationToken ct = default)
+    {
+        var bytes = await _userService.ExportCsvAsync(role, status, ct);
+        return File(bytes, "text/csv; charset=utf-8", "usuarios.csv");
+    }
+
     [HttpGet("{id:long}")]
     [Authorize]
     [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
