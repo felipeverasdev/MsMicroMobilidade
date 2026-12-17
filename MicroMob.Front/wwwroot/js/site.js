@@ -44,6 +44,75 @@ const USER_STATUS = {
     Inactive: "Inativo"
 };
 
+const VEHICLE_TYPE_ICONS = {
+    Bicycle: "bi-bicycle",
+    Scooter: "bi-scooter"
+};
+
+const SPACE_TYPE_ICONS = {
+    Normal: "bi-p-square",
+    Shared: "bi-grid"
+};
+
+const STATION_STATUS_ICONS = {
+    Active: "bi-check-circle-fill text-success",
+    Maintenance: "bi-wrench-adjustable-circle-fill text-warning",
+    Inactive: "bi-x-circle-fill text-secondary"
+};
+
+const VEHICLE_STATUS_ICONS = {
+    Available: "bi-check-circle-fill text-success",
+    Reserved: "bi-bookmark-fill text-info",
+    InUse: "bi-play-circle-fill text-primary",
+    Maintenance: "bi-wrench-adjustable-circle-fill text-warning"
+};
+
+const USER_ROLE_ICONS = {
+    Admin: "bi-shield-lock-fill text-danger",
+    Operator: "bi-person-badge-fill text-primary",
+    Customer: "bi-person-fill text-secondary"
+};
+
+function createIconNode(iconClass) {
+    const icon = document.createElement("i");
+    icon.className = `bi ${iconClass}`;
+    icon.setAttribute("aria-hidden", "true");
+    return icon;
+}
+
+function renderIconIndicator(container, iconClasses, label, visibleSuffix = "") {
+    container.replaceChildren();
+    const wrapper = document.createElement("span");
+    wrapper.className = "icon-indicator";
+    wrapper.title = label;
+
+    const classes = Array.isArray(iconClasses) ? iconClasses : [iconClasses];
+    for (const iconClass of classes) {
+        wrapper.appendChild(createIconNode(iconClass));
+    }
+
+    if (visibleSuffix) {
+        const suffix = document.createElement("span");
+        suffix.className = "small";
+        suffix.setAttribute("aria-hidden", "true");
+        suffix.textContent = visibleSuffix;
+        wrapper.appendChild(suffix);
+    }
+
+    const srOnly = document.createElement("span");
+    srOnly.className = "visually-hidden";
+    srOnly.textContent = label;
+    wrapper.appendChild(srOnly);
+
+    container.appendChild(wrapper);
+}
+
+function setIconButton(button, iconClass, label) {
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    button.replaceChildren(createIconNode(iconClass));
+}
+
 function decodeJwtPayload(token) {
     try {
         const payloadPart = token.split(".")[1];

@@ -10,14 +10,16 @@
             <h1 id="dashboard-heading">Dashboard</h1>
             <p class="mb-0">Visão geral da operação de micromobilidade.</p>
         </div>
-        <button type="button" class="btn btn-outline-secondary" data-action="reload-dashboard">Atualizar métricas</button>
+        <button type="button" class="btn btn-outline-secondary" data-action="reload-dashboard" aria-label="Atualizar métricas" title="Atualizar métricas">
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+        </button>
     </div>
 
     <div id="dashboard-metrics" class="row g-3" aria-live="polite">
         <div class="col-sm-6 col-xl-3" data-staff-only hidden>
             <article class="card h-100">
                 <div class="card-body">
-                    <h2 class="h6 card-title">Usuários cadastrados</h2>
+                    <h2 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-people text-primary" aria-hidden="true"></i>Usuários cadastrados</h2>
                     <p class="display-6 mb-0" data-metric="users">—</p>
                 </div>
             </article>
@@ -25,7 +27,7 @@
         <div class="col-sm-6 col-xl-3" data-customer-only hidden>
             <article class="card h-100">
                 <div class="card-body">
-                    <h2 class="h6 card-title">Meu veículo em uso</h2>
+                    <h2 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-scooter text-primary" aria-hidden="true"></i>Meu veículo em uso</h2>
                     <p class="h5 mb-0 mt-2" data-metric="myVehicle">—</p>
                 </div>
             </article>
@@ -33,7 +35,7 @@
         <div class="col-sm-6 col-xl-3">
             <article class="card h-100">
                 <div class="card-body">
-                    <h2 class="h6 card-title">Estações ativas</h2>
+                    <h2 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-ev-station text-success" aria-hidden="true"></i>Estações ativas</h2>
                     <p class="display-6 mb-0" data-metric="stations">—</p>
                 </div>
             </article>
@@ -41,7 +43,7 @@
         <div class="col-sm-6 col-xl-3">
             <article class="card h-100">
                 <div class="card-body">
-                    <h2 class="h6 card-title">Vagas ocupadas</h2>
+                    <h2 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-lock-fill text-danger" aria-hidden="true"></i>Vagas ocupadas</h2>
                     <p class="display-6 mb-0" data-metric="occupiedSpaces">—</p>
                 </div>
             </article>
@@ -49,7 +51,7 @@
         <div class="col-sm-6 col-xl-3">
             <article class="card h-100">
                 <div class="card-body">
-                    <h2 class="h6 card-title">Vagas disponíveis</h2>
+                    <h2 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>Vagas disponíveis</h2>
                     <p class="display-6 mb-0" data-metric="availableSpaces">—</p>
                 </div>
             </article>

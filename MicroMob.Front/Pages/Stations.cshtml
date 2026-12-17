@@ -10,7 +10,9 @@
 <section id="stations" class="mb-5" aria-labelledby="stations-heading">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 id="stations-heading" class="h4 mb-0">Gerenciamento de estações</h2>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-stations">Atualizar</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-stations" aria-label="Atualizar lista de estações" title="Atualizar estações">
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+        </button>
     </div>
 
     <details class="border rounded p-3 mb-3" data-staff-only hidden>
@@ -124,7 +126,9 @@
                 </select>
             </div>
             <div class="col-sm-4 col-md-2">
-                <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-action="clear-station-search">Limpar</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-action="clear-station-search" aria-label="Limpar filtros de estações" title="Limpar filtros">
+                    <i class="bi bi-eraser" aria-hidden="true"></i>
+                </button>
             </div>
         </form>
     </search>
@@ -150,10 +154,10 @@
                 <tr>
                     <th scope="col">Nome</th>
                     <th scope="col" data-staff-only hidden>Operador(a)</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Vagas (Livres/Cad./Cap.)</th>
-                    <th scope="col">Horário</th>
-                    <th scope="col" data-staff-only hidden>Ações</th>
+                    <th scope="col" class="icon-cell">Status</th>
+                    <th scope="col" class="icon-cell">Vagas (Livres/Cad./Cap.)</th>
+                    <th scope="col" class="icon-cell">Horário</th>
+                    <th scope="col" class="icon-cell" data-staff-only hidden>Ações</th>
                 </tr>
             </thead>
             <tbody id="stations-tbody"></tbody>
@@ -176,11 +180,13 @@
     <tr>
         <td data-field="name"></td>
         <td data-field="operator" data-staff-only></td>
-        <td data-field="status"></td>
-        <td data-field="capacity"></td>
-        <td data-field="schedule"></td>
-        <td data-field="actions" data-staff-only>
-            <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete-station">Excluir</button>
+        <td data-field="status" class="icon-cell"></td>
+        <td data-field="capacity" class="icon-cell"></td>
+        <td data-field="schedule" class="icon-cell"></td>
+        <td data-field="actions" class="icon-cell" data-staff-only>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete-station" aria-label="Excluir estação" title="Excluir estação">
+                <i class="bi bi-trash" aria-hidden="true"></i>
+            </button>
         </td>
     </tr>
 </template>

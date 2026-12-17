@@ -55,13 +55,16 @@ function renderUsers() {
 
         row.querySelector('[data-field="fullName"]').textContent = user.fullName;
         row.querySelector('[data-field="email"]').textContent = user.email;
-        row.querySelector('[data-field="role"]').textContent = USER_ROLES[user.role] || user.role;
+
+        const roleLabel = USER_ROLES[user.role] || user.role;
+        const roleIcon = USER_ROLE_ICONS[user.role] || "bi-person-fill text-secondary";
+        renderIconIndicator(row.querySelector('[data-field="role"]'), roleIcon, roleLabel);
 
         const deleteButton = row.querySelector('[data-action="delete-user"]');
         if (canDelete) {
             deleteButton.dataset.id = user.id;
             deleteButton.dataset.self = String(isSelf);
-            deleteButton.textContent = isSelf ? "Excluir minha conta" : "Excluir";
+            setIconButton(deleteButton, isSelf ? "bi-person-x" : "bi-trash", isSelf ? "Excluir minha conta" : "Excluir usuário");
         } else {
             const cell = deleteButton.parentElement;
             deleteButton.remove();

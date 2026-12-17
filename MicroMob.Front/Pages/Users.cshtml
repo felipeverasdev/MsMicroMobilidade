@@ -10,7 +10,9 @@
 <section id="users" class="mb-5" aria-labelledby="users-heading">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 id="users-heading" class="h4 mb-0">Gerenciamento de Usuários</h2>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-users">Atualizar lista</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-users" aria-label="Atualizar lista de usuários" title="Atualizar lista">
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+        </button>
     </div>
 
     <details class="border rounded p-3 mb-3" data-admin-only hidden>
@@ -127,7 +129,9 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-action="clear-user-search">Limpar</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-action="clear-user-search" aria-label="Limpar filtros de usuários" title="Limpar filtros">
+                    <i class="bi bi-eraser" aria-hidden="true"></i>
+                </button>
             </div>
         </form>
     </search>
@@ -153,8 +157,8 @@
                 <tr>
                     <th scope="col">Nome</th>
                     <th scope="col">E-mail</th>
-                    <th scope="col">Função</th>
-                    <th scope="col">Ações</th>
+                    <th scope="col" class="icon-cell">Função</th>
+                    <th scope="col" class="icon-cell">Ações</th>
                 </tr>
             </thead>
             <tbody id="users-tbody"></tbody>
@@ -177,9 +181,11 @@
     <tr>
         <td data-field="fullName"></td>
         <td data-field="email"></td>
-        <td data-field="role"></td>
-        <td>
-            <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete-user">Excluir</button>
+        <td data-field="role" class="icon-cell"></td>
+        <td class="icon-cell">
+            <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete-user" aria-label="Excluir usuário" title="Excluir usuário">
+                <i class="bi bi-trash" aria-hidden="true"></i>
+            </button>
         </td>
     </tr>
 </template>

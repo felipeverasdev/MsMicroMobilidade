@@ -101,18 +101,37 @@ function renderVehicles() {
 
         row.querySelector('[data-field="model"]').textContent = vehicle.model;
         row.querySelector('[data-field="serialCode"]').textContent = vehicle.serialCode;
-        row.querySelector('[data-field="category"]').textContent = VEHICLE_TYPES[vehicle.category] || vehicle.category;
-        row.querySelector('[data-field="electric"]').textContent = vehicle.isElectric
-            ? `Sim (${vehicle.batteryLevel}%)` : "Não";
-        row.querySelector('[data-field="status"]').textContent = VEHICLE_STATUS[vehicle.status] || vehicle.status;
+
+        const categoryLabel = VEHICLE_TYPES[vehicle.category] || vehicle.category;
+        const categoryIcon = VEHICLE_TYPE_ICONS[vehicle.category] || "bi-question-circle";
+        renderIconIndicator(row.querySelector('[data-field="category"]'), categoryIcon, categoryLabel);
+
+        const electricCell = row.querySelector('[data-field="electric"]');
+        if (vehicle.isElectric) {
+            const battery = vehicle.batteryLevel ?? 0;
+            const batteryIcon = battery >= 70
+                ? "bi-battery-full text-success"
+                : (battery >= 30 ? "bi-battery-half text-warning" : "bi-battery text-danger");
+            renderIconIndicator(electricCell, batteryIcon, `Veículo elétrico, bateria em ${battery}%`, `${battery}%`);
+        } else {
+            renderIconIndicator(electricCell, "bi-dash-lg text-muted", "Não elétrico");
+        }
+
+        const statusLabel = VEHICLE_STATUS[vehicle.status] || vehicle.status;
+        const statusIcon = VEHICLE_STATUS_ICONS[vehicle.status] || "bi-question-circle text-muted";
+        renderIconIndicator(row.querySelector('[data-field="status"]'), statusIcon, statusLabel);
+
         row.querySelector('[data-field="currentSpace"]').textContent = vehicle.currentSpaceCode
             || (vehicle.currentUserId && vehicle.currentUserId === currentUserId ? "Em uso por você" : "—");
 
         actionsCell.hidden = !isStaff;
         if (isStaff) {
+            const label = `${vehicle.model} (${vehicle.serialCode})`;
             editButton.dataset.id = vehicle.id;
             deleteButton.dataset.id = vehicle.id;
-            deleteButton.dataset.label = `${vehicle.model} (${vehicle.serialCode})`;
+            deleteButton.dataset.label = label;
+            setIconButton(editButton, "bi-pencil", `Editar veículo ${label}`);
+            setIconButton(deleteButton, "bi-trash", `Excluir veículo ${label}`);
         }
 
         vehiclesTbody.appendChild(row);

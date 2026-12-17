@@ -136,12 +136,36 @@ function renderSpaces() {
         const row = spaceRowTemplate.content.cloneNode(true);
         row.querySelector('[data-field="stationName"]').textContent = space.stationName;
         row.querySelector('[data-field="code"]').textContent = space.code;
-        row.querySelector('[data-field="spaceType"]').textContent = SPACE_TYPES[space.spaceType] || space.spaceType;
-        row.querySelector('[data-field="allowedVehicleType"]').textContent = space.spaceType === "Shared" ? "Todos"
-            : (VEHICLE_TYPES[space.allowedVehicleType] || space.allowedVehicleType);
-        row.querySelector('[data-field="hasChargingPoint"]').textContent = space.hasChargingPoint ? "Sim" : "Não";
-        row.querySelector('[data-field="status"]').textContent = space.isOccupied && space.parkedVehicle
-            ? `Ocupada (${space.parkedVehicle.model} - ${space.parkedVehicle.serialCode})` : (space.isOccupied ? "Ocupada" : "Livre");
+
+        const spaceTypeLabel = SPACE_TYPES[space.spaceType] || space.spaceType;
+        const spaceTypeIcon = SPACE_TYPE_ICONS[space.spaceType] || "bi-p-square";
+        renderIconIndicator(row.querySelector('[data-field="spaceType"]'), spaceTypeIcon, spaceTypeLabel);
+
+        const allowedCell = row.querySelector('[data-field="allowedVehicleType"]');
+        if (space.spaceType === "Shared") {
+            renderIconIndicator(allowedCell, ["bi-bicycle", "bi-scooter"], "Bicicleta e Patinete");
+        } else {
+            const allowedLabel = VEHICLE_TYPES[space.allowedVehicleType] || space.allowedVehicleType;
+            const allowedIcon = VEHICLE_TYPE_ICONS[space.allowedVehicleType] || "bi-question-circle";
+            renderIconIndicator(allowedCell, allowedIcon, allowedLabel);
+        }
+
+        const chargingCell = row.querySelector('[data-field="hasChargingPoint"]');
+        renderIconIndicator(
+            chargingCell,
+            space.hasChargingPoint ? "bi-lightning-charge-fill text-warning" : "bi-dash-lg text-muted",
+            space.hasChargingPoint ? "Possui ponto de recarga elétrica" : "Sem ponto de recarga elétrica"
+        );
+
+        const statusCell = row.querySelector('[data-field="status"]');
+        if (space.isOccupied && space.parkedVehicle) {
+            const vehicleInfo = `${space.parkedVehicle.model} (${space.parkedVehicle.serialCode})`;
+            renderIconIndicator(statusCell, "bi-lock-fill text-danger", `Ocupada por ${vehicleInfo}`, vehicleInfo);
+        } else if (space.isOccupied) {
+            renderIconIndicator(statusCell, "bi-lock-fill text-danger", "Ocupada");
+        } else {
+            renderIconIndicator(statusCell, "bi-check-circle-fill text-success", "Livre");
+        }
 
         const vehicleSelect = row.querySelector("[data-vehicle-select]");
         const occupyButton = row.querySelector('[data-action="occupy-space"]');
@@ -164,8 +188,8 @@ function renderSpaces() {
             const canPickup = space.isOccupied && stationActive && !myActiveVehicle && space.parkedVehicle?.status === "Available";
             const canReturn = !space.isOccupied && stationActive && Boolean(myActiveVehicle);
 
-            occupyButton.textContent = "Devolver veículo";
-            releaseButton.textContent = "Retirar veículo";
+            setIconButton(occupyButton, "bi-box-arrow-in-down", `Devolver veículo na vaga ${space.code}`);
+            setIconButton(releaseButton, "bi-box-arrow-up", `Retirar veículo da vaga ${space.code}`);
             occupyButton.hidden = !canReturn;
             releaseButton.hidden = !canPickup;
 
@@ -185,6 +209,9 @@ function renderSpaces() {
                 actionsContainer.textContent = "—";
             } else {
                 populateVehicleSelect(vehicleSelect);
+                setIconButton(occupyButton, "bi-box-arrow-in-down", `Ocupar vaga ${space.code}`);
+                setIconButton(releaseButton, "bi-box-arrow-up", `Liberar vaga ${space.code}`);
+                setIconButton(deleteButton, "bi-trash", `Excluir vaga ${space.code}`);
                 vehicleSelect.hidden = space.isOccupied;
                 occupyButton.hidden = space.isOccupied;
                 releaseButton.hidden = !space.isOccupied;
