@@ -22,13 +22,18 @@ public class VehicleRepository : IVehicleRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task<bool> ExistsBySerialCodeAsync(string serialCode)
-        => await _context.Vehicles.AnyAsync(v => v.SerialCode == serialCode);
+    public async Task<bool> ExistsBySerialCodeAsync(string serialCode, CancellationToken ct = default)
+        => await _context.Vehicles.AnyAsync(v => v.SerialCode == serialCode, ct);
 
-    public async Task<bool> ExistsBySerialCodeExcludingIdAsync(string serialCode, long excludedId)
-        => await _context.Vehicles.AnyAsync(v => v.SerialCode == serialCode && v.Id != excludedId);
+    public async Task<bool> ExistsBySerialCodeExcludingIdAsync(string serialCode, long excludedId, CancellationToken ct = default)
+        => await _context.Vehicles.AnyAsync(v => v.SerialCode == serialCode && v.Id != excludedId, ct);
 
-    public async Task<(IReadOnlyCollection<Vehicle> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, VehicleType? category = null, VehicleStatus? status = null, bool? isElectric = null)
+    public async Task<(IReadOnlyCollection<Vehicle> Items, int TotalCount)> GetAllAsync(
+        PaginationRequest pagination,
+        VehicleType? category = null,
+        VehicleStatus? status = null,
+        bool? isElectric = null,
+        CancellationToken ct = default)
     {
         var query = _context.Vehicles.AsNoTracking();
 
@@ -41,7 +46,7 @@ public class VehicleRepository : IVehicleRepository
         if (isElectric.HasValue)
             query = query.Where(v => v.IsElectric == isElectric.Value);
 
-        var totalCount = await query.CountAsync();
+        var totalCount = await query.CountAsync(ct);
 
         var items = await query
             .Include(v => v.CurrentSpace)
@@ -49,15 +54,15 @@ public class VehicleRepository : IVehicleRepository
             .ThenByDescending(v => v.Id)
             .Skip(pagination.Skip)
             .Take(pagination.PageSize)
-            .ToListAsync();
+            .ToListAsync(ct);
 
         return (items, totalCount);
     }
 
-    public async Task<Vehicle?> GetByIdAsync(long id)
+    public async Task<Vehicle?> GetByIdAsync(long id, CancellationToken ct = default)
         => await _context.Vehicles
             .Include(v => v.CurrentSpace)
-            .FirstOrDefaultAsync(v => v.Id == id);
+            .FirstOrDefaultAsync(v => v.Id == id, ct);
 
     public async Task UpdateAsync(Vehicle vehicle)
     {

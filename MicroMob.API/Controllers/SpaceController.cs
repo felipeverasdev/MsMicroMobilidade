@@ -53,18 +53,21 @@ public class SpaceController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(PaginationResponse<SpaceResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAllSpaces([FromQuery] PaginationRequest pagination, [FromQuery] long? stationId = null)
+    public async Task<IActionResult> GetAllSpaces(
+        [FromQuery] PaginationRequest pagination,
+        [FromQuery] long? stationId = null,
+        CancellationToken ct = default)
     {
-        var response = await _getAllSpacesService.ExecuteAsync(pagination, stationId);
+        var response = await _getAllSpacesService.ExecuteAsync(pagination, stationId, ct);
         return Ok(response);
     }
 
     [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetSpaceById(long id)
+    public async Task<IActionResult> GetSpaceById(long id, CancellationToken ct)
     {
-        var response = await _getSpaceService.ExecuteAsync(id);
+        var response = await _getSpaceService.ExecuteAsync(id, ct);
         return Ok(response);
     }
 

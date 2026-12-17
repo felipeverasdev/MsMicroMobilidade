@@ -6,9 +6,9 @@ namespace MicroMob.Core.Interfaces;
 public interface IStationRepository
 {
     Task AddAsync(Station station);
-    Task<bool> ExistsByNameAsync(string name);
-    Task<bool> ExistsByNameExcludingIdAsync(string name, long excludedId);
-    Task<(IReadOnlyCollection<Station> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination);
-    Task<Station?> GetByIdWithSpacesAsync(long id);
+    Task<bool> ExistsByNameAsync(string name, CancellationToken ct = default);
+    Task<bool> ExistsByNameExcludingIdAsync(string name, long excludedId, CancellationToken ct = default);
+    Task<(IReadOnlyCollection<Station> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, CancellationToken ct = default);
+    Task<Station?> GetByIdWithSpacesAsync(long id, CancellationToken ct = default);
     Task UpdateAsync(Station station);
 }

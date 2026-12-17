@@ -6,9 +6,9 @@ namespace MicroMob.Core.Interfaces;
 public interface ISpaceRepository
 {
     Task AddAsync(Space space);
-    Task<bool> ExistsByCodeAsync(string code);
-    Task<bool> ExistsByCodeExcludingIdAsync(string code, long excludedId);
-    Task<(IReadOnlyCollection<Space> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, long? stationId = null);
-    Task<Space?> GetByIdAsync(long id);
+    Task<bool> ExistsByCodeAsync(string code, CancellationToken ct = default);
+    Task<bool> ExistsByCodeExcludingIdAsync(string code, long excludedId, CancellationToken ct = default);
+    Task<(IReadOnlyCollection<Space> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, long? stationId = null, CancellationToken ct = default);
+    Task<Space?> GetByIdAsync(long id, CancellationToken ct = default);
     Task UpdateAsync(Space space);
 }

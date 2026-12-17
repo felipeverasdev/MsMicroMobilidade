@@ -8,12 +8,12 @@ namespace MicroMob.Core.Interfaces;
 public interface IUserRepository
 {
     Task AddAsync(User user);
-    Task<bool> ExistsByEmailAsync(Email email);
-    Task<bool> ExistsByEmailExcludingIdAsync(Email email, long excludedId);
-    Task<bool> ExistsByCpfAsync(Cpf cpf);
-    Task<(IReadOnlyCollection<User> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, UserRole? role = null, UserStatus? status = null);
-    Task<User?> GetByIdAsync(long id);
-    Task<User?> GetByIdWithStationsAsync(long id);
-    Task<User?> GetByEmailAsync(Email email);
+    Task<bool> ExistsByEmailAsync(Email email, CancellationToken ct = default);
+    Task<bool> ExistsByEmailExcludingIdAsync(Email email, long excludedId, CancellationToken ct = default);
+    Task<bool> ExistsByCpfAsync(Cpf cpf, CancellationToken ct = default);
+    Task<(IReadOnlyCollection<User> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, UserRole? role = null, UserStatus? status = null, CancellationToken ct = default);
+    Task<User?> GetByIdAsync(long id, CancellationToken ct = default);
+    Task<User?> GetByIdWithStationsAsync(long id, CancellationToken ct = default);
+    Task<User?> GetByEmailAsync(Email email, CancellationToken ct = default);
     Task UpdateAsync(User user);
 }

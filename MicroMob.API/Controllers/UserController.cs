@@ -49,27 +49,31 @@ public class UserController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(PaginationResponse<UserSummaryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> GetAllUsers([FromQuery] PaginationRequest pagination, [FromQuery] UserRole? role = null, [FromQuery] UserStatus? status = null)
+    public async Task<IActionResult> GetAllUsers(
+        [FromQuery] PaginationRequest pagination,
+        [FromQuery] UserRole? role = null,
+        [FromQuery] UserStatus? status = null,
+        CancellationToken ct = default)
     {
-        var response = await _getAllUsersService.ExecuteAsync(pagination, role, status);
+        var response = await _getAllUsersService.ExecuteAsync(pagination, role, status, ct);
         return Ok(response);
     }
 
     [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetUserById(long id)
+    public async Task<IActionResult> GetUserById(long id, CancellationToken ct)
     {
-        var response = await _getUserService.ExecuteAsync(id);
+        var response = await _getUserService.ExecuteAsync(id, ct);
         return Ok(response);
     }
 
     [HttpGet("by-email")]
     [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetUserByEmail([FromQuery] string email)
+    public async Task<IActionResult> GetUserByEmail([FromQuery] string email, CancellationToken ct)
     {
-        var response = await _getUserService.GetByEmailAsync(email);
+        var response = await _getUserService.GetByEmailAsync(email, ct);
         return Ok(response);
     }
 

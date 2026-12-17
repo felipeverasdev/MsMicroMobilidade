@@ -7,9 +7,9 @@ namespace MicroMob.Core.Interfaces;
 public interface IVehicleRepository
 {
     Task AddAsync(Vehicle vehicle);
-    Task<bool> ExistsBySerialCodeAsync(string serialCode);
-    Task<bool> ExistsBySerialCodeExcludingIdAsync(string serialCode, long excludedId);
-    Task<(IReadOnlyCollection<Vehicle> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, VehicleType? category = null, VehicleStatus? status = null, bool? isElectric = null);
-    Task<Vehicle?> GetByIdAsync(long id);
+    Task<bool> ExistsBySerialCodeAsync(string serialCode, CancellationToken ct = default);
+    Task<bool> ExistsBySerialCodeExcludingIdAsync(string serialCode, long excludedId, CancellationToken ct = default);
+    Task<(IReadOnlyCollection<Vehicle> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, VehicleType? category = null, VehicleStatus? status = null, bool? isElectric = null, CancellationToken ct = default);
+    Task<Vehicle?> GetByIdAsync(long id, CancellationToken ct = default);
     Task UpdateAsync(Vehicle vehicle);
 }

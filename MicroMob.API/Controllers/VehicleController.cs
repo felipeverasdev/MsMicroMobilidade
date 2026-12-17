@@ -50,18 +50,23 @@ public class VehicleController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(PaginationResponse<VehicleResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> GetAllVehicles([FromQuery] PaginationRequest pagination, [FromQuery] VehicleType? category = null, [FromQuery] VehicleStatus? status = null, [FromQuery] bool? isElectric = null)
+    public async Task<IActionResult> GetAllVehicles(
+        [FromQuery] PaginationRequest pagination,
+        [FromQuery] VehicleType? category = null,
+        [FromQuery] VehicleStatus? status = null,
+        [FromQuery] bool? isElectric = null,
+        CancellationToken ct = default)
     {
-        var response = await _getAllVehiclesService.ExecuteAsync(pagination, category, status, isElectric);
+        var response = await _getAllVehiclesService.ExecuteAsync(pagination, category, status, isElectric, ct);
         return Ok(response);
     }
 
     [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(VehicleResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetVehicleById(long id)
+    public async Task<IActionResult> GetVehicleById(long id, CancellationToken ct)
     {
-        var response = await _getVehicleService.ExecuteAsync(id);
+        var response = await _getVehicleService.ExecuteAsync(id, ct);
         return Ok(response);
     }
 
