@@ -56,6 +56,26 @@ public class VehicleRepository : IVehicleRepository
         return (items, totalCount);
     }
 
+    public async Task<IReadOnlyCollection<Vehicle>> GetAllForExportAsync(VehicleType? category = null, VehicleStatus? status = null,
+        bool? isElectric = null, long? customerViewerId = null, CancellationToken ct = default)
+    {
+        var query = _context.Vehicles.AsNoTracking();
+
+        if (category.HasValue)
+            query = query.Where(v => v.Category == category.Value);
+
+        if (status.HasValue)
+            query = query.Where(v => v.Status == status.Value);
+
+        if (isElectric.HasValue)
+            query = query.Where(v => v.IsElectric == isElectric.Value);
+
+        if (customerViewerId.HasValue)
+            query = query.Where(v => v.CurrentSpace != null || v.CurrentUserId == customerViewerId.Value);
+
+        return await query.Include(v => v.CurrentSpace).OrderByDescending(v => v.CreatedAt).ThenByDescending(v => v.Id).ToListAsync(ct);
+    }
+
     public async Task<Vehicle?> GetByIdAsync(long id, CancellationToken ct = default) => await _context.Vehicles
             .Include(v => v.CurrentSpace).FirstOrDefaultAsync(v => v.Id == id, ct);
 

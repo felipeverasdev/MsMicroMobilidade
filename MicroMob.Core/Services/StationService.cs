@@ -1,3 +1,4 @@
+using System.Text;
 using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Interfaces;
 using MicroMob.Core.Models;
@@ -130,6 +131,42 @@ public class StationService
         catch (Exception ex)
         {
             _logger.LogError(ex, "An unexpected error occurred while fetching stations");
+            throw;
+        }
+    }
+
+    public async Task<byte[]> ExportCsvAsync(bool includeOperator = true, CancellationToken ct = default)
+    {
+        try
+        {
+            _logger.LogDebug("Exporting stations CSV");
+
+            var stations = await _stationRepository.GetAllForExportAsync(ct);
+            var builder = new StringBuilder();
+
+            if (includeOperator)
+                builder.AppendLine(CsvHelper.BuildLine("Nome", "Operador", "Status", "Vagas Livres", "Vagas Cadastradas", "Capacidade Total", "Horário", "Endereço"));
+            else
+                builder.AppendLine(CsvHelper.BuildLine("Nome", "Status", "Vagas Livres", "Vagas Cadastradas", "Capacidade Total", "Horário", "Endereço"));
+
+            foreach (var station in stations)
+            {
+                var schedule = station.Is24Hours ? "24 horas" : $"{station.OpeningTime} - {station.ClosingTime}";
+                if (includeOperator)
+                    builder.AppendLine(CsvHelper.BuildLine(station.Name, station.User?.FullName ?? "Desconhecido", station.Status, station.AvailableSpacesCount, station.RegisteredSpacesCount, station.TotalCapacity, schedule, station.Address.ToString()));
+                else
+                    builder.AppendLine(CsvHelper.BuildLine(station.Name, station.Status, station.AvailableSpacesCount, station.RegisteredSpacesCount, station.TotalCapacity, schedule, station.Address.ToString()));
+            }
+
+            return CsvHelper.ToUtf8Bytes(builder);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An unexpected error occurred while exporting stations CSV");
             throw;
         }
     }

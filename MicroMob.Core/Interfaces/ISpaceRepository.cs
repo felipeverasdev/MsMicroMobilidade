@@ -9,6 +9,7 @@ public interface ISpaceRepository
     Task<bool> ExistsByCodeAsync(string code, CancellationToken ct = default);
     Task<bool> ExistsByCodeExcludingIdAsync(string code, long excludedId, CancellationToken ct = default);
     Task<(IReadOnlyCollection<Space> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, long? stationId = null, CancellationToken ct = default);
+    Task<IReadOnlyCollection<Space>> GetAllForExportAsync(long? stationId = null, CancellationToken ct = default);
     Task<Space?> GetByIdAsync(long id, CancellationToken ct = default);
     Task UpdateAsync(Space space);
 }

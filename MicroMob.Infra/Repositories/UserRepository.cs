@@ -49,6 +49,19 @@ public class UserRepository : IUserRepository
         return (items, totalCount);
     }
 
+    public async Task<IReadOnlyCollection<User>> GetAllForExportAsync(UserRole? role = null, UserStatus? status = null, CancellationToken ct = default)
+    {
+        var query = _context.Users.AsNoTracking();
+
+        if (role.HasValue)
+            query = query.Where(u => u.Role == role.Value);
+
+        if (status.HasValue)
+            query = query.Where(u => u.Status == status.Value);
+
+        return await query.OrderBy(u => u.FullName).ThenBy(u => u.Id).ToListAsync(ct);
+    }
+
     public async Task<User?> GetByIdAsync(long id, CancellationToken ct = default) => await _context.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
 
     public async Task<User?> GetByEmailAsync(Email email, CancellationToken ct = default) => await _context.Users

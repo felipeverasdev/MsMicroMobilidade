@@ -43,6 +43,15 @@ public class SpaceController : ControllerBase
         return Ok(response);
     }
 
+    [HttpGet("export")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ExportCsv([FromQuery] long? stationId = null, CancellationToken ct = default)
+    {
+        var bytes = await _spaceService.ExportCsvAsync(stationId, ct);
+        return File(bytes, "text/csv; charset=utf-8", "vagas.csv");
+    }
+
     [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

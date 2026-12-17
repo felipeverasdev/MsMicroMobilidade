@@ -9,6 +9,7 @@ public interface IStationRepository
     Task<bool> ExistsByNameAsync(string name, CancellationToken ct = default);
     Task<bool> ExistsByNameExcludingIdAsync(string name, long excludedId, CancellationToken ct = default);
     Task<(IReadOnlyCollection<Station> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, CancellationToken ct = default);
+    Task<IReadOnlyCollection<Station>> GetAllForExportAsync(CancellationToken ct = default);
     Task<Station?> GetByIdWithSpacesAsync(long id, CancellationToken ct = default);
     Task UpdateAsync(Station station);
 }

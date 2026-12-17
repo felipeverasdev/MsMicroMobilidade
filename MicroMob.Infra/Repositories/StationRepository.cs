@@ -39,6 +39,12 @@ public class StationRepository : IStationRepository
         return (items, totalCount);
     }
 
+    public async Task<IReadOnlyCollection<Station>> GetAllForExportAsync(CancellationToken ct = default)
+    {
+        return await _context.Stations.AsNoTracking().Include(s => s.User).Include(s => s.Spaces).AsSplitQuery()
+            .OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).ToListAsync(ct);
+    }
+
     public async Task<Station?> GetByIdWithSpacesAsync(long id, CancellationToken ct = default) => await _context.Stations
             .Include(s => s.User).Include(s => s.Spaces).FirstOrDefaultAsync(s => s.Id == id, ct);
 

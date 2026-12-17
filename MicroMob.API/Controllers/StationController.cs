@@ -53,6 +53,16 @@ public class StationController : ControllerBase
         return Ok(response);
     }
 
+    [HttpGet("export")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ExportCsv(CancellationToken ct = default)
+    {
+        var (_, requesterRole) = User.GetRequiredUserContext();
+        var bytes = await _stationService.ExportCsvAsync(includeOperator: requesterRole != UserRole.Customer, ct);
+        return File(bytes, "text/csv; charset=utf-8", "estacoes.csv");
+    }
+
     [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(StationResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

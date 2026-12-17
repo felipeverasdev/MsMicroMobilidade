@@ -12,6 +12,7 @@ public interface IUserRepository
     Task<bool> ExistsByEmailExcludingIdAsync(Email email, long excludedId, CancellationToken ct = default);
     Task<bool> ExistsByCpfAsync(Cpf cpf, CancellationToken ct = default);
     Task<(IReadOnlyCollection<User> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, UserRole? role = null, UserStatus? status = null, CancellationToken ct = default);
+    Task<IReadOnlyCollection<User>> GetAllForExportAsync(UserRole? role = null, UserStatus? status = null, CancellationToken ct = default);
     Task<User?> GetByIdAsync(long id, CancellationToken ct = default);
     Task<User?> GetByIdWithStationsAsync(long id, CancellationToken ct = default);
     Task<User?> GetByEmailAsync(Email email, CancellationToken ct = default);

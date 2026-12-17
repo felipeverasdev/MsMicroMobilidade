@@ -10,9 +10,14 @@
 <section id="vehicles" class="mb-5" aria-labelledby="vehicles-heading">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 id="vehicles-heading" class="h4 mb-0">Gerenciamento de veículos</h2>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-vehicles" aria-label="Atualizar lista de veículos" title="Atualizar veículos">
-            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-        </button>
+        <div class="d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-outline-success" data-action="export-vehicles" aria-label="Exportar veículos em CSV" title="Exportar CSV">
+                <i class="bi bi-filetype-csv" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-vehicles" aria-label="Atualizar lista de veículos" title="Atualizar veículos">
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            </button>
+        </div>
     </div>
 
     <details id="vehicle-form-details" class="border rounded p-3 mb-3" data-staff-only hidden>

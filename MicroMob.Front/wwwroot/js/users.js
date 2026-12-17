@@ -203,6 +203,11 @@ if (usersSection) {
 
         if (button.dataset.action === "reload-users") {
             loadUsers();
+        } else if (button.dataset.action === "export-users") {
+            const params = {};
+            if (usersFilterRole?.value) params.role = usersFilterRole.value;
+            if (usersFilterStatus?.value) params.status = usersFilterStatus.value;
+            downloadCsv("/api/v1/users/export", params, "usuarios.csv");
         } else if (button.dataset.action === "delete-user") {
             deleteUser(button.dataset.id, button.dataset.self === "true");
         } else if (button.dataset.action === "clear-user-search") {
