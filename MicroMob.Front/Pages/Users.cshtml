@@ -4,8 +4,8 @@
     ViewData["Title"] = "Usuários";
 }
 
-<h1>@ViewData["Title"]</h1>
-<p>Acompanhe e gerencie os usuários cadastrados no sistema.</p>
+<h1 id="users-page-title">@ViewData["Title"]</h1>
+<p id="users-page-subtitle">Acompanhe e gerencie os usuários cadastrados no sistema.</p>
 
 <section id="users" class="mb-5" aria-labelledby="users-heading">
     <div class="d-flex justify-content-between align-items-center mb-3">
@@ -103,7 +103,7 @@
         </form>
     </details>
 
-    <search aria-label="Buscar usuários" class="mb-3">
+    <search aria-label="Buscar usuários" class="mb-3" data-staff-only hidden>
         <form id="users-search-form" class="row g-2 align-items-end">
             <div class="col-md-5">
                 <label for="users-search-query" class="form-label form-label-sm mb-1">Buscar</label>
@@ -132,7 +132,7 @@
         </form>
     </search>
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2" data-staff-only hidden>
         <p class="users-pagination-info small text-muted mb-0"></p>
 
         <div class="d-flex align-items-center gap-2 small text-muted">

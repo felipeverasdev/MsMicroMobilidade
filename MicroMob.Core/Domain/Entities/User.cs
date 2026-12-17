@@ -63,7 +63,12 @@ public class User : BaseEntity
         if (!IsActive || Status != UserStatus.Active)
             throw new UserException("Apenas usuários ativos podem criar ou gerenciar estações.");
 
-        PromoteToOperator();
+        if (Role == UserRole.Admin)
+            throw new UserException("O administrador principal não pode ser vinculado a estações.");
+
+        if (Role != UserRole.Operator)
+            throw new UserException("Apenas operadores ativos podem ser vinculados a estações.");
+
         _stations.Add(station);
         MarkAsUpdated();
     }
@@ -87,6 +92,12 @@ public class User : BaseEntity
 
         ValidateDetails(fullName, email, address, role);
 
+        if (Role == UserRole.Admin && role != UserRole.Admin)
+            throw new UserException("Não é possível alterar o perfil do administrador principal.", nameof(role));
+
+        if (Role != UserRole.Admin && role == UserRole.Admin)
+            throw new UserException("Não é permitido atribuir o perfil de administrador.", nameof(role));
+
         FullName = fullName.Trim();
         Email = email;
         Address = address;
@@ -100,6 +111,9 @@ public class User : BaseEntity
             throw new UserException("Não é possível alterar o status de um usuário excluído.");
 
         ValidateStatus(newStatus);
+
+        if (Role == UserRole.Admin && newStatus != UserStatus.Active)
+            throw new UserException("Não é possível desativar a conta do administrador principal.");
 
         if (Status == newStatus)
             return;
@@ -124,6 +138,9 @@ public class User : BaseEntity
     {
         if (!IsActive)
             return;
+
+        if (Role == UserRole.Admin)
+            throw new UserException("Não é possível excluir a conta do administrador principal.");
 
         if (_stations.Any(s => s.IsActive))
             throw new UserException("Não é possível excluir um usuário que ainda possui estações ativas vinculadas.");

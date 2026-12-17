@@ -23,11 +23,11 @@
             <summary class="fw-semibold">Qual é a diferença entre Cliente, Operador e Administrador?</summary>
             <dl class="mt-2 mb-0">
                 <dt>Cliente</dt>
-                <dd>Pode consultar o sistema e realizar operações básicas de ocupação e liberação de vagas. Ao cadastrar uma estação, é promovido automaticamente para Operador.</dd>
+                <dd>Perfil atribuído automaticamente no cadastro público. Visualiza dados públicos de estações, vagas e veículos estacionados, podendo retirar um veículo por vez (liberando a vaga) e devolvê-lo em qualquer vaga livre compatível da mesma ou de outra estação.</dd>
                 <dt>Operador</dt>
-                <dd>Gerencia estações, cadastra e administra vagas e veículos, além de ocupar e liberar vagas.</dd>
-                <dt>Administrador</dt>
-                <dd class="mb-0">Possui acesso completo ao gerenciamento de usuários e operações do sistema.</dd>
+                <dd>Cadastrado pelo Administrador. Visualiza todo o sistema, pode cadastrar, editar e excluir veículos, e gerencia apenas as suas próprias estações e vagas.</dd>
+                <dt>Administrador (Root)</dt>
+                <dd class="mb-0">Conta administrativa principal com visão e gerenciamento completo do sistema, responsável por cadastrar operadores e gerenciar usuários, sem nunca ser vinculada diretamente a estações ou veículos.</dd>
             </dl>
         </details>
 
@@ -48,7 +48,7 @@
 
         <details class="border rounded p-3">
             <summary class="fw-semibold">Posso excluir a minha própria conta?</summary>
-            <p class="mt-2 mb-0">Sim. Na página de Usuários, clientes e operadores podem excluir a própria conta, desde que não possuam estações ativas vinculadas. Ao confirmar a exclusão, a sessão é encerrada automaticamente.</p>
+            <p class="mt-2 mb-0">Sim. Clientes e operadores podem excluir a própria conta (desde que não possuam estações ativas vinculadas nem veículo em uso). A conta do administrador principal não pode ser excluída.</p>
         </details>
 
         <details class="border rounded p-3">

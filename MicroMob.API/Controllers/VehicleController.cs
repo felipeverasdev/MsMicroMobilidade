@@ -1,5 +1,7 @@
+using MicroMob.API.Extensions;
 using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Models;
+using MicroMob.Core.Models.Exceptions;
 using MicroMob.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,6 +10,7 @@ namespace MicroMob.API.Controllers;
 
 [ApiController]
 [Route("api/v1/vehicles")]
+[Authorize]
 public class VehicleController : ControllerBase
 {
     private readonly CreateVehicleService _createVehicleService;
@@ -57,16 +60,40 @@ public class VehicleController : ControllerBase
         [FromQuery] bool? isElectric = null,
         CancellationToken ct = default)
     {
-        var response = await _getAllVehiclesService.ExecuteAsync(pagination, category, status, isElectric, ct);
+        var (requesterId, requesterRole) = User.GetRequiredUserContext();
+        long? customerViewerId = requesterRole == UserRole.Customer ? requesterId : null;
+
+        var response = await _getAllVehiclesService.ExecuteAsync(pagination, category, status, isElectric, customerViewerId, ct);
+
+        if (requesterRole == UserRole.Customer)
+        {
+            var sanitized = response.Items
+                .Select(v => v with { CurrentUserId = v.CurrentUserId == requesterId ? v.CurrentUserId : null })
+                .ToList();
+
+            return Ok(new PaginationResponse<VehicleResponse>(sanitized, response.Page, response.PageSize, response.TotalCount));
+        }
+
         return Ok(response);
     }
 
     [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(VehicleResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetVehicleById(long id, CancellationToken ct)
     {
+        var (requesterId, requesterRole) = User.GetRequiredUserContext();
         var response = await _getVehicleService.ExecuteAsync(id, ct);
+
+        if (requesterRole == UserRole.Customer)
+        {
+            if (response.CurrentSpaceId is null && response.CurrentUserId != requesterId)
+                throw new ForbiddenException("Você não tem permissão para visualizar este veículo.");
+
+            response = response with { CurrentUserId = response.CurrentUserId == requesterId ? response.CurrentUserId : null };
+        }
+
         return Ok(response);
     }
 

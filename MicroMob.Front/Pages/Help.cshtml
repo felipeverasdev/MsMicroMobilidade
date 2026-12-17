@@ -27,7 +27,7 @@
         <ol>
             <li>Na tela inicial ou na barra superior, acesse <a asp-page="/Register">Cadastrar</a>.</li>
             <li>Preencha os campos obrigatórios (marcados com <span class="text-danger">*</span>), selecione seu estado e cidade e defina uma senha com no mínimo 6 caracteres.</li>
-            <li>Clique em <strong>Cadastrar</strong>. Você será autenticado automaticamente.</li>
+            <li>Clique em <strong>Cadastrar</strong>. Toda conta criada sem login recebe automaticamente o perfil <strong>Cliente</strong> e é autenticada ao concluir o cadastro.</li>
             <li>Nos próximos acessos, utilize <a asp-page="/Login">Entrar</a> com seu e-mail e senha. Para encerrar a sessão com segurança, clique em <strong>Sair</strong> na barra superior.</li>
         </ol>
     </article>
@@ -44,39 +44,27 @@
     </article>
 
     <article id="help-stations" class="mb-4" data-auth-only hidden>
-        <h2 class="h5">4. Cadastrando e gerenciando Estações</h2>
-        <ol>
-            <li>Acesse <a asp-page="/Stations">Estações</a> e abra a opção <strong>Cadastrar estação</strong>.</li>
-            <li>Escolha o(a) operador(a) responsável, informe o nome, a capacidade total de vagas e o endereço completo.</li>
-            <li>Se a estação não funcionar 24 horas, desmarque <strong>Aberta 24 horas</strong> para informar os horários de abertura e fechamento.</li>
-            <li>Para excluir uma estação, certifique-se primeiro de que ela não possui vagas ativas vinculadas.</li>
-        </ol>
+        <h2 class="h5">4. Estações</h2>
+        <p>Clientes podem consultar os dados públicos de todas as estações (nome, status, capacidade e horários). Operadores e o Administrador podem cadastrar estações; operadores gerenciam apenas as próprias estações, enquanto o Administrador gerencia todas e sempre vincula cada estação a um operador responsável.</p>
     </article>
 
     <article id="help-vehicles" class="mb-4" data-auth-only hidden>
-        <h2 class="h5">5. Cadastrando e gerenciando Veículos</h2>
-        <ol>
-            <li>Acesse <a asp-page="/Vehicles">Veículos</a> e abra <strong>Cadastrar veículo</strong>.</li>
-            <li>Selecione a categoria (<strong>Bicicleta</strong> ou <strong>Patinete</strong>), informe o modelo e o <strong>Número de Série / Chassi</strong> (único por veículo).</li>
-            <li>Marque <strong>Elétrico / Requer Recarga</strong> caso o veículo seja elétrico e preencha a <strong>Carga de bateria atual</strong> (0 a 100%).</li>
-            <li>A coluna <strong>Vaga atual</strong> mostra em qual vaga o veículo está estacionado no momento.</li>
-        </ol>
+        <h2 class="h5">5. Veículos</h2>
+        <p>Clientes visualizam os veículos estacionados nas estações e o veículo que estiver em seu uso. Operadores e o Administrador podem cadastrar, editar e excluir veículos da frota.</p>
     </article>
 
     <article id="help-spaces" class="mb-4" data-auth-only hidden>
-        <h2 class="h5">6. Gerenciando Vagas, Ocupação e Liberação</h2>
+        <h2 class="h5">6. Vagas, Retirada e Devolução</h2>
         <ol>
-            <li>Acesse <a asp-page="/Spaces">Vagas</a> e abra <strong>Cadastrar vaga</strong>.</li>
-            <li>Selecione uma estação ativa, informe o <strong>Código identificador</strong> (ex.: <code>A-01</code>) e escolha o <strong>Tipo de vaga</strong> (<strong>Normal</strong> ou <strong>Compartilhada</strong>).</li>
-            <li>Para vagas normais, escolha o veículo permitido; marque <strong>Possui ponto de recarga elétrica</strong> se a vaga suportar veículos elétricos.</li>
-            <li>Na tabela, selecione um veículo livre e clique em <strong>Ocupar</strong> para estacioná-lo, ou clique em <strong>Liberar</strong> para desocupar a vaga.</li>
+            <li><strong>Clientes:</strong> podem retirar um veículo por vez clicando em <strong>Retirar veículo</strong> em uma vaga ocupada. Para devolver, basta clicar em <strong>Devolver veículo</strong> em qualquer vaga livre compatível (na mesma vaga, em outra vaga da mesma estação ou em outra estação).</li>
+            <li><strong>Operadores:</strong> visualizam todas as vagas, mas podem cadastrar, editar, ocupar, liberar e excluir apenas vagas das suas próprias estações.</li>
+            <li><strong>Administrador:</strong> possui visão e gerenciamento completo sobre todas as estações e vagas.</li>
         </ol>
     </article>
 
     <article id="help-users" class="mb-4" data-auth-only hidden>
         <h2 class="h5">7. Gerenciamento de Usuários e Conta</h2>
-        <p>Na página <a asp-page="/Users">Usuários</a>, você pode consultar os usuários cadastrados. Clientes e operadores podem excluir apenas a própria conta, desde que não tenham estações ativas vinculadas.</p>
-        <p data-admin-only hidden>Como <strong>Administrador</strong>, você também tem acesso ao formulário de cadastro de novos usuários e pode excluir contas de outros usuários diretamente pela tabela.</p>
+        <p>Apenas o <strong>Administrador (root)</strong> pode cadastrar novos usuários (como operadores) e excluir contas de terceiros. Operadores podem visualizar usuários e excluir apenas a própria conta. Clientes visualizam apenas a própria conta e podem excluí-la, desde que não possuam veículo em uso. A conta do administrador principal não pode ser excluída nem vinculada a estações ou veículos.</p>
     </article>
 
     <article id="help-search" class="mb-4" data-auth-only hidden>

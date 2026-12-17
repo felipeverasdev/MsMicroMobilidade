@@ -1,4 +1,4 @@
-using MicroMob.Core.Domain.Enums;
+using MicroMob.API.Extensions;
 using MicroMob.Core.Models;
 using MicroMob.Core.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -8,6 +8,7 @@ namespace MicroMob.API.Controllers;
 
 [ApiController]
 [Route("api/v1/spaces")]
+[Authorize]
 public class SpaceController : ControllerBase
 {
     private readonly CreateSpaceService _createSpaceService;
@@ -46,7 +47,8 @@ public class SpaceController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create([FromBody] CreateSpaceRequest request)
     {
-        var response = await _createSpaceService.ExecuteAsync(request);
+        var (requesterId, requesterRole) = User.GetRequiredUserContext();
+        var response = await _createSpaceService.ExecuteAsync(request, requesterId, requesterRole);
 
         return CreatedAtAction(nameof(GetSpaceById), new { id = response.Id }, response);
     }
@@ -81,7 +83,8 @@ public class SpaceController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Update(long id, [FromBody] UpdateSpaceRequest request)
     {
-        var response = await _updateSpaceService.ExecuteAsync(id, request);
+        var (requesterId, requesterRole) = User.GetRequiredUserContext();
+        var response = await _updateSpaceService.ExecuteAsync(id, request, requesterId, requesterRole);
         return Ok(response);
     }
 
@@ -94,19 +97,22 @@ public class SpaceController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Occupy(long id, [FromBody] OccupySpaceRequest request)
     {
-        var response = await _occupySpaceService.ExecuteAsync(id, request);
+        var (requesterId, requesterRole) = User.GetRequiredUserContext();
+        var response = await _occupySpaceService.ExecuteAsync(id, request, requesterId, requesterRole);
         return Ok(response);
     }
 
     [HttpPatch("{id:long}/release")]
     [Authorize(Roles = "Customer,Operator,Admin")]
     [ProducesResponseType(typeof(SpaceResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Release(long id)
     {
-        var response = await _releaseSpaceService.ExecuteAsync(id);
+        var (requesterId, requesterRole) = User.GetRequiredUserContext();
+        var response = await _releaseSpaceService.ExecuteAsync(id, requesterId, requesterRole);
         return Ok(response);
     }
 
@@ -119,7 +125,8 @@ public class SpaceController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(long id)
     {
-        await _deleteSpaceService.ExecuteAsync(id);
+        var (requesterId, requesterRole) = User.GetRequiredUserContext();
+        await _deleteSpaceService.ExecuteAsync(id, requesterId, requesterRole);
         return NoContent();
     }
 }

@@ -44,12 +44,12 @@ public class ServicesBehaviorTests
     }
 
     [Fact]
-    public async Task CreateStationService_AddsValidStationPromotesCustomerToOperatorAndReturnsMappedResponse()
+    public async Task CreateStationService_AddsValidStationForOperatorAndReturnsMappedResponse()
     {
         var repository = Substitute.For<IStationRepository>();
         var userRepository = Substitute.For<IUserRepository>();
-        var customer = NewUser(UserRole.Customer);
-        userRepository.GetByIdWithStationsAsync(1).Returns(customer);
+        var operatorUser = NewUser(UserRole.Operator);
+        userRepository.GetByIdWithStationsAsync(1).Returns(operatorUser);
         var service = new CreateStationService(repository, userRepository, NullLogger<CreateStationService>.Instance);
 
         var response = await service.ExecuteAsync(StationRequest(name: " Central ", referencePoint: " Entrance "));
@@ -59,27 +59,26 @@ public class ServicesBehaviorTests
         response.ReferencePoint.Should().Be("Entrance");
         response.TotalCapacity.Should().Be(4);
         response.Address.ZipCode.Should().Be("80000123");
-        customer.Role.Should().Be(UserRole.Operator);
-        customer.Stations.Should().HaveCount(1);
+        operatorUser.Role.Should().Be(UserRole.Operator);
+        operatorUser.Stations.Should().HaveCount(1);
         await repository.Received(1).AddAsync(Arg.Is<Station>(station => station.Name == "Central" && station.UserId == 1));
-        await userRepository.Received(1).UpdateAsync(customer);
+        await userRepository.DidNotReceive().UpdateAsync(Arg.Any<User>());
     }
 
     [Fact]
-    public async Task CreateStationService_PreservesAdminRoleWithoutDemotingOrExtraUserUpdate()
+    public async Task CreateStationService_RejectsAdminAndCustomerAsStationOwner()
     {
         var repository = Substitute.For<IStationRepository>();
         var userRepository = Substitute.For<IUserRepository>();
-        var admin = NewUser(UserRole.Admin);
-        userRepository.GetByIdWithStationsAsync(1).Returns(admin);
+        userRepository.GetByIdWithStationsAsync(1).Returns(NewUser(UserRole.Admin));
+        userRepository.GetByIdWithStationsAsync(2).Returns(NewUser(UserRole.Customer));
         var service = new CreateStationService(repository, userRepository, NullLogger<CreateStationService>.Instance);
 
-        await service.ExecuteAsync(StationRequest());
-
-        admin.Role.Should().Be(UserRole.Admin);
-        admin.Stations.Should().HaveCount(1);
-        await repository.Received(1).AddAsync(Arg.Any<Station>());
-        await userRepository.DidNotReceive().UpdateAsync(Arg.Any<User>());
+        await FluentActions.Invoking(() => service.ExecuteAsync(StationRequest(userId: 1)))
+            .Should().ThrowAsync<StationException>().WithMessage("*administrador principal*");
+        await FluentActions.Invoking(() => service.ExecuteAsync(StationRequest(userId: 2)))
+            .Should().ThrowAsync<StationException>().WithMessage("*operador ativo*");
+        await repository.DidNotReceive().AddAsync(Arg.Any<Station>());
     }
 
     [Fact]
@@ -88,7 +87,7 @@ public class ServicesBehaviorTests
         var repository = Substitute.For<IStationRepository>();
         var userRepository = Substitute.For<IUserRepository>();
         userRepository.GetByIdWithStationsAsync(99).Returns((User?)null);
-        var inactiveUser = NewUser(UserRole.Customer);
+        var inactiveUser = NewUser(UserRole.Operator);
         inactiveUser.ChangeStatus(UserStatus.Inactive);
         userRepository.GetByIdWithStationsAsync(2).Returns(inactiveUser);
         var service = new CreateStationService(repository, userRepository, NullLogger<CreateStationService>.Instance);
@@ -105,7 +104,7 @@ public class ServicesBehaviorTests
     {
         var repository = Substitute.For<IStationRepository>();
         var userRepository = Substitute.For<IUserRepository>();
-        userRepository.GetByIdWithStationsAsync(1).Returns(NewUser());
+        userRepository.GetByIdWithStationsAsync(1).Returns(NewUser(UserRole.Operator));
         var service = new CreateStationService(repository, userRepository, NullLogger<CreateStationService>.Instance);
 
         var act = () => service.ExecuteAsync(new CreateStationRequest(1, "Central", null!, 4, true, null, null, StationStatus.Active, null));
@@ -501,7 +500,8 @@ public class ServicesBehaviorTests
         var repository = Substitute.For<ISpaceRepository>();
         const long id = 13;
         repository.GetByIdAsync(id).Returns((Space?)null);
-        var service = new ReleaseSpaceService(repository, NullLogger<ReleaseSpaceService>.Instance);
+        var vehicleRepository = Substitute.For<IVehicleRepository>();
+        var service = new ReleaseSpaceService(repository, vehicleRepository, NullLogger<ReleaseSpaceService>.Instance);
 
         var act = () => service.ExecuteAsync(id);
 
@@ -516,7 +516,8 @@ public class ServicesBehaviorTests
         var space = NewSpace();
         space.Occupy(new Vehicle(VehicleType.Scooter, "Urban", "SCT-001", false));
         repository.GetByIdAsync(space.Id).Returns(space);
-        var service = new ReleaseSpaceService(repository, NullLogger<ReleaseSpaceService>.Instance);
+        var vehicleRepository = Substitute.For<IVehicleRepository>();
+        var service = new ReleaseSpaceService(repository, vehicleRepository, NullLogger<ReleaseSpaceService>.Instance);
 
         var result = await service.ExecuteAsync(space.Id);
 
@@ -549,7 +550,7 @@ public class ServicesBehaviorTests
     {
         var repository = Substitute.For<IStationRepository>();
         var userRepository = Substitute.For<IUserRepository>();
-        userRepository.GetByIdWithStationsAsync(1).Returns(NewUser());
+        userRepository.GetByIdWithStationsAsync(1).Returns(NewUser(UserRole.Operator));
         var service = new CreateStationService(repository, userRepository, NullLogger<CreateStationService>.Instance);
         var invalidAddress = new AddressRequest("Rua A", "1", "Centro", "Curitiba", "XX", "80000123", null);
 

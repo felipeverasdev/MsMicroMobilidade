@@ -23,6 +23,7 @@ public class GetAllVehiclesService
         VehicleType? category = null,
         VehicleStatus? status = null,
         bool? isElectric = null,
+        long? customerViewerId = null,
         CancellationToken ct = default)
     {
         try
@@ -37,7 +38,7 @@ public class GetAllVehiclesService
 
             _logger.LogDebug("Fetching vehicles with filters Category={Category}, Status={Status}, IsElectric={IsElectric}, Page={Page}, PageSize={PageSize}", category, status, isElectric, effectivePagination.Page, effectivePagination.PageSize);
 
-            var (vehicles, totalCount) = await _repository.GetAllAsync(effectivePagination, category, status, isElectric, ct);
+            var (vehicles, totalCount) = await _repository.GetAllAsync(effectivePagination, category, status, isElectric, customerViewerId, ct);
             var mapped = vehicles.Select(vehicle => vehicle.ToResponse()).ToList();
 
             return new PaginationResponse<VehicleResponse>(mapped, effectivePagination.Page, effectivePagination.PageSize, totalCount);

@@ -8,11 +8,16 @@ namespace MicroMob.Core.Services;
 public class DeleteUserService
 {
     private readonly IUserRepository _repository;
+    private readonly IVehicleRepository _vehicleRepository;
     private readonly ILogger<DeleteUserService> _logger;
 
-    public DeleteUserService(IUserRepository repository, ILogger<DeleteUserService> logger)
+    public DeleteUserService(
+        IUserRepository repository,
+        IVehicleRepository vehicleRepository,
+        ILogger<DeleteUserService> logger)
     {
         _repository = repository;
+        _vehicleRepository = vehicleRepository;
         _logger = logger;
     }
 
@@ -29,8 +34,11 @@ public class DeleteUserService
             if (user is null)
                 throw new NotFoundException($"Não foi possível encontrar o usuário com o ID '{id}'.", nameof(id));
 
-            if (user.Role == UserRole.Admin && requesterId == id)
+            if (user.Role == UserRole.Admin)
                 throw new UserException("Não é possível excluir a conta do administrador principal.");
+
+            if (await _vehicleRepository.ExistsByCurrentUserIdAsync(id))
+                throw new UserException("Não é possível excluir um usuário que ainda possui um veículo em uso.");
 
             user.Deactivate();
 

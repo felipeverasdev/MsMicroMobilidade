@@ -44,24 +44,46 @@ const USER_STATUS = {
     Inactive: "Inativo"
 };
 
-function isTokenExpired(token) {
+function decodeJwtPayload(token) {
     try {
         const payloadPart = token.split(".")[1];
         if (!payloadPart) {
-            return true;
+            return null;
         }
 
         const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
-        const payload = JSON.parse(atob(base64));
-
-        if (!payload.exp) {
-            return false;
-        }
-
-        return payload.exp * 1000 <= Date.now();
+        return JSON.parse(atob(base64));
     } catch {
+        return null;
+    }
+}
+
+function isTokenExpired(token) {
+    const payload = decodeJwtPayload(token);
+    if (!payload) {
         return true;
     }
+
+    if (!payload.exp) {
+        return false;
+    }
+
+    return payload.exp * 1000 <= Date.now();
+}
+
+function getCurrentUserId() {
+    const auth = getAuth();
+    if (!auth) {
+        return null;
+    }
+
+    if (Number.isInteger(auth.userId) && auth.userId > 0) {
+        return auth.userId;
+    }
+
+    const payload = decodeJwtPayload(auth.accessToken);
+    const sub = Number(payload?.sub);
+    return Number.isInteger(sub) && sub > 0 ? sub : null;
 }
 
 function getAuth() {
@@ -104,6 +126,8 @@ function updateAuthNav() {
     const auth = getAuth();
     const authenticated = Boolean(auth?.accessToken);
     const isAdmin = authenticated && auth.role === "Admin";
+    const isStaff = authenticated && (auth.role === "Admin" || auth.role === "Operator");
+    const isCustomer = authenticated && auth.role === "Customer";
 
     document.querySelectorAll("[data-auth-only]").forEach(element => {
         element.hidden = !authenticated;
@@ -115,6 +139,14 @@ function updateAuthNav() {
 
     document.querySelectorAll("[data-admin-only]").forEach(element => {
         element.hidden = !isAdmin;
+    });
+
+    document.querySelectorAll("[data-staff-only]").forEach(element => {
+        element.hidden = !isStaff;
+    });
+
+    document.querySelectorAll("[data-customer-only]").forEach(element => {
+        element.hidden = !isCustomer;
     });
 
     const userName = document.getElementById("nav-user-name");
@@ -249,7 +281,7 @@ function isValidCpf(cpf) {
     return true;
 }
 
-function buildUserPayload(formElement) {
+function buildUserPayload(formElement, defaultRole = "") {
     const form = new FormData(formElement);
     const value = field => String(form.get(field) || "").trim();
 
@@ -257,7 +289,7 @@ function buildUserPayload(formElement) {
         fullName: value("fullName"),
         email: value("email").toLowerCase(),
         cpf: value("cpf").replace(/\D/g, ""),
-        role: value("role"),
+        role: value("role") || defaultRole,
         password: String(form.get("password") || ""),
         address: {
             street: value("street"),

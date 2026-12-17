@@ -38,12 +38,16 @@ function syncScheduleInputs() {
 }
 
 function populateUserSelect(users) {
+    if (!stationUserSelect) {
+        return;
+    }
+
     const previousValue = stationUserSelect.value;
     stationUserSelect.replaceChildren();
 
     const placeholder = document.createElement("option");
     placeholder.value = "";
-    placeholder.textContent = users.length > 0 ? "Selecione" : "Nenhum usuário ativo cadastrado";
+    placeholder.textContent = users.length > 0 ? "Selecione" : "Nenhum operador ativo cadastrado";
     stationUserSelect.appendChild(placeholder);
 
     for (const user of users) {
@@ -59,6 +63,11 @@ function populateUserSelect(users) {
 }
 
 function renderStations() {
+    const auth = getAuth();
+    const isAdmin = auth?.role === "Admin";
+    const isOperator = auth?.role === "Operator";
+    const isStaff = isAdmin || isOperator;
+    const currentUserId = getCurrentUserId();
     const query = normalizeText(stationsSearchQuery?.value);
     const status = stationsFilterStatus?.value || "";
 
@@ -66,7 +75,7 @@ function renderStations() {
         const matchesStatus = !status || station.status === status;
         const matchesQuery = !query
             || normalizeText(station.name).includes(query)
-            || normalizeText(station.operatorName).includes(query);
+            || (isStaff && normalizeText(station.operatorName).includes(query));
 
         return matchesStatus && matchesQuery;
     });
@@ -84,39 +93,58 @@ function renderStations() {
 
     for (const station of filteredStations) {
         const row = stationRowTemplate.content.cloneNode(true);
+        const operatorCell = row.querySelector('[data-field="operator"]');
+        const actionsCell = row.querySelector('[data-field="actions"]');
+        const deleteButton = row.querySelector('[data-action="delete-station"]');
+        const canManage = isAdmin || (isOperator && station.userId === currentUserId);
+
         row.querySelector('[data-field="name"]').textContent = station.name;
-        row.querySelector('[data-field="operator"]').textContent = station.operatorName;
+        operatorCell.textContent = station.operatorName || "Desconhecido";
+        operatorCell.hidden = !isStaff;
         row.querySelector('[data-field="status"]').textContent = STATION_STATUS[station.status] || station.status;
         row.querySelector('[data-field="capacity"]').textContent = `${station.availableSpacesCount} / ${station.registeredSpacesCount} / ${station.totalCapacity}`;
         row.querySelector('[data-field="schedule"]').textContent = station.is24Hours
             ? "24 horas"
             : `${station.openingTime} - ${station.closingTime}`;
 
-        const deleteButton = row.querySelector('[data-action="delete-station"]');
-        deleteButton.dataset.id = station.id;
-        deleteButton.dataset.name = station.name;
+        actionsCell.hidden = !isStaff;
+        if (canManage) {
+            deleteButton.dataset.id = station.id;
+            deleteButton.dataset.name = station.name;
+        } else {
+            deleteButton.remove();
+            actionsCell.textContent = "—";
+        }
 
         stationsTbody.appendChild(row);
     }
 }
 
 async function loadStations() {
+    const auth = getAuth();
+    const isAdmin = auth?.role === "Admin";
+
     try {
-        const [stationsResponse, allUsers, activeUsers] = await Promise.all([
-            api.get("/api/v1/stations", { params: stationsPaginator.getParams() }),
-            fetchAllItems("/api/v1/users"),
-            fetchAllItems("/api/v1/users", { status: "Active" })
-        ]);
+        const requests = [
+            api.get("/api/v1/stations", { params: stationsPaginator.getParams() })
+        ];
+
+        if (isAdmin) {
+            requests.push(fetchAllItems("/api/v1/users", { role: "Operator", status: "Active" }));
+        }
+
+        const [stationsResponse, activeOperators] = await Promise.all(requests);
 
         const pageData = stationsResponse.data;
         const stations = Array.isArray(pageData?.items) ? pageData.items : [];
-        const usersMap = new Map(allUsers.map(user => [user.id, user.fullName]));
 
-        populateUserSelect(activeUsers);
+        if (isAdmin && Array.isArray(activeOperators)) {
+            populateUserSelect(activeOperators);
+        }
 
         loadedStations = stations.map(station => ({
             ...station,
-            operatorName: usersMap.get(station.userId) || "Desconhecido"
+            operatorName: station.operatorName || ""
         }));
 
         stationsPaginator.update(pageData);
@@ -199,9 +227,11 @@ async function createStation(event) {
 
     const form = new FormData(stationForm);
     const is24Hours = station24hCheckbox.checked;
+    const isAdmin = getAuth()?.role === "Admin";
+    const ownerUserId = isAdmin ? Number(form.get("userId")) : getCurrentUserId();
 
     const payload = {
-        userId: Number(form.get("userId")),
+        userId: ownerUserId,
         name: String(form.get("name") || "").trim(),
         totalCapacity: Number(form.get("totalCapacity")),
         is24Hours,

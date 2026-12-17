@@ -117,13 +117,13 @@ public class CancellationTokenTests
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<IVehicleRepository>();
         var pagination = new PaginationRequest(1, 10);
-        repository.GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, cts.Token)
+        repository.GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, null, cts.Token)
             .Returns(((IReadOnlyCollection<Vehicle>)Array.Empty<Vehicle>(), 0));
         var service = new GetAllVehiclesService(repository, NullLogger<GetAllVehiclesService>.Instance);
 
-        await service.ExecuteAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, cts.Token);
+        await service.ExecuteAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, null, cts.Token);
 
-        await repository.Received(1).GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, cts.Token);
+        await repository.Received(1).GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, null, cts.Token);
     }
 
     [Fact]
@@ -252,7 +252,7 @@ public class CancellationTokenTests
         cts.Cancel();
         var repository = Substitute.For<IVehicleRepository>();
         var logger = new RecordingLogger<GetAllVehiclesService>();
-        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, null, cts.Token)
+        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, null, null, cts.Token)
             .Returns<Task<(IReadOnlyCollection<Vehicle>, int)>>(_ => throw new OperationCanceledException(cts.Token));
         var service = new GetAllVehiclesService(repository, logger);
 

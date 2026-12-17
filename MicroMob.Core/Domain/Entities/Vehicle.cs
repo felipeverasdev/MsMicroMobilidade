@@ -13,6 +13,8 @@ public class Vehicle : BaseEntity
     public bool IsElectric { get; private set; }
     public VehicleStatus Status { get; private set; }
     public Space? CurrentSpace { get; private set; }
+    public long? CurrentUserId { get; private set; }
+    public User? CurrentUser { get; private set; }
 
     private Vehicle()
     {
@@ -51,6 +53,9 @@ public class Vehicle : BaseEntity
         if (CurrentSpace is not null)
             throw new VehicleException($"Não é possível alterar os dados do veículo '{SerialCode}' enquanto ele estiver estacionado em uma vaga.");
 
+        if (Status == VehicleStatus.InUse || CurrentUserId.HasValue)
+            throw new VehicleException($"Não é possível alterar os dados do veículo '{SerialCode}' enquanto ele estiver em uso.");
+
         ValidateDetails(category, model, serialCode, isElectric, batteryLevel);
 
         Category = category;
@@ -68,6 +73,9 @@ public class Vehicle : BaseEntity
 
         if (!Enum.IsDefined(newStatus))
             throw new VehicleException("O status do veículo informado é inválido.", nameof(newStatus));
+
+        if (CurrentUserId.HasValue)
+            throw new VehicleException($"Não é possível alterar o status do veículo '{SerialCode}' enquanto ele estiver em uso por um cliente.");
 
         if (newStatus == VehicleStatus.InUse && CurrentSpace is not null)
             throw new VehicleException($"Não é possível alterar o veículo '{SerialCode}' para 'Em uso' enquanto ele estiver estacionado em uma vaga.");
@@ -87,15 +95,40 @@ public class Vehicle : BaseEntity
         if (CurrentSpace is not null)
             throw new VehicleException($"Não é possível excluir o veículo '{SerialCode}' enquanto ele estiver estacionado em uma vaga.");
 
-        if (Status == VehicleStatus.InUse)
+        if (Status == VehicleStatus.InUse || CurrentUserId.HasValue)
             throw new VehicleException($"Não é possível excluir o veículo '{SerialCode}' enquanto ele estiver em uso.");
 
         MarkAsInactive();
     }
 
+    internal void StartUseByCustomer(long userId)
+    {
+        if (userId <= 0)
+            throw new VehicleException("O usuário informado para retirada do veículo é inválido.", nameof(userId));
+
+        if (!IsActive)
+            throw new VehicleException($"O veículo '{SerialCode}' não está ativo.");
+
+        if (Status != VehicleStatus.Available)
+            throw new VehicleException($"O veículo '{SerialCode}' não está disponível para retirada.");
+
+        CurrentSpace = null;
+        CurrentUserId = userId;
+        Status = VehicleStatus.InUse;
+        MarkAsUpdated();
+    }
+
     internal void AssignSpace(Space space)
     {
         CurrentSpace = space;
+
+        if (Status == VehicleStatus.InUse || CurrentUserId.HasValue)
+        {
+            CurrentUserId = null;
+            CurrentUser = null;
+            Status = VehicleStatus.Available;
+        }
+
         MarkAsUpdated();
     }
 

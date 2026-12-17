@@ -24,14 +24,19 @@ public class CreateUserService
         _logger = logger;
     }
 
-    public async Task<UserResponse> ExecuteAsync(CreateUserRequest request)
+    public async Task<UserResponse> ExecuteAsync(CreateUserRequest request, UserRole? requesterRole = null)
     {
         try
         {
             if (request is null)
                 throw new UserException("Os dados do usuário são obrigatórios.", nameof(request));
 
-            if (request.Role == UserRole.Admin)
+            if (requesterRole is not null && requesterRole != UserRole.Admin)
+                throw new ForbiddenException("Apenas o administrador pode cadastrar novos usuários.");
+
+            var effectiveRole = requesterRole is null ? UserRole.Customer : request.Role;
+
+            if (effectiveRole == UserRole.Admin)
                 throw new UserException("Não é permitido cadastrar novos usuários com o perfil de administrador.", "role");
 
             if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < User.MinPasswordLength)
@@ -39,10 +44,11 @@ public class CreateUserService
                     $"A senha deve conter pelo menos {User.MinPasswordLength} caracteres.",
                     "password");
 
-            _logger.LogDebug("Attempting to create user with role {UserRole}", request.Role);
+            _logger.LogDebug("Attempting to create user with role {UserRole}", effectiveRole);
 
             var passwordHash = _passwordHasher.Hash(request.Password);
-            var user = request.ToDomain(passwordHash);
+            var effectiveRequest = request with { Role = effectiveRole };
+            var user = effectiveRequest.ToDomain(passwordHash);
 
             if (await _repository.ExistsByEmailAsync(user.Email))
                 throw new ConflictException("Já existe um usuário cadastrado com o e-mail informado.", nameof(request.Email));
@@ -54,6 +60,11 @@ public class CreateUserService
 
             _logger.LogInformation("User created successfully with ID {UserId}", user.Id);
             return user.ToResponse();
+        }
+        catch (ForbiddenException)
+        {
+            _logger.LogWarning("Unauthorized attempt to create user by role {RequesterRole}", requesterRole);
+            throw;
         }
         catch (ConflictException ex)
         {

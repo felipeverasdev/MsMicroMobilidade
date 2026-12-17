@@ -6,4 +6,5 @@ public record LoginResponse(
     string AccessToken,
     string FullName,
     string Email,
-    UserRole Role);
+    UserRole Role,
+    long UserId = 0);

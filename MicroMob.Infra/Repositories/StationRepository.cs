@@ -36,6 +36,7 @@ public class StationRepository : IStationRepository
         var totalCount = await query.CountAsync(ct);
 
         var items = await query
+            .Include(s => s.User)
             .Include(s => s.Spaces)
             .AsSplitQuery()
             .OrderByDescending(s => s.CreatedAt)
@@ -49,6 +50,7 @@ public class StationRepository : IStationRepository
 
     public async Task<Station?> GetByIdWithSpacesAsync(long id, CancellationToken ct = default)
         => await _context.Stations
+            .Include(s => s.User)
             .Include(s => s.Spaces)
             .FirstOrDefaultAsync(s => s.Id == id, ct);
 

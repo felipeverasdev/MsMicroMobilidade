@@ -1,3 +1,4 @@
+using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Interfaces;
 using MicroMob.Core.Models;
 using MicroMob.Core.Models.Exceptions;
@@ -17,12 +18,18 @@ public class ChangeUserStatusService
         _logger = logger;
     }
 
-    public async Task<UserResponse> ExecuteAsync(long id, UpdateUserStatusRequest request)
+    public async Task<UserResponse> ExecuteAsync(
+        long id,
+        UpdateUserStatusRequest request,
+        UserRole requesterRole = UserRole.Admin)
     {
         try
         {
             if (request is null)
                 throw new UserException("Os dados de status do usuário são obrigatórios.", nameof(request));
+
+            if (requesterRole != UserRole.Admin)
+                throw new ForbiddenException("Apenas o administrador pode alterar o status de usuários.");
 
             _logger.LogDebug("Attempting to change status for user with ID {UserId} to {NewStatus}", id, request.Status);
             var user = await _repository.GetByIdAsync(id);
@@ -44,6 +51,11 @@ public class ChangeUserStatusService
             }
 
             return user.ToResponse();
+        }
+        catch (ForbiddenException)
+        {
+            _logger.LogWarning("Unauthorized attempt to change status of user {UserId} by role {RequesterRole}", id, requesterRole);
+            throw;
         }
         catch (NotFoundException)
         {

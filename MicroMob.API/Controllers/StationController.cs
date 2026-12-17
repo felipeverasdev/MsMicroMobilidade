@@ -1,3 +1,4 @@
+using MicroMob.API.Extensions;
 using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Models;
 using MicroMob.Core.Services;
@@ -8,6 +9,7 @@ namespace MicroMob.API.Controllers;
 
 [ApiController]
 [Route("api/v1/stations")]
+[Authorize]
 public class StationController : ControllerBase
 {
     private readonly CreateStationService _createStationService;
@@ -37,13 +39,17 @@ public class StationController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Operator,Admin")]
     [ProducesResponseType(typeof(StationResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create([FromBody] CreateStationRequest request)
     {
-        var response = await _createStationService.ExecuteAsync(request);
+        var (requesterId, requesterRole) = User.GetRequiredUserContext();
+        var response = await _createStationService.ExecuteAsync(request, requesterId, requesterRole);
 
         return CreatedAtAction(nameof(GetStationById), new { id = response.Id }, response);
     }
@@ -52,7 +58,15 @@ public class StationController : ControllerBase
     [ProducesResponseType(typeof(PaginationResponse<StationResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAllStations([FromQuery] PaginationRequest pagination, CancellationToken ct)
     {
+        var (_, requesterRole) = User.GetRequiredUserContext();
         var response = await _getAllStationsService.ExecuteAsync(pagination, ct);
+
+        if (requesterRole == UserRole.Customer)
+        {
+            var sanitized = response.Items.Select(s => s with { OperatorName = null }).ToList();
+            return Ok(new PaginationResponse<StationResponse>(sanitized, response.Page, response.PageSize, response.TotalCount));
+        }
+
         return Ok(response);
     }
 
@@ -61,7 +75,12 @@ public class StationController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetStationById(long id, CancellationToken ct)
     {
+        var (_, requesterRole) = User.GetRequiredUserContext();
         var response = await _getStationService.ExecuteAsync(id, ct);
+
+        if (requesterRole == UserRole.Customer)
+            response = response with { OperatorName = null };
+
         return Ok(response);
     }
 
@@ -86,7 +105,8 @@ public class StationController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Update(long id, [FromBody] UpdateStationRequest request)
     {
-        var response = await _updateStationService.ExecuteAsync(id, request);
+        var (requesterId, requesterRole) = User.GetRequiredUserContext();
+        var response = await _updateStationService.ExecuteAsync(id, request, requesterId, requesterRole);
         return Ok(response);
     }
 
@@ -99,7 +119,8 @@ public class StationController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ChangeStatus(long id, [FromBody] UpdateStationStatusRequest request)
     {
-        var response = await _changeStationStatusService.ExecuteAsync(id, request);
+        var (requesterId, requesterRole) = User.GetRequiredUserContext();
+        var response = await _changeStationStatusService.ExecuteAsync(id, request, requesterId, requesterRole);
         return Ok(response);
     }
 
@@ -112,7 +133,8 @@ public class StationController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(long id)
     {
-        await _deleteStationService.ExecuteAsync(id);
+        var (requesterId, requesterRole) = User.GetRequiredUserContext();
+        await _deleteStationService.ExecuteAsync(id, requesterId, requesterRole);
         return NoContent();
     }
 }

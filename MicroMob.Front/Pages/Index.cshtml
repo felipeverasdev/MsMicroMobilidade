@@ -14,11 +14,19 @@
     </div>
 
     <div id="dashboard-metrics" class="row g-3" aria-live="polite">
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-sm-6 col-xl-3" data-staff-only hidden>
             <article class="card h-100">
                 <div class="card-body">
                     <h2 class="h6 card-title">Usuários cadastrados</h2>
                     <p class="display-6 mb-0" data-metric="users">—</p>
+                </div>
+            </article>
+        </div>
+        <div class="col-sm-6 col-xl-3" data-customer-only hidden>
+            <article class="card h-100">
+                <div class="card-body">
+                    <h2 class="h6 card-title">Meu veículo em uso</h2>
+                    <p class="h5 mb-0 mt-2" data-metric="myVehicle">—</p>
                 </div>
             </article>
         </div>

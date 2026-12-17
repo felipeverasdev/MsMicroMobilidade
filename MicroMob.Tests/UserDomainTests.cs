@@ -285,37 +285,39 @@ public class UserDomainTests
     }
 
     [Fact]
-    public void User_AddStation_PromotesCustomerToOperatorAndLinksStation()
+    public void User_AddStation_LinksStationForActiveOperatorAndRejectsCustomer()
     {
-        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
+        var operatorUser = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Operator, ValidPasswordHash);
+        var customer = new User("João Silva", Email.Create("joao@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
         var station = new Station(1, "Estação Central", SampleAddress(), 10, true, null, null, StationStatus.Active);
 
-        user.AddStation(station);
+        operatorUser.AddStation(station);
 
-        user.Role.Should().Be(UserRole.Operator);
-        user.Stations.Should().ContainSingle().Which.Should().BeSameAs(station);
+        operatorUser.Role.Should().Be(UserRole.Operator);
+        operatorUser.Stations.Should().ContainSingle().Which.Should().BeSameAs(station);
+        FluentActions.Invoking(() => customer.AddStation(station)).Should().Throw<UserException>();
     }
 
     [Fact]
-    public void User_AddStation_PreservesAdminRoleAndRejectsInactiveUser()
+    public void User_AddStation_RejectsAdminAndInactiveOperator()
     {
         var admin = new User("Admin User", Email.Create("admin@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Admin, ValidPasswordHash);
         var station = new Station(1, "Estação Admin", SampleAddress(), 10, true, null, null, StationStatus.Active);
 
-        admin.AddStation(station);
-        admin.Role.Should().Be(UserRole.Admin);
+        FluentActions.Invoking(() => admin.AddStation(station))
+            .Should().Throw<UserException>()
+            .WithMessage("*administrador principal*");
 
-        var inactive = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
+        var inactive = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Operator, ValidPasswordHash);
         inactive.ChangeStatus(UserStatus.Inactive);
 
-        var act = () => inactive.AddStation(station);
-        act.Should().Throw<UserException>();
+        FluentActions.Invoking(() => inactive.AddStation(station)).Should().Throw<UserException>();
     }
 
     [Fact]
     public void User_Deactivate_RejectsWhenUserHasActiveStationsAndAllowsWhenAllStationsAreInactive()
     {
-        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash);
+        var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Operator, ValidPasswordHash);
         var station = new Station(1, "Estação Central", SampleAddress(), 10, true, null, null, StationStatus.Active);
         user.AddStation(station);
 

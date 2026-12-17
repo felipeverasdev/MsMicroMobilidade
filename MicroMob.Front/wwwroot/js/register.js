@@ -6,7 +6,7 @@ async function handleRegister(event) {
     event.preventDefault();
     clearFormErrors(registerForm);
 
-    const payload = buildUserPayload(registerForm);
+    const payload = buildUserPayload(registerForm, "Customer");
 
     if (!validateUserPayload(payload, registerForm)) {
         showMessage("Corrija os campos destacados antes de cadastrar.", "danger");
