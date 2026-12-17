@@ -58,7 +58,7 @@ public class VehicleService
     }
 
     public async Task<PaginationResponse<VehicleResponse>> GetAllAsync(PaginationRequest? pagination = null, VehicleType? category = null,
-        VehicleStatus? status = null, bool? isElectric = null, long? customerViewerId = null, CancellationToken ct = default)
+        VehicleStatus? status = null, bool? isElectric = null, long? customerViewerId = null, string? search = null, CancellationToken ct = default)
     {
         try
         {
@@ -72,7 +72,7 @@ public class VehicleService
 
             _logger.LogDebug("Fetching vehicles with filters Category={Category}, Status={Status}, IsElectric={IsElectric}, Page={Page}, PageSize={PageSize}", category, status, isElectric, effectivePagination.Page, effectivePagination.PageSize);
 
-            var (vehicles, totalCount) = await _vehicleRepository.GetAllAsync(effectivePagination, category, status, isElectric, customerViewerId, ct);
+            var (vehicles, totalCount) = await _vehicleRepository.GetAllAsync(effectivePagination, category, status, isElectric, customerViewerId, search, ct);
             var mapped = vehicles.Select(vehicle => vehicle.ToResponse()).ToList();
 
             return new PaginationResponse<VehicleResponse>(mapped, effectivePagination.Page, effectivePagination.PageSize, totalCount);
@@ -93,8 +93,8 @@ public class VehicleService
         }
     }
 
-    public async Task<byte[]> ExportCsvAsync(VehicleType? category = null, VehicleStatus? status = null, bool? isElectric = null,
-        long? customerViewerId = null, CancellationToken ct = default)
+    public async Task<byte[]> ExportCsvAsync(PaginationRequest? pagination = null, bool exportAll = false, VehicleType? category = null,
+        VehicleStatus? status = null, bool? isElectric = null, string? search = null, CancellationToken ct = default)
     {
         try
         {
@@ -104,9 +104,12 @@ public class VehicleService
             if (status.HasValue && !Enum.IsDefined(status.Value))
                 throw new VehicleException("O status informado para filtro é inválido.", nameof(status));
 
-            _logger.LogDebug("Exporting vehicles CSV with filters Category={Category}, Status={Status}, IsElectric={IsElectric}", category, status, isElectric);
+            _logger.LogDebug("Exporting vehicles CSV with ExportAll={ExportAll}, Category={Category}, Status={Status}, IsElectric={IsElectric}", exportAll, category, status, isElectric);
 
-            var vehicles = await _vehicleRepository.GetAllForExportAsync(category, status, isElectric, customerViewerId, ct);
+            var vehicles = exportAll
+                ? await _vehicleRepository.GetAllForExportAsync(category, status, isElectric, search, ct)
+                : (await _vehicleRepository.GetAllAsync(pagination ?? new PaginationRequest(), category, status, isElectric, null, search, ct)).Items;
+
             var builder = new StringBuilder();
             builder.AppendLine(CsvHelper.BuildLine("Modelo", "Número de Série", "Categoria", "Elétrico", "Bateria (%)", "Status", "Vaga Atual"));
 

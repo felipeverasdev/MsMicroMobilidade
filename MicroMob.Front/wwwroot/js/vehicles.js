@@ -71,20 +71,24 @@ function startEditVehicle(id) {
     vehicleForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
+function getVehicleFilterParams() {
+    const params = {};
+    const search = String(vehiclesSearchQuery?.value || "").trim();
+    if (search) params.search = search;
+    if (vehiclesFilterCategory?.value) params.category = vehiclesFilterCategory.value;
+    if (vehiclesFilterStatus?.value) params.status = vehiclesFilterStatus.value;
+    if (vehiclesFilterElectric?.value) params.isElectric = vehiclesFilterElectric.value;
+    return params;
+}
+
 function renderVehicles() {
     const auth = getAuth();
     const isStaff = auth?.role === "Admin" || auth?.role === "Operator";
     const currentUserId = getCurrentUserId();
-    const query = normalizeText(vehiclesSearchQuery?.value);
-
-    const filteredVehicles = loadedVehicles.filter(vehicle => {
-        if (!query) return true;
-        return normalizeText(vehicle.model).includes(query) || normalizeText(vehicle.serialCode).includes(query);
-    });
 
     vehiclesTbody.replaceChildren();
 
-    if (filteredVehicles.length === 0) {
+    if (loadedVehicles.length === 0) {
         vehiclesTableWrapper.hidden = true;
         vehiclesEmpty.hidden = false;
         return;
@@ -93,7 +97,7 @@ function renderVehicles() {
     vehiclesTableWrapper.hidden = false;
     vehiclesEmpty.hidden = true;
 
-    for (const vehicle of filteredVehicles) {
+    for (const vehicle of loadedVehicles) {
         const row = vehicleRowTemplate.content.cloneNode(true);
         const actionsCell = row.querySelector('[data-field="actions"]');
         const editButton = row.querySelector('[data-action="edit-vehicle"]');
@@ -140,18 +144,9 @@ function renderVehicles() {
 
 async function loadVehicles() {
     const params = {
-        ...vehiclesPaginator.getParams()
+        ...vehiclesPaginator.getParams(),
+        ...getVehicleFilterParams()
     };
-
-    if (vehiclesFilterCategory?.value) {
-        params.category = vehiclesFilterCategory.value;
-    }
-    if (vehiclesFilterStatus?.value) {
-        params.status = vehiclesFilterStatus.value;
-    }
-    if (vehiclesFilterElectric?.value) {
-        params.isElectric = vehiclesFilterElectric.value;
-    }
 
     try {
         const { data } = await api.get("/api/v1/vehicles", { params });
@@ -260,8 +255,13 @@ async function deleteVehicle(id, label) {
 vehicleForm.addEventListener("submit", saveVehicle);
 vehicleElectricCheckbox.addEventListener("change", syncBatteryInput);
 
+const debouncedLoadVehicles = debounce(() => {
+    vehiclesPaginator.reset();
+    loadVehicles();
+});
+
 vehiclesSearchForm.addEventListener("submit", event => event.preventDefault());
-vehiclesSearchQuery.addEventListener("input", renderVehicles);
+vehiclesSearchQuery.addEventListener("input", debouncedLoadVehicles);
 vehiclesFilterCategory.addEventListener("change", () => {
     vehiclesPaginator.reset();
     loadVehicles();
@@ -283,12 +283,10 @@ vehiclesSection.addEventListener("click", (event) => {
 
     if (button.dataset.action === "reload-vehicles") {
         loadVehicles();
-    } else if (button.dataset.action === "export-vehicles") {
-        const params = {};
-        if (vehiclesFilterCategory?.value) params.category = vehiclesFilterCategory.value;
-        if (vehiclesFilterStatus?.value) params.status = vehiclesFilterStatus.value;
-        if (vehiclesFilterElectric?.value) params.isElectric = vehiclesFilterElectric.value;
-        downloadCsv("/api/v1/vehicles/export", params, "veiculos.csv");
+    } else if (button.dataset.action === "export-vehicles-page") {
+        downloadCsv("/api/v1/vehicles/export", { ...vehiclesPaginator.getParams(), ...getVehicleFilterParams(), exportAll: false }, "veiculos-pagina.csv");
+    } else if (button.dataset.action === "export-vehicles-all") {
+        downloadCsv("/api/v1/vehicles/export", { ...getVehicleFilterParams(), exportAll: true }, "veiculos.csv");
     } else if (button.dataset.action === "edit-vehicle") {
         startEditVehicle(button.dataset.id);
     } else if (button.dataset.action === "cancel-edit-vehicle") {

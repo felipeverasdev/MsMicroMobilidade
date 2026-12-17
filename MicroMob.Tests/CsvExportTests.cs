@@ -35,22 +35,28 @@ public class CsvExportTests
     }
 
     [Fact]
-    public async Task UserService_ExportCsvAsync_ExportsMaskedCpfWithoutPasswordAndForwardsFilters()
+    public async Task UserService_ExportCsvAsync_SupportsCurrentPageAndFullExportWithFilters()
     {
         using var cts = new CancellationTokenSource();
         var user = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create("52998224725"), SampleAddress(), UserRole.Operator, "$2a$11$secretHash");
+        var pagination = new PaginationRequest(2, 50);
         var repository = Substitute.For<IUserRepository>();
-        repository.GetAllForExportAsync(UserRole.Operator, UserStatus.Active, cts.Token).Returns(new[] { user });
+        repository.GetAllAsync(pagination, UserRole.Operator, UserStatus.Active, "maria", cts.Token)
+            .Returns(((IReadOnlyCollection<User>)new[] { user }, 120));
+        repository.GetAllForExportAsync(UserRole.Operator, UserStatus.Active, "maria", cts.Token)
+            .Returns(new[] { user });
         var service = new UserService(repository, Substitute.For<IVehicleRepository>(), Substitute.For<IPasswordHasher>(), NullLogger<UserService>.Instance);
 
-        var bytes = await service.ExportCsvAsync(UserRole.Operator, UserStatus.Active, cts.Token);
-        var text = DecodeCsv(bytes);
+        var pageCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: false, UserRole.Operator, UserStatus.Active, "maria", cts.Token));
+        var fullCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: true, UserRole.Operator, UserStatus.Active, "maria", cts.Token));
 
-        text.Should().Contain("Nome;E-mail;CPF;Função;Status;Cidade;UF");
-        text.Should().Contain("Maria Silva;maria@micromob.com;***.982.247-**;Operator;Active;Curitiba;PR");
-        text.Should().NotContain("secretHash");
-        text.Should().NotContain("52998224725");
-        await repository.Received(1).GetAllForExportAsync(UserRole.Operator, UserStatus.Active, cts.Token);
+        pageCsv.Should().Contain("Nome;E-mail;CPF;Função;Status;Cidade;UF");
+        pageCsv.Should().Contain("Maria Silva;maria@micromob.com;***.982.247-**;Operator;Active;Curitiba;PR");
+        pageCsv.Should().NotContain("secretHash");
+        pageCsv.Should().NotContain("52998224725");
+        fullCsv.Should().Be(pageCsv);
+        await repository.Received(1).GetAllAsync(pagination, UserRole.Operator, UserStatus.Active, "maria", cts.Token);
+        await repository.Received(1).GetAllForExportAsync(UserRole.Operator, UserStatus.Active, "maria", cts.Token);
     }
 
     [Fact]
@@ -64,61 +70,79 @@ public class CsvExportTests
     }
 
     [Fact]
-    public async Task StationService_ExportCsvAsync_RespectsIncludeOperatorFlag()
+    public async Task StationService_ExportCsvAsync_SupportsCurrentPageAndFullExportWithFilters()
     {
         using var cts = new CancellationTokenSource();
         var station = new Station(2, "Estação Central", SampleAddress(), 10, true, null, null, StationStatus.Active);
         var operatorUser = new User("Carlos Operador", Email.Create("carlos@micromob.com"), Cpf.Create("52998224725"), SampleAddress(), UserRole.Operator, "hash");
         typeof(Station).GetProperty(nameof(Station.User))!.SetValue(station, operatorUser);
+        var pagination = new PaginationRequest(1, 25);
 
         var repository = Substitute.For<IStationRepository>();
-        repository.GetAllForExportAsync(cts.Token).Returns(new[] { station });
+        repository.GetAllAsync(pagination, StationStatus.Active, "Central", cts.Token)
+            .Returns(((IReadOnlyCollection<Station>)new[] { station }, 1));
+        repository.GetAllForExportAsync(StationStatus.Active, "Central", cts.Token)
+            .Returns(new[] { station });
         var service = new StationService(repository, Substitute.For<IUserRepository>(), NullLogger<StationService>.Instance);
 
-        var staffCsv = DecodeCsv(await service.ExportCsvAsync(includeOperator: true, cts.Token));
-        var customerCsv = DecodeCsv(await service.ExportCsvAsync(includeOperator: false, cts.Token));
+        var pageCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: false, StationStatus.Active, "Central", cts.Token));
+        var fullCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: true, StationStatus.Active, "Central", cts.Token));
 
-        staffCsv.Should().Contain("Nome;Operador;Status;");
-        staffCsv.Should().Contain("Estação Central;Carlos Operador;Active;");
-        customerCsv.Should().NotContain("Operador");
-        customerCsv.Should().NotContain("Carlos Operador");
-        customerCsv.Should().Contain("Estação Central;Active;");
+        pageCsv.Should().Contain("Nome;Operador;Status;");
+        pageCsv.Should().Contain("Estação Central;Carlos Operador;Active;");
+        fullCsv.Should().Be(pageCsv);
+        await repository.Received(1).GetAllAsync(pagination, StationStatus.Active, "Central", cts.Token);
+        await repository.Received(1).GetAllForExportAsync(StationStatus.Active, "Central", cts.Token);
     }
 
     [Fact]
-    public async Task SpaceService_ExportCsvAsync_ExportsStationAndParkedVehicleInfo()
+    public async Task SpaceService_ExportCsvAsync_SupportsCurrentPageAndFullExportWithFilters()
     {
         using var cts = new CancellationTokenSource();
         var station = new Station(2, "Estação Norte", SampleAddress(), 10, true, null, null, StationStatus.Active);
         var space = new Space(5, "A-01", SpaceType.Shared, null, true);
         typeof(Space).GetProperty(nameof(Space.Station))!.SetValue(space, station);
         space.Occupy(new Vehicle(VehicleType.Scooter, "Xiaomi M365", "SCT-001", true, 85));
+        var pagination = new PaginationRequest(1, 50);
 
         var repository = Substitute.For<ISpaceRepository>();
-        repository.GetAllForExportAsync(5, cts.Token).Returns(new[] { space });
+        repository.GetAllAsync(pagination, 5, SpaceType.Shared, true, "A-01", cts.Token)
+            .Returns(((IReadOnlyCollection<Space>)new[] { space }, 1));
+        repository.GetAllForExportAsync(5, SpaceType.Shared, true, "A-01", cts.Token)
+            .Returns(new[] { space });
         var service = new SpaceService(repository, Substitute.For<IStationRepository>(), Substitute.For<IVehicleRepository>(), NullLogger<SpaceService>.Instance);
 
-        var csv = DecodeCsv(await service.ExportCsvAsync(5, cts.Token));
+        var pageCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: false, 5, SpaceType.Shared, true, "A-01", cts.Token));
+        var fullCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: true, 5, SpaceType.Shared, true, "A-01", cts.Token));
 
-        csv.Should().Contain("Estação;Código;Tipo;Veículo Permitido;Ponto de Recarga;Situação;Veículo Estacionado");
-        csv.Should().Contain("Estação Norte;A-01;Shared;Todos;Sim;Ocupada;Xiaomi M365 (SCT-001)");
-        await repository.Received(1).GetAllForExportAsync(5, cts.Token);
+        pageCsv.Should().Contain("Estação;Código;Tipo;Veículo Permitido;Ponto de Recarga;Situação;Veículo Estacionado");
+        pageCsv.Should().Contain("Estação Norte;A-01;Shared;Todos;Sim;Ocupada;Xiaomi M365 (SCT-001)");
+        fullCsv.Should().Be(pageCsv);
+        await repository.Received(1).GetAllAsync(pagination, 5, SpaceType.Shared, true, "A-01", cts.Token);
+        await repository.Received(1).GetAllForExportAsync(5, SpaceType.Shared, true, "A-01", cts.Token);
     }
 
     [Fact]
-    public async Task VehicleService_ExportCsvAsync_ForwardsFiltersAndCustomerViewer()
+    public async Task VehicleService_ExportCsvAsync_SupportsCurrentPageAndFullExportWithFilters()
     {
         using var cts = new CancellationTokenSource();
         var vehicle = new Vehicle(VehicleType.Scooter, "Xiaomi M365", "SCT-001", true, 90);
+        var pagination = new PaginationRequest(3, 50);
         var repository = Substitute.For<IVehicleRepository>();
-        repository.GetAllForExportAsync(VehicleType.Scooter, VehicleStatus.Available, true, 42, cts.Token).Returns(new[] { vehicle });
+        repository.GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, null, "Xiaomi", cts.Token)
+            .Returns(((IReadOnlyCollection<Vehicle>)new[] { vehicle }, 150));
+        repository.GetAllForExportAsync(VehicleType.Scooter, VehicleStatus.Available, true, "Xiaomi", cts.Token)
+            .Returns(new[] { vehicle });
         var service = new VehicleService(repository, NullLogger<VehicleService>.Instance);
 
-        var csv = DecodeCsv(await service.ExportCsvAsync(VehicleType.Scooter, VehicleStatus.Available, true, 42, cts.Token));
+        var pageCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: false, VehicleType.Scooter, VehicleStatus.Available, true, "Xiaomi", cts.Token));
+        var fullCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: true, VehicleType.Scooter, VehicleStatus.Available, true, "Xiaomi", cts.Token));
 
-        csv.Should().Contain("Modelo;Número de Série;Categoria;Elétrico;Bateria (%);Status;Vaga Atual");
-        csv.Should().Contain("Xiaomi M365;SCT-001;Scooter;Sim;90;Available;");
-        await repository.Received(1).GetAllForExportAsync(VehicleType.Scooter, VehicleStatus.Available, true, 42, cts.Token);
+        pageCsv.Should().Contain("Modelo;Número de Série;Categoria;Elétrico;Bateria (%);Status;Vaga Atual");
+        pageCsv.Should().Contain("Xiaomi M365;SCT-001;Scooter;Sim;90;Available;");
+        fullCsv.Should().Be(pageCsv);
+        await repository.Received(1).GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true, null, "Xiaomi", cts.Token);
+        await repository.Received(1).GetAllForExportAsync(VehicleType.Scooter, VehicleStatus.Available, true, "Xiaomi", cts.Token);
     }
 
     private static Address SampleAddress() => Address.Create("Rua A", "10", "Centro", "Curitiba", "PR", "80000123");

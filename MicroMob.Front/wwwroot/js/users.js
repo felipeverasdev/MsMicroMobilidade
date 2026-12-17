@@ -24,22 +24,25 @@ const usersPaginator = createPaginator({
     onChange: () => loadUsers()
 });
 
+function getUserFilterParams() {
+    const params = {};
+    const search = String(usersSearchQuery?.value || "").trim();
+    if (search) params.search = search;
+    if (usersFilterRole?.value) params.role = usersFilterRole.value;
+    if (usersFilterStatus?.value) params.status = usersFilterStatus.value;
+    return params;
+}
+
 function renderUsers() {
     if (!usersTbody || !userRowTemplate) return;
 
     const auth = getAuth();
     const isAdmin = auth?.role === "Admin";
     const currentEmail = normalizeText(auth?.email);
-    const query = normalizeText(usersSearchQuery?.value);
-
-    const filteredUsers = loadedUsers.filter(user => {
-        if (!query) return true;
-        return normalizeText(user.fullName).includes(query) || normalizeText(user.email).includes(query);
-    });
 
     usersTbody.replaceChildren();
 
-    if (filteredUsers.length === 0) {
+    if (loadedUsers.length === 0) {
         usersTableWrapper.hidden = true;
         usersEmpty.hidden = false;
         return;
@@ -48,7 +51,7 @@ function renderUsers() {
     usersTableWrapper.hidden = false;
     usersEmpty.hidden = true;
 
-    for (const user of filteredUsers) {
+    for (const user of loadedUsers) {
         const row = userRowTemplate.content.cloneNode(true);
         const isSelf = Boolean(currentEmail) && normalizeText(user.email) === currentEmail;
         const canDelete = (isAdmin && !isSelf) || (!isAdmin && isSelf);
@@ -105,15 +108,9 @@ async function loadUsers() {
     }
 
     const params = {
-        ...usersPaginator.getParams()
+        ...usersPaginator.getParams(),
+        ...getUserFilterParams()
     };
-
-    if (usersFilterRole?.value) {
-        params.role = usersFilterRole.value;
-    }
-    if (usersFilterStatus?.value) {
-        params.status = usersFilterStatus.value;
-    }
 
     try {
         const { data } = await api.get("/api/v1/users", { params });
@@ -184,8 +181,12 @@ if (userForm) {
 }
 
 if (usersSearchForm) {
+    const debouncedLoadUsers = debounce(() => {
+        usersPaginator.reset();
+        loadUsers();
+    });
     usersSearchForm.addEventListener("submit", event => event.preventDefault());
-    usersSearchQuery.addEventListener("input", renderUsers);
+    usersSearchQuery.addEventListener("input", debouncedLoadUsers);
     usersFilterRole.addEventListener("change", () => {
         usersPaginator.reset();
         loadUsers();
@@ -203,11 +204,10 @@ if (usersSection) {
 
         if (button.dataset.action === "reload-users") {
             loadUsers();
-        } else if (button.dataset.action === "export-users") {
-            const params = {};
-            if (usersFilterRole?.value) params.role = usersFilterRole.value;
-            if (usersFilterStatus?.value) params.status = usersFilterStatus.value;
-            downloadCsv("/api/v1/users/export", params, "usuarios.csv");
+        } else if (button.dataset.action === "export-users-page") {
+            downloadCsv("/api/v1/users/export", { ...usersPaginator.getParams(), ...getUserFilterParams(), exportAll: false }, "usuarios-pagina.csv");
+        } else if (button.dataset.action === "export-users-all") {
+            downloadCsv("/api/v1/users/export", { ...getUserFilterParams(), exportAll: true }, "usuarios.csv");
         } else if (button.dataset.action === "delete-user") {
             deleteUser(button.dataset.id, button.dataset.self === "true");
         } else if (button.dataset.action === "clear-user-search") {

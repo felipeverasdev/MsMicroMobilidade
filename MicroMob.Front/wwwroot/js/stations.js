@@ -62,26 +62,24 @@ function populateUserSelect(users) {
     }
 }
 
+function getStationFilterParams() {
+    const params = {};
+    const search = String(stationsSearchQuery?.value || "").trim();
+    if (search) params.search = search;
+    if (stationsFilterStatus?.value) params.status = stationsFilterStatus.value;
+    return params;
+}
+
 function renderStations() {
     const auth = getAuth();
     const isAdmin = auth?.role === "Admin";
     const isOperator = auth?.role === "Operator";
     const isStaff = isAdmin || isOperator;
     const currentUserId = getCurrentUserId();
-    const query = normalizeText(stationsSearchQuery?.value);
-    const status = stationsFilterStatus?.value || "";
-
-    const filteredStations = loadedStations.filter(station => {
-        const matchesStatus = !status || station.status === status;
-        const matchesQuery = !query || normalizeText(station.name).includes(query)
-            || (isStaff && normalizeText(station.operatorName).includes(query));
-
-        return matchesStatus && matchesQuery;
-    });
 
     stationsTbody.replaceChildren();
 
-    if (filteredStations.length === 0) {
+    if (loadedStations.length === 0) {
         stationsTableWrapper.hidden = true;
         stationsEmpty.hidden = false;
         return;
@@ -90,7 +88,7 @@ function renderStations() {
     stationsTableWrapper.hidden = false;
     stationsEmpty.hidden = true;
 
-    for (const station of filteredStations) {
+    for (const station of loadedStations) {
         const row = stationRowTemplate.content.cloneNode(true);
         const operatorCell = row.querySelector('[data-field="operator"]');
         const actionsCell = row.querySelector('[data-field="actions"]');
@@ -135,7 +133,7 @@ async function loadStations() {
 
     try {
         const requests = [
-            api.get("/api/v1/stations", { params: stationsPaginator.getParams() })
+            api.get("/api/v1/stations", { params: { ...stationsPaginator.getParams(), ...getStationFilterParams() } })
         ];
 
         if (isAdmin) {
@@ -300,9 +298,17 @@ async function deleteStation(id, name) {
 stationForm.addEventListener("submit", createStation);
 station24hCheckbox.addEventListener("change", syncScheduleInputs);
 
+const debouncedLoadStations = debounce(() => {
+    stationsPaginator.reset();
+    loadStations();
+});
+
 stationsSearchForm.addEventListener("submit", event => event.preventDefault());
-stationsSearchQuery.addEventListener("input", renderStations);
-stationsFilterStatus.addEventListener("change", renderStations);
+stationsSearchQuery.addEventListener("input", debouncedLoadStations);
+stationsFilterStatus.addEventListener("change", () => {
+    stationsPaginator.reset();
+    loadStations();
+});
 
 stationsSection.addEventListener("click", (event) => {
     const button = event.target.closest("[data-action]");
@@ -312,13 +318,16 @@ stationsSection.addEventListener("click", (event) => {
 
     if (button.dataset.action === "reload-stations") {
         loadStations();
-    } else if (button.dataset.action === "export-stations") {
-        downloadCsv("/api/v1/stations/export", {}, "estacoes.csv");
+    } else if (button.dataset.action === "export-stations-page") {
+        downloadCsv("/api/v1/stations/export", { ...stationsPaginator.getParams(), ...getStationFilterParams(), exportAll: false }, "estacoes-pagina.csv");
+    } else if (button.dataset.action === "export-stations-all") {
+        downloadCsv("/api/v1/stations/export", { ...getStationFilterParams(), exportAll: true }, "estacoes.csv");
     } else if (button.dataset.action === "delete-station") {
         deleteStation(button.dataset.id, button.dataset.name);
     } else if (button.dataset.action === "clear-station-search") {
         stationsSearchForm.reset();
-        renderStations();
+        stationsPaginator.reset();
+        loadStations();
     }
 });
 

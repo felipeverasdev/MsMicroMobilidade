@@ -39,10 +39,12 @@ public class StationController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(PaginationResponse<StationResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAllStations([FromQuery] PaginationRequest pagination, CancellationToken ct)
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetAllStations([FromQuery] PaginationRequest pagination, [FromQuery] StationStatus? status = null,
+        [FromQuery] string? search = null, CancellationToken ct = default)
     {
         var (_, requesterRole) = User.GetRequiredUserContext();
-        var response = await _stationService.GetAllAsync(pagination, ct);
+        var response = await _stationService.GetAllAsync(pagination, status, search, ct);
 
         if (requesterRole == UserRole.Customer)
         {
@@ -54,12 +56,15 @@ public class StationController : ControllerBase
     }
 
     [HttpGet("export")]
+    [Authorize(Roles = "Operator,Admin")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> ExportCsv(CancellationToken ct = default)
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ExportCsv([FromQuery] PaginationRequest pagination, [FromQuery] bool exportAll = false,
+        [FromQuery] StationStatus? status = null, [FromQuery] string? search = null, CancellationToken ct = default)
     {
-        var (_, requesterRole) = User.GetRequiredUserContext();
-        var bytes = await _stationService.ExportCsvAsync(includeOperator: requesterRole != UserRole.Customer, ct);
+        var bytes = await _stationService.ExportCsvAsync(pagination, exportAll, status, search, ct);
         return File(bytes, "text/csv; charset=utf-8", "estacoes.csv");
     }
 
@@ -84,7 +89,7 @@ public class StationController : ControllerBase
     {
         await _stationService.GetByIdAsync(id, ct);
 
-        var spaces = await _spaceService.GetAllAsync(pagination, id, ct);
+        var spaces = await _spaceService.GetAllAsync(pagination, id, ct: ct);
         return Ok(spaces);
     }
 
