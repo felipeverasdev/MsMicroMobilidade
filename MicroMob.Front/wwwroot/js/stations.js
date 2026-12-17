@@ -18,6 +18,14 @@ const stationRowTemplate = document.getElementById("station-row-template");
 
 let loadedStations = [];
 
+const stationsPaginator = createPaginator({
+    wrapper: document.getElementById("stations-pagination-wrapper"),
+    list: document.getElementById("stations-pagination"),
+    infoElements: document.querySelectorAll(".stations-pagination-info"),
+    pageSizeSelect: document.getElementById("stations-page-size"),
+    onChange: () => loadStations()
+});
+
 function syncScheduleInputs() {
     const is24Hours = station24hCheckbox.checked;
     stationOpeningGroup.hidden = is24Hours;
@@ -94,15 +102,14 @@ function renderStations() {
 
 async function loadStations() {
     try {
-        const [stationsResponse, allUsersResponse, activeUsersResponse] = await Promise.all([
-            api.get("/api/v1/stations"),
-            api.get("/api/v1/users"),
-            api.get("/api/v1/users", { params: { status: "Active" } })
+        const [stationsResponse, allUsers, activeUsers] = await Promise.all([
+            api.get("/api/v1/stations", { params: stationsPaginator.getParams() }),
+            fetchAllItems("/api/v1/users"),
+            fetchAllItems("/api/v1/users", { status: "Active" })
         ]);
 
-        const stations = Array.isArray(stationsResponse.data) ? stationsResponse.data : [];
-        const allUsers = Array.isArray(allUsersResponse.data) ? allUsersResponse.data : [];
-        const activeUsers = Array.isArray(activeUsersResponse.data) ? activeUsersResponse.data : [];
+        const pageData = stationsResponse.data;
+        const stations = Array.isArray(pageData?.items) ? pageData.items : [];
         const usersMap = new Map(allUsers.map(user => [user.id, user.fullName]));
 
         populateUserSelect(activeUsers);
@@ -112,9 +119,11 @@ async function loadStations() {
             operatorName: usersMap.get(station.userId) || "Desconhecido"
         }));
 
+        stationsPaginator.update(pageData);
         renderStations();
     } catch (error) {
         loadedStations = [];
+        stationsPaginator.clear();
         renderStations();
         showMessage(getErrorMessage(error), "danger");
     }
@@ -241,6 +250,7 @@ async function deleteStation(id, name) {
 
     try {
         await api.delete(`/api/v1/stations/${id}`);
+        stationsPaginator.adjustAfterDelete(loadedStations.length);
         showMessage("Estação excluída com sucesso.");
         await loadStations();
     } catch (error) {

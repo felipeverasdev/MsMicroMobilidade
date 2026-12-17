@@ -129,6 +129,20 @@
         </form>
     </search>
 
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <p class="stations-pagination-info small text-muted mb-0"></p>
+
+        <div class="d-flex align-items-center gap-2 small text-muted">
+            <label for="stations-page-size" class="mb-0">Mostrar</label>
+            <select id="stations-page-size" class="form-select form-select-sm w-auto">
+                <option value="10">10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+            </select>
+            <span>registros por página</span>
+        </div>
+    </div>
+
     <div id="stations-table-wrapper" class="table-responsive">
         <table class="table table-bordered table-sm align-middle">
             <caption class="visually-hidden">Lista de estações</caption>
@@ -145,6 +159,16 @@
             <tbody id="stations-tbody"></tbody>
         </table>
     </div>
+
+    <div id="stations-pagination-wrapper" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 d-none">
+        <p class="stations-pagination-info small text-muted mb-0"></p>
+
+        <nav aria-label="Navegação de páginas">
+            <ul id="stations-pagination" class="pagination pagination-sm mb-0">
+            </ul>
+        </nav>
+    </div>
+
     <p id="stations-empty" class="text-muted mb-0" hidden>Nenhuma estação encontrada.</p>
 </section>
 

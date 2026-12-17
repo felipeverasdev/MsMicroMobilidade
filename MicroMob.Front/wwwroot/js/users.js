@@ -13,6 +13,14 @@ const userCitySelect = document.getElementById("user-city");
 
 let loadedUsers = [];
 
+const usersPaginator = createPaginator({
+    wrapper: document.getElementById("users-pagination-wrapper"),
+    list: document.getElementById("users-pagination"),
+    infoElements: document.querySelectorAll(".users-pagination-info"),
+    pageSizeSelect: document.getElementById("users-page-size"),
+    onChange: () => loadUsers()
+});
+
 function renderUsers() {
     if (!usersTbody || !userRowTemplate) return;
 
@@ -65,7 +73,10 @@ function renderUsers() {
 async function loadUsers() {
     if (!usersTbody || !userRowTemplate) return;
 
-    const params = {};
+    const params = {
+        ...usersPaginator.getParams()
+    };
+
     if (usersFilterRole?.value) {
         params.role = usersFilterRole.value;
     }
@@ -75,10 +86,12 @@ async function loadUsers() {
 
     try {
         const { data } = await api.get("/api/v1/users", { params });
-        loadedUsers = Array.isArray(data) ? data : [];
+        loadedUsers = Array.isArray(data?.items) ? data.items : [];
+        usersPaginator.update(data);
         renderUsers();
     } catch (error) {
         loadedUsers = [];
+        usersPaginator.clear();
         renderUsers();
         showMessage(getErrorMessage(error), "danger");
     }
@@ -129,6 +142,7 @@ async function deleteUser(id, isSelf) {
             return;
         }
 
+        usersPaginator.adjustAfterDelete(loadedUsers.length);
         showMessage("Usuário excluído com sucesso.");
         await loadUsers();
     } catch (error) {
@@ -143,8 +157,14 @@ if (userForm) {
 if (usersSearchForm) {
     usersSearchForm.addEventListener("submit", event => event.preventDefault());
     usersSearchQuery.addEventListener("input", renderUsers);
-    usersFilterRole.addEventListener("change", loadUsers);
-    usersFilterStatus.addEventListener("change", loadUsers);
+    usersFilterRole.addEventListener("change", () => {
+        usersPaginator.reset();
+        loadUsers();
+    });
+    usersFilterStatus.addEventListener("change", () => {
+        usersPaginator.reset();
+        loadUsers();
+    });
 }
 
 if (usersSection) {
@@ -158,6 +178,7 @@ if (usersSection) {
             deleteUser(button.dataset.id, button.dataset.self === "true");
         } else if (button.dataset.action === "clear-user-search") {
             usersSearchForm.reset();
+            usersPaginator.reset();
             loadUsers();
         }
     });

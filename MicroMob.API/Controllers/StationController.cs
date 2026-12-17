@@ -49,10 +49,10 @@ public class StationController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<StationResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAllStations()
+    [ProducesResponseType(typeof(PaginationResponse<StationResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAllStations([FromQuery] PaginationRequest pagination)
     {
-        var response = await _getAllStationsService.ExecuteAsync();
+        var response = await _getAllStationsService.ExecuteAsync(pagination);
         return Ok(response);
     }
 
@@ -66,13 +66,13 @@ public class StationController : ControllerBase
     }
 
     [HttpGet("{id:long}/spaces")]
-    [ProducesResponseType(typeof(IEnumerable<SpaceResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PaginationResponse<SpaceResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetSpacesByStation(long id)
+    public async Task<IActionResult> GetSpacesByStation(long id, [FromQuery] PaginationRequest pagination)
     {
         await _getStationService.ExecuteAsync(id);
 
-        var spaces = await _getAllSpacesService.ExecuteAsync(id);
+        var spaces = await _getAllSpacesService.ExecuteAsync(pagination, id);
         return Ok(spaces);
     }
 

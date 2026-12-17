@@ -52,10 +52,10 @@ public class SpaceController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<SpaceResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAllSpaces([FromQuery] long? stationId = null)
+    [ProducesResponseType(typeof(PaginationResponse<SpaceResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAllSpaces([FromQuery] PaginationRequest pagination, [FromQuery] long? stationId = null)
     {
-        var response = await _getAllSpacesService.ExecuteAsync(stationId);
+        var response = await _getAllSpacesService.ExecuteAsync(pagination, stationId);
         return Ok(response);
     }
 

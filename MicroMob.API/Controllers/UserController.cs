@@ -47,13 +47,11 @@ public class UserController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<UserSummaryResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PaginationResponse<UserSummaryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> GetAllUsers(
-        [FromQuery] UserRole? role = null,
-        [FromQuery] UserStatus? status = null)
+    public async Task<IActionResult> GetAllUsers([FromQuery] PaginationRequest pagination, [FromQuery] UserRole? role = null, [FromQuery] UserStatus? status = null)
     {
-        var response = await _getAllUsersService.ExecuteAsync(role, status);
+        var response = await _getAllUsersService.ExecuteAsync(pagination, role, status);
         return Ok(response);
     }
 

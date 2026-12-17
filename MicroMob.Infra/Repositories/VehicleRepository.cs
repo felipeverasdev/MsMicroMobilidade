@@ -1,6 +1,7 @@
 using MicroMob.Core.Domain.Entities;
 using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Interfaces;
+using MicroMob.Core.Models;
 using MicroMob.Infra.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,14 +28,9 @@ public class VehicleRepository : IVehicleRepository
     public async Task<bool> ExistsBySerialCodeExcludingIdAsync(string serialCode, long excludedId)
         => await _context.Vehicles.AnyAsync(v => v.SerialCode == serialCode && v.Id != excludedId);
 
-    public async Task<IEnumerable<Vehicle>> GetAllAsync(
-        VehicleType? category = null,
-        VehicleStatus? status = null,
-        bool? isElectric = null)
+    public async Task<(IReadOnlyCollection<Vehicle> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, VehicleType? category = null, VehicleStatus? status = null, bool? isElectric = null)
     {
-        var query = _context.Vehicles
-            .Include(v => v.CurrentSpace)
-            .AsNoTracking();
+        var query = _context.Vehicles.AsNoTracking();
 
         if (category.HasValue)
             query = query.Where(v => v.Category == category.Value);
@@ -45,7 +41,17 @@ public class VehicleRepository : IVehicleRepository
         if (isElectric.HasValue)
             query = query.Where(v => v.IsElectric == isElectric.Value);
 
-        return await query.ToListAsync();
+        var totalCount = await query.CountAsync();
+
+        var items = await query
+            .Include(v => v.CurrentSpace)
+            .OrderByDescending(v => v.CreatedAt)
+            .ThenByDescending(v => v.Id)
+            .Skip(pagination.Skip)
+            .Take(pagination.PageSize)
+            .ToListAsync();
+
+        return (items, totalCount);
     }
 
     public async Task<Vehicle?> GetByIdAsync(long id)

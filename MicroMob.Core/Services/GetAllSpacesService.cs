@@ -16,14 +16,18 @@ public class GetAllSpacesService
         _logger = logger;
     }
 
-    public async Task<IEnumerable<SpaceResponse>> ExecuteAsync(long? stationId = null)
+    public async Task<PaginationResponse<SpaceResponse>> ExecuteAsync(PaginationRequest? pagination = null, long? stationId = null)
     {
         try
         {
-            _logger.LogDebug("Fetching all parking spaces (StationId: {StationId})", stationId);
-            var spaces = await _repository.GetAllAsync(stationId);
+            var effectivePagination = pagination ?? new PaginationRequest();
 
-            return spaces.Select(space => space.ToResponse());
+            _logger.LogDebug("Fetching all parking spaces (StationId: {StationId}), Page={Page}, PageSize={PageSize}", stationId, effectivePagination.Page, effectivePagination.PageSize);
+            var (spaces, totalCount) = await _repository.GetAllAsync(effectivePagination, stationId);
+
+            var mapped = spaces.Select(space => space.ToResponse()).ToList();
+
+            return new PaginationResponse<SpaceResponse>(mapped, effectivePagination.Page, effectivePagination.PageSize, totalCount);
         }
         catch (Exception ex)
         {

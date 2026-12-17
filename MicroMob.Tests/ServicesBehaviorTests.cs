@@ -227,15 +227,41 @@ public class ServicesBehaviorTests
     }
 
     [Fact]
-    public async Task GetAllStationsService_ReturnsMappedRepositoryResults()
+    public async Task GetAllStationsService_ReturnsPagedMappedRepositoryResults()
     {
         var repository = Substitute.For<IStationRepository>();
-        repository.GetAllAsync().Returns([NewStation("One"), NewStation("Two")]);
+        var pagination = new PaginationRequest(1, 2);
+        var stations = new[] { NewStation("One"), NewStation("Two") };
+        repository.GetAllAsync(pagination).Returns(((IReadOnlyCollection<Station>)stations, 5));
         var service = new GetAllStationsService(repository, NullLogger<GetAllStationsService>.Instance);
 
-        var result = (await service.ExecuteAsync()).ToArray();
+        var result = await service.ExecuteAsync(pagination);
 
-        result.Select(station => station.Name).Should().Equal("One", "Two");
+        result.Items.Select(station => station.Name).Should().Equal("One", "Two");
+        result.Page.Should().Be(1);
+        result.PageSize.Should().Be(2);
+        result.TotalCount.Should().Be(5);
+        result.TotalPages.Should().Be(3);
+        result.HasPrevious.Should().BeFalse();
+        result.HasNext.Should().BeTrue();
+        await repository.Received(1).GetAllAsync(pagination);
+    }
+
+    [Fact]
+    public async Task GetAllStationsService_UsesDefaultPaginationWhenNull()
+    {
+        var repository = Substitute.For<IStationRepository>();
+        repository.GetAllAsync(Arg.Any<PaginationRequest>())
+            .Returns(((IReadOnlyCollection<Station>)Array.Empty<Station>(), 0));
+        var service = new GetAllStationsService(repository, NullLogger<GetAllStationsService>.Instance);
+
+        var result = await service.ExecuteAsync();
+
+        result.Items.Should().BeEmpty();
+        result.Page.Should().Be(PaginationRequest.DefaultPage);
+        result.PageSize.Should().Be(PaginationRequest.DefaultPageSize);
+        result.TotalCount.Should().Be(0);
+        result.TotalPages.Should().Be(0);
     }
 
     [Fact]
@@ -449,16 +475,24 @@ public class ServicesBehaviorTests
     [Theory]
     [InlineData(null)]
     [InlineData(3L)]
-    public async Task GetAllSpacesService_PassesOptionalStationFilterAndMapsResults(long? stationId)
+    public async Task GetAllSpacesService_PassesPaginationAndOptionalStationFilterAndMapsResults(long? stationId)
     {
         var repository = Substitute.For<ISpaceRepository>();
-        repository.GetAllAsync(stationId).Returns([NewSpace("A-01"), NewSpace("B-02")]);
+        var pagination = new PaginationRequest(2, 2);
+        var spaces = new[] { NewSpace("A-01"), NewSpace("B-02") };
+        repository.GetAllAsync(pagination, stationId).Returns(((IReadOnlyCollection<Space>)spaces, 4));
         var service = new GetAllSpacesService(repository, NullLogger<GetAllSpacesService>.Instance);
 
-        var results = (await service.ExecuteAsync(stationId)).ToArray();
+        var result = await service.ExecuteAsync(pagination, stationId);
 
-        results.Select(space => space.Code).Should().Equal("A-01", "B-02");
-        await repository.Received(1).GetAllAsync(stationId);
+        result.Items.Select(space => space.Code).Should().Equal("A-01", "B-02");
+        result.Page.Should().Be(2);
+        result.PageSize.Should().Be(2);
+        result.TotalCount.Should().Be(4);
+        result.TotalPages.Should().Be(2);
+        result.HasPrevious.Should().BeTrue();
+        result.HasNext.Should().BeFalse();
+        await repository.Received(1).GetAllAsync(pagination, stationId);
     }
 
     [Fact]

@@ -48,14 +48,11 @@ public class VehicleController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<VehicleResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PaginationResponse<VehicleResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> GetAllVehicles(
-        [FromQuery] VehicleType? category = null,
-        [FromQuery] VehicleStatus? status = null,
-        [FromQuery] bool? isElectric = null)
+    public async Task<IActionResult> GetAllVehicles([FromQuery] PaginationRequest pagination, [FromQuery] VehicleType? category = null, [FromQuery] VehicleStatus? status = null, [FromQuery] bool? isElectric = null)
     {
-        var response = await _getAllVehiclesService.ExecuteAsync(category, status, isElectric);
+        var response = await _getAllVehiclesService.ExecuteAsync(pagination, category, status, isElectric);
         return Ok(response);
     }
 

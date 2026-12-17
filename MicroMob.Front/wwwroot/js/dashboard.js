@@ -3,14 +3,17 @@ const reloadDashboardButton = document.querySelector('[data-action="reload-dashb
 
 async function loadDashboard() {
     try {
-        const responses = await Promise.all([
-            api.get("/api/v1/users"),
-            api.get("/api/v1/stations"),
-            api.get("/api/v1/spaces")
+        const [usersResponse, stations, spaces] = await Promise.all([
+            api.get("/api/v1/users", { params: { page: 1, pageSize: 1 } }),
+            fetchAllItems("/api/v1/stations"),
+            fetchAllItems("/api/v1/spaces")
         ]);
-        const [users, stations, spaces] = responses.map(response => response.data);
 
-        if (![users, stations, spaces].every(Array.isArray)) {
+        const totalUsers = typeof usersResponse.data?.totalCount === "number"
+            ? usersResponse.data.totalCount
+            : 0;
+
+        if (!Array.isArray(stations) || !Array.isArray(spaces)) {
             throw new Error("A API retornou dados inválidos para atualizar o dashboard.");
         }
 
@@ -19,7 +22,7 @@ async function loadDashboard() {
         const availableSpaces = activeStations.reduce((total, station) => total + station.availableSpacesCount, 0);
 
         const metrics = {
-            users: users.length,
+            users: totalUsers,
             stations: activeStations.length,
             occupiedSpaces,
             availableSpaces

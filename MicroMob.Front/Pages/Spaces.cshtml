@@ -104,6 +104,20 @@
         </form>
     </search>
 
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <p class="spaces-pagination-info small text-muted mb-0"></p>
+
+        <div class="d-flex align-items-center gap-2 small text-muted">
+            <label for="spaces-page-size" class="mb-0">Mostrar</label>
+            <select id="spaces-page-size" class="form-select form-select-sm w-auto">
+                <option value="10">10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+            </select>
+            <span>registros por página</span>
+        </div>
+    </div>
+
     <div id="spaces-table-wrapper" class="table-responsive">
         <table class="table table-bordered table-sm align-middle">
             <caption class="visually-hidden">Lista de vagas</caption>
@@ -121,6 +135,16 @@
             <tbody id="spaces-tbody"></tbody>
         </table>
     </div>
+
+    <div id="spaces-pagination-wrapper" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 d-none">
+        <p class="spaces-pagination-info small text-muted mb-0"></p>
+
+        <nav aria-label="Navegação de páginas">
+            <ul id="spaces-pagination" class="pagination pagination-sm mb-0">
+            </ul>
+        </nav>
+    </div>
+
     <p id="spaces-empty" class="text-muted mb-0" hidden>Nenhuma vaga encontrada.</p>
 </section>
 
