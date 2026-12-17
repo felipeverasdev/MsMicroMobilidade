@@ -50,29 +50,29 @@ public class StationController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(PaginationResponse<StationResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAllStations([FromQuery] PaginationRequest pagination)
+    public async Task<IActionResult> GetAllStations([FromQuery] PaginationRequest pagination, CancellationToken ct)
     {
-        var response = await _getAllStationsService.ExecuteAsync(pagination);
+        var response = await _getAllStationsService.ExecuteAsync(pagination, ct);
         return Ok(response);
     }
 
     [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(StationResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetStationById(long id)
+    public async Task<IActionResult> GetStationById(long id, CancellationToken ct)
     {
-        var response = await _getStationService.ExecuteAsync(id);
+        var response = await _getStationService.ExecuteAsync(id, ct);
         return Ok(response);
     }
 
     [HttpGet("{id:long}/spaces")]
     [ProducesResponseType(typeof(PaginationResponse<SpaceResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetSpacesByStation(long id, [FromQuery] PaginationRequest pagination)
+    public async Task<IActionResult> GetSpacesByStation(long id, [FromQuery] PaginationRequest pagination, CancellationToken ct)
     {
-        await _getStationService.ExecuteAsync(id);
+        await _getStationService.ExecuteAsync(id, ct);
 
-        var spaces = await _getAllSpacesService.ExecuteAsync(pagination, id);
+        var spaces = await _getAllSpacesService.ExecuteAsync(pagination, id, ct);
         return Ok(spaces);
     }
 

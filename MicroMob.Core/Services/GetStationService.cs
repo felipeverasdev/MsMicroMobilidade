@@ -17,17 +17,21 @@ public class GetStationService
         _logger = logger;
     }
 
-    public async Task<StationResponse> ExecuteAsync(long id)
+    public async Task<StationResponse> ExecuteAsync(long id, CancellationToken ct = default)
     {
         try
         {
             _logger.LogDebug("Attempting to fetch station with ID {StationId}", id);
-            var station = await _repository.GetByIdWithSpacesAsync(id);
+            var station = await _repository.GetByIdWithSpacesAsync(id, ct);
 
             if (station is null)
                 throw new NotFoundException($"Não foi possível encontrar a estação com o ID '{id}'.", nameof(id));
 
             return station.ToResponse();
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (NotFoundException)
         {

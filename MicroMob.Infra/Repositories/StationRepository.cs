@@ -21,19 +21,19 @@ public class StationRepository : IStationRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task<bool> ExistsByNameAsync(string name)
+    public async Task<bool> ExistsByNameAsync(string name, CancellationToken ct = default)
         => await _context.Stations
-            .AnyAsync(s => s.Name.ToLower() == name.ToLower());
+            .AnyAsync(s => s.Name.ToLower() == name.ToLower(), ct);
 
-    public async Task<bool> ExistsByNameExcludingIdAsync(string name, long excludedId)
+    public async Task<bool> ExistsByNameExcludingIdAsync(string name, long excludedId, CancellationToken ct = default)
         => await _context.Stations
-            .AnyAsync(s => s.Name.ToLower() == name.ToLower() && s.Id != excludedId);
+            .AnyAsync(s => s.Name.ToLower() == name.ToLower() && s.Id != excludedId, ct);
 
-    public async Task<(IReadOnlyCollection<Station> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination)
+    public async Task<(IReadOnlyCollection<Station> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, CancellationToken ct = default)
     {
         var query = _context.Stations.AsNoTracking();
 
-        var totalCount = await query.CountAsync();
+        var totalCount = await query.CountAsync(ct);
 
         var items = await query
             .Include(s => s.Spaces)
@@ -42,15 +42,15 @@ public class StationRepository : IStationRepository
             .ThenByDescending(s => s.Id)
             .Skip(pagination.Skip)
             .Take(pagination.PageSize)
-            .ToListAsync();
+            .ToListAsync(ct);
 
         return (items, totalCount);
     }
 
-    public async Task<Station?> GetByIdWithSpacesAsync(long id)
+    public async Task<Station?> GetByIdWithSpacesAsync(long id, CancellationToken ct = default)
         => await _context.Stations
             .Include(s => s.Spaces)
-            .FirstOrDefaultAsync(s => s.Id == id);
+            .FirstOrDefaultAsync(s => s.Id == id, ct);
 
     public async Task UpdateAsync(Station station)
     {

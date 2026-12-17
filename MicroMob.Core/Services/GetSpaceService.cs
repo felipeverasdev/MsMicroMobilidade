@@ -17,17 +17,21 @@ public class GetSpaceService
         _logger = logger;
     }
 
-    public async Task<SpaceResponse> ExecuteAsync(long id)
+    public async Task<SpaceResponse> ExecuteAsync(long id, CancellationToken ct = default)
     {
         try
         {
             _logger.LogDebug("Attempting to fetch parking space with ID {SpaceId}", id);
-            var space = await _repository.GetByIdAsync(id);
+            var space = await _repository.GetByIdAsync(id, ct);
 
             if (space is null)
                 throw new NotFoundException($"Não foi possível encontrar a vaga de estacionamento com o ID '{id}'.", nameof(id));
 
             return space.ToResponse();
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (NotFoundException)
         {

@@ -17,17 +17,21 @@ public class GetVehicleService
         _logger = logger;
     }
 
-    public async Task<VehicleResponse> ExecuteAsync(long id)
+    public async Task<VehicleResponse> ExecuteAsync(long id, CancellationToken ct = default)
     {
         try
         {
             _logger.LogDebug("Fetching vehicle with ID {VehicleId}", id);
-            var vehicle = await _repository.GetByIdAsync(id);
+            var vehicle = await _repository.GetByIdAsync(id, ct);
 
             if (vehicle is null)
                 throw new NotFoundException($"Não foi possível encontrar o veículo com o ID '{id}'.", nameof(id));
 
             return vehicle.ToResponse();
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (NotFoundException)
         {

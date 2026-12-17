@@ -18,7 +18,11 @@ public class GetAllUsersService
         _logger = logger;
     }
 
-    public async Task<PaginationResponse<UserSummaryResponse>> ExecuteAsync(PaginationRequest? pagination = null, UserRole? role = null, UserStatus? status = null)
+    public async Task<PaginationResponse<UserSummaryResponse>> ExecuteAsync(
+        PaginationRequest? pagination = null,
+        UserRole? role = null,
+        UserStatus? status = null,
+        CancellationToken ct = default)
     {
         try
         {
@@ -32,10 +36,14 @@ public class GetAllUsersService
 
             _logger.LogDebug("Fetching users with filters Role={UserRole}, Status={UserStatus}, Page={Page}, PageSize={PageSize}", role, status, effectivePagination.Page, effectivePagination.PageSize);
 
-            var (users, totalCount) = await _repository.GetAllAsync(effectivePagination, role, status);
+            var (users, totalCount) = await _repository.GetAllAsync(effectivePagination, role, status, ct);
             var mapped = users.Select(user => user.ToSummaryResponse()).ToList();
 
             return new PaginationResponse<UserSummaryResponse>(mapped, effectivePagination.Page, effectivePagination.PageSize, totalCount);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (UserException ex)
         {

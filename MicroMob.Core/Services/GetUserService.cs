@@ -18,17 +18,21 @@ public class GetUserService
         _logger = logger;
     }
 
-    public async Task<UserResponse> ExecuteAsync(long id)
+    public async Task<UserResponse> ExecuteAsync(long id, CancellationToken ct = default)
     {
         try
         {
             _logger.LogDebug("Attempting to fetch user with ID {UserId}", id);
-            var user = await _repository.GetByIdAsync(id);
+            var user = await _repository.GetByIdAsync(id, ct);
 
             if (user is null)
                 throw new NotFoundException($"Não foi possível encontrar o usuário com o ID '{id}'.", nameof(id));
 
             return user.ToResponse();
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (NotFoundException)
         {
@@ -42,17 +46,22 @@ public class GetUserService
         }
     }
 
-    public async Task<UserResponse> GetByEmailAsync(string email)
+    public async Task<UserResponse> GetByEmailAsync(string email, CancellationToken ct = default)
     {
         try
         {
             _logger.LogDebug("Attempting to fetch user with email {UserEmail}", email);
             var emailVO = Email.Create(email);
 
-            var user = await _repository.GetByEmailAsync(emailVO);
-            if (user == null)
+            var user = await _repository.GetByEmailAsync(emailVO, ct);
+            if (user is null)
                 throw new NotFoundException($"Não foi possível encontrar o usuário com o email '{email}'.", nameof(email));
+
             return user.ToResponse();
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (NotFoundException)
         {

@@ -23,19 +23,23 @@ public class UserRepository : IUserRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task<bool> ExistsByEmailAsync(Email email)
+    public async Task<bool> ExistsByEmailAsync(Email email, CancellationToken ct = default)
         => await _context.Users
-            .AnyAsync(u => u.Email == email);
+            .AnyAsync(u => u.Email == email, ct);
 
-    public async Task<bool> ExistsByEmailExcludingIdAsync(Email email, long excludedId)
+    public async Task<bool> ExistsByEmailExcludingIdAsync(Email email, long excludedId, CancellationToken ct = default)
         => await _context.Users
-            .AnyAsync(u => u.Email == email && u.Id != excludedId);
+            .AnyAsync(u => u.Email == email && u.Id != excludedId, ct);
 
-    public async Task<bool> ExistsByCpfAsync(Cpf cpf)
+    public async Task<bool> ExistsByCpfAsync(Cpf cpf, CancellationToken ct = default)
         => await _context.Users
-            .AnyAsync(u => u.Cpf == cpf);
+            .AnyAsync(u => u.Cpf == cpf, ct);
 
-    public async Task<(IReadOnlyCollection<User> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, UserRole? role = null, UserStatus? status = null)
+    public async Task<(IReadOnlyCollection<User> Items, int TotalCount)> GetAllAsync(
+        PaginationRequest pagination,
+        UserRole? role = null,
+        UserStatus? status = null,
+        CancellationToken ct = default)
     {
         var query = _context.Users.AsNoTracking();
 
@@ -45,29 +49,30 @@ public class UserRepository : IUserRepository
         if (status.HasValue)
             query = query.Where(u => u.Status == status.Value);
 
-        var totalCount = await query.CountAsync();
+        var totalCount = await query.CountAsync(ct);
 
-        var items = await query.OrderBy(o => o.FullName).ThenBy(o => o.Id).Skip(pagination.Skip).Take(pagination.PageSize).ToListAsync();
+        var items = await query
+            .OrderBy(o => o.FullName)
+            .ThenBy(o => o.Id)
+            .Skip(pagination.Skip)
+            .Take(pagination.PageSize)
+            .ToListAsync(ct);
 
         return (items, totalCount);
     }
 
-    public async Task<User?> GetByIdAsync(long id)
-    {
-        return await _context.Users
-            .FirstOrDefaultAsync(u => u.Id == id);
-    }
+    public async Task<User?> GetByIdAsync(long id, CancellationToken ct = default)
+        => await _context.Users
+            .FirstOrDefaultAsync(u => u.Id == id, ct);
 
-    public async Task<User?> GetByEmailAsync(Email email)
-    {
-        return await _context.Users
-            .FirstOrDefaultAsync(u => u.Email == email);
-    }
+    public async Task<User?> GetByEmailAsync(Email email, CancellationToken ct = default)
+        => await _context.Users
+            .FirstOrDefaultAsync(u => u.Email == email, ct);
 
-    public async Task<User?> GetByIdWithStationsAsync(long id)
+    public async Task<User?> GetByIdWithStationsAsync(long id, CancellationToken ct = default)
         => await _context.Users
             .Include(u => u.Stations)
-            .FirstOrDefaultAsync(u => u.Id == id);
+            .FirstOrDefaultAsync(u => u.Id == id, ct);
 
     public async Task UpdateAsync(User user)
     {
