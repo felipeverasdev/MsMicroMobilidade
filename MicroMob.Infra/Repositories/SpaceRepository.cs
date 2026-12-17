@@ -1,5 +1,6 @@
 using MicroMob.Core.Domain.Entities;
 using MicroMob.Core.Interfaces;
+using MicroMob.Core.Models;
 using MicroMob.Infra.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,16 +33,24 @@ public class SpaceRepository : ISpaceRepository
             .AnyAsync(s => s.Code == code && s.Id != excludedId);
     }
 
-    public async Task<IEnumerable<Space>> GetAllAsync(long? stationId = null)
+    public async Task<(IReadOnlyCollection<Space> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, long? stationId = null)
     {
-        var query = _context.Spaces
-            .Include(s => s.ParkedVehicle)
-            .AsNoTracking();
+        var query = _context.Spaces.AsNoTracking();
 
         if (stationId.HasValue)
             query = query.Where(s => s.StationId == stationId.Value);
 
-        return await query.ToListAsync();
+        var totalCount = await query.CountAsync();
+
+        var items = await query
+            .Include(s => s.ParkedVehicle)
+            .OrderByDescending(s => s.CreatedAt)
+            .ThenByDescending(s => s.Id)
+            .Skip(pagination.Skip)
+            .Take(pagination.PageSize)
+            .ToListAsync();
+
+        return (items, totalCount);
     }
 
     public async Task<Space?> GetByIdAsync(long id)

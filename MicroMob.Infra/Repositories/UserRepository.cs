@@ -35,7 +35,7 @@ public class UserRepository : IUserRepository
         => await _context.Users
             .AnyAsync(u => u.Cpf == cpf);
 
-    public async Task<(IReadOnlyCollection<User> Items, int TotalCount)> GetAllAsync(PaginationRequest page, UserRole? role = null, UserStatus? status = null)
+    public async Task<(IReadOnlyCollection<User> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, UserRole? role = null, UserStatus? status = null)
     {
         var query = _context.Users.AsNoTracking();
 
@@ -47,7 +47,7 @@ public class UserRepository : IUserRepository
 
         var totalCount = await query.CountAsync();
 
-        var items = await query.OrderBy(o => o.FullName).ThenBy(o => o.Id).Skip(page.Skip).Take(page.PageSize).ToListAsync();
+        var items = await query.OrderBy(o => o.FullName).ThenBy(o => o.Id).Skip(pagination.Skip).Take(pagination.PageSize).ToListAsync();
 
         return (items, totalCount);
     }

@@ -15,6 +15,14 @@ const vehicleRowTemplate = document.getElementById("vehicle-row-template");
 
 let loadedVehicles = [];
 
+const vehiclesPaginator = createPaginator({
+    wrapper: document.getElementById("vehicles-pagination-wrapper"),
+    list: document.getElementById("vehicles-pagination"),
+    infoElements: document.querySelectorAll(".vehicles-pagination-info"),
+    pageSizeSelect: document.getElementById("vehicles-page-size"),
+    onChange: () => loadVehicles()
+});
+
 function syncBatteryInput() {
     const isElectric = vehicleElectricCheckbox.checked;
     vehicleBatteryGroup.hidden = !isElectric;
@@ -64,7 +72,10 @@ function renderVehicles() {
 }
 
 async function loadVehicles() {
-    const params = {};
+    const params = {
+        ...vehiclesPaginator.getParams()
+    };
+
     if (vehiclesFilterCategory?.value) {
         params.category = vehiclesFilterCategory.value;
     }
@@ -77,10 +88,12 @@ async function loadVehicles() {
 
     try {
         const { data } = await api.get("/api/v1/vehicles", { params });
-        loadedVehicles = Array.isArray(data) ? data : [];
+        loadedVehicles = Array.isArray(data?.items) ? data.items : [];
+        vehiclesPaginator.update(data);
         renderVehicles();
     } catch (error) {
         loadedVehicles = [];
+        vehiclesPaginator.clear();
         renderVehicles();
         showMessage(getErrorMessage(error), "danger");
     }
@@ -162,6 +175,7 @@ async function deleteVehicle(id, label) {
 
     try {
         await api.delete(`/api/v1/vehicles/${id}`);
+        vehiclesPaginator.adjustAfterDelete(loadedVehicles.length);
         showMessage("Veículo excluído com sucesso.");
         await loadVehicles();
     } catch (error) {
@@ -174,9 +188,18 @@ vehicleElectricCheckbox.addEventListener("change", syncBatteryInput);
 
 vehiclesSearchForm.addEventListener("submit", event => event.preventDefault());
 vehiclesSearchQuery.addEventListener("input", renderVehicles);
-vehiclesFilterCategory.addEventListener("change", loadVehicles);
-vehiclesFilterStatus.addEventListener("change", loadVehicles);
-vehiclesFilterElectric.addEventListener("change", loadVehicles);
+vehiclesFilterCategory.addEventListener("change", () => {
+    vehiclesPaginator.reset();
+    loadVehicles();
+});
+vehiclesFilterStatus.addEventListener("change", () => {
+    vehiclesPaginator.reset();
+    loadVehicles();
+});
+vehiclesFilterElectric.addEventListener("change", () => {
+    vehiclesPaginator.reset();
+    loadVehicles();
+});
 
 vehiclesSection.addEventListener("click", (event) => {
     const button = event.target.closest("[data-action]");
@@ -190,6 +213,7 @@ vehiclesSection.addEventListener("click", (event) => {
         deleteVehicle(button.dataset.id, button.dataset.label);
     } else if (button.dataset.action === "clear-vehicle-search") {
         vehiclesSearchForm.reset();
+        vehiclesPaginator.reset();
         loadVehicles();
     }
 });

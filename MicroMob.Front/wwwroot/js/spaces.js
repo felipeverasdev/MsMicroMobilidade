@@ -17,6 +17,14 @@ const spaceRowTemplate = document.getElementById("space-row-template");
 let loadedSpaces = [];
 let unparkedVehicles = [];
 
+const spacesPaginator = createPaginator({
+    wrapper: document.getElementById("spaces-pagination-wrapper"),
+    list: document.getElementById("spaces-pagination"),
+    infoElements: document.querySelectorAll(".spaces-pagination-info"),
+    pageSizeSelect: document.getElementById("spaces-page-size"),
+    onChange: () => loadSpaces()
+});
+
 function syncAllowedVehicleSelect() {
     const isShared = spaceTypeSelect.value === "Shared";
     spaceVehicleTypeGroup.hidden = isShared;
@@ -137,21 +145,23 @@ function renderSpaces() {
 }
 
 async function loadSpaces() {
-    const params = {};
+    const params = {
+        ...spacesPaginator.getParams()
+    };
+
     if (spacesFilterStation?.value) {
         params.stationId = spacesFilterStation.value;
     }
 
     try {
-        const [spacesResponse, stationsResponse, vehiclesResponse] = await Promise.all([
+        const [spacesResponse, stations, vehicles] = await Promise.all([
             api.get("/api/v1/spaces", { params }),
-            api.get("/api/v1/stations"),
-            api.get("/api/v1/vehicles")
+            fetchAllItems("/api/v1/stations"),
+            fetchAllItems("/api/v1/vehicles")
         ]);
 
-        const spaces = Array.isArray(spacesResponse.data) ? spacesResponse.data : [];
-        const stations = Array.isArray(stationsResponse.data) ? stationsResponse.data : [];
-        const vehicles = Array.isArray(vehiclesResponse.data) ? vehiclesResponse.data : [];
+        const pageData = spacesResponse.data;
+        const spaces = Array.isArray(pageData?.items) ? pageData.items : [];
         const activeStations = stations.filter(station => station.status === "Active");
         const stationsMap = new Map(stations.map(station => [station.id, station.name]));
 
@@ -169,10 +179,12 @@ async function loadSpaces() {
             stationName: stationsMap.get(space.stationId) || "Desconhecida"
         }));
 
+        spacesPaginator.update(pageData);
         renderSpaces();
     } catch (error) {
         loadedSpaces = [];
         unparkedVehicles = [];
+        spacesPaginator.clear();
         renderSpaces();
         showMessage(getErrorMessage(error), "danger");
     }
@@ -254,8 +266,6 @@ async function occupySpace(id, code, row) {
         return;
     }
 
-    const label = code || "selecionada";
-
     try {
         await api.patch(`/api/v1/spaces/${id}/occupy`, { vehicleId });
         showMessage("Vaga ocupada com sucesso.");
@@ -300,6 +310,7 @@ async function deleteSpace(id, code) {
 
     try {
         await api.delete(`/api/v1/spaces/${id}`);
+        spacesPaginator.adjustAfterDelete(loadedSpaces.length);
         showMessage("Vaga excluída com sucesso.");
         await loadSpaces();
     } catch (error) {
@@ -312,7 +323,10 @@ spaceTypeSelect.addEventListener("change", syncAllowedVehicleSelect);
 
 spacesSearchForm.addEventListener("submit", event => event.preventDefault());
 spacesSearchQuery.addEventListener("input", renderSpaces);
-spacesFilterStation.addEventListener("change", loadSpaces);
+spacesFilterStation.addEventListener("change", () => {
+    spacesPaginator.reset();
+    loadSpaces();
+});
 spacesFilterType.addEventListener("change", renderSpaces);
 spacesFilterStatus.addEventListener("change", renderSpaces);
 
@@ -334,6 +348,7 @@ spacesSection.addEventListener("click", (event) => {
         deleteSpace(id, code);
     } else if (action === "clear-space-search") {
         spacesSearchForm.reset();
+        spacesPaginator.reset();
         loadSpaces();
     }
 });

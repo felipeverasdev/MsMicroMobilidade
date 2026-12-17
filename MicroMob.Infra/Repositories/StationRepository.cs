@@ -1,5 +1,6 @@
 using MicroMob.Core.Domain.Entities;
 using MicroMob.Core.Interfaces;
+using MicroMob.Core.Models;
 using MicroMob.Infra.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,11 +29,23 @@ public class StationRepository : IStationRepository
         => await _context.Stations
             .AnyAsync(s => s.Name.ToLower() == name.ToLower() && s.Id != excludedId);
 
-    public async Task<IEnumerable<Station>> GetAllAsync()
-        => await _context.Stations
+    public async Task<(IReadOnlyCollection<Station> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination)
+    {
+        var query = _context.Stations.AsNoTracking();
+
+        var totalCount = await query.CountAsync();
+
+        var items = await query
             .Include(s => s.Spaces)
-            .AsNoTracking()
+            .AsSplitQuery()
+            .OrderByDescending(s => s.CreatedAt)
+            .ThenByDescending(s => s.Id)
+            .Skip(pagination.Skip)
+            .Take(pagination.PageSize)
             .ToListAsync();
+
+        return (items, totalCount);
+    }
 
     public async Task<Station?> GetByIdWithSpacesAsync(long id)
         => await _context.Stations

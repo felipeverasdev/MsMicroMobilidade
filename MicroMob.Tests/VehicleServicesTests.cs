@@ -43,18 +43,43 @@ public class VehicleServicesTests
     }
 
     [Fact]
-    public async Task GetAllVehiclesService_PassesFiltersToRepository()
+    public async Task GetAllVehiclesService_PassesPaginationAndFiltersToRepository()
     {
         var repository = Substitute.For<IVehicleRepository>();
-        repository.GetAllAsync(VehicleType.Scooter, VehicleStatus.Available, true)
-            .Returns([new Vehicle(VehicleType.Scooter, "Xiaomi", "SCT-001", true, 90)]);
+        var pagination = new PaginationRequest(1, 5);
+        var vehicles = new[] { new Vehicle(VehicleType.Scooter, "Xiaomi", "SCT-001", true, 90) };
+        repository.GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true)
+            .Returns(((IReadOnlyCollection<Vehicle>)vehicles, 1));
         var service = new GetAllVehiclesService(repository, NullLogger<GetAllVehiclesService>.Instance);
 
-        var results = (await service.ExecuteAsync(VehicleType.Scooter, VehicleStatus.Available, true)).ToArray();
+        var result = await service.ExecuteAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true);
 
-        results.Should().HaveCount(1);
-        results[0].SerialCode.Should().Be("SCT-001");
-        await repository.Received(1).GetAllAsync(VehicleType.Scooter, VehicleStatus.Available, true);
+        result.Items.Should().HaveCount(1);
+        result.Items.First().SerialCode.Should().Be("SCT-001");
+        result.Page.Should().Be(1);
+        result.PageSize.Should().Be(5);
+        result.TotalCount.Should().Be(1);
+        result.TotalPages.Should().Be(1);
+        result.HasPrevious.Should().BeFalse();
+        result.HasNext.Should().BeFalse();
+        await repository.Received(1).GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true);
+    }
+
+    [Fact]
+    public async Task GetAllVehiclesService_UsesDefaultPaginationWhenNull()
+    {
+        var repository = Substitute.For<IVehicleRepository>();
+        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, null)
+            .Returns(((IReadOnlyCollection<Vehicle>)Array.Empty<Vehicle>(), 0));
+        var service = new GetAllVehiclesService(repository, NullLogger<GetAllVehiclesService>.Instance);
+
+        var result = await service.ExecuteAsync();
+
+        result.Items.Should().BeEmpty();
+        result.Page.Should().Be(PaginationRequest.DefaultPage);
+        result.PageSize.Should().Be(PaginationRequest.DefaultPageSize);
+        result.TotalCount.Should().Be(0);
+        result.TotalPages.Should().Be(0);
     }
 
     [Fact]

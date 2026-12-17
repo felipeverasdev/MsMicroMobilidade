@@ -16,14 +16,18 @@ public class GetAllStationsService
         _logger = logger;
     }
 
-    public async Task<IEnumerable<StationResponse>> ExecuteAsync()
+    public async Task<PaginationResponse<StationResponse>> ExecuteAsync(PaginationRequest? pagination = null)
     {
         try
         {
-            _logger.LogDebug("Fetching all stations");
-            var stations = await _repository.GetAllAsync();
+            var effectivePagination = pagination ?? new PaginationRequest();
 
-            return stations.Select(station => station.ToResponse());
+            _logger.LogDebug("Fetching all stations, Page={Page}, PageSize={PageSize}", effectivePagination.Page, effectivePagination.PageSize);
+            var (stations, totalCount) = await _repository.GetAllAsync(effectivePagination);
+
+            var mapped = stations.Select(station => station.ToResponse()).ToList();
+
+            return new PaginationResponse<StationResponse>(mapped, effectivePagination.Page, effectivePagination.PageSize, totalCount);
         }
         catch (Exception ex)
         {

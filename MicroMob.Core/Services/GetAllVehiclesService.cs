@@ -18,10 +18,7 @@ public class GetAllVehiclesService
         _logger = logger;
     }
 
-    public async Task<IEnumerable<VehicleResponse>> ExecuteAsync(
-        VehicleType? category = null,
-        VehicleStatus? status = null,
-        bool? isElectric = null)
+    public async Task<PaginationResponse<VehicleResponse>> ExecuteAsync(PaginationRequest? pagination = null, VehicleType? category = null, VehicleStatus? status = null, bool? isElectric = null)
     {
         try
         {
@@ -31,10 +28,15 @@ public class GetAllVehiclesService
             if (status.HasValue && !Enum.IsDefined(status.Value))
                 throw new VehicleException("O status informado para filtro é inválido.", nameof(status));
 
-            _logger.LogDebug("Fetching vehicles with filters Category={Category}, Status={Status}, IsElectric={IsElectric}", category, status, isElectric);
+            var effectivePagination = pagination ?? new PaginationRequest();
 
-            var vehicles = await _repository.GetAllAsync(category, status, isElectric);
-            return vehicles.Select(vehicle => vehicle.ToResponse());
+            _logger.LogDebug("Fetching vehicles with filters Category={Category}, Status={Status}, IsElectric={IsElectric}, Page={Page}, PageSize={PageSize}", category, status, isElectric, effectivePagination.Page, effectivePagination.PageSize);
+
+            var (vehicles, totalCount) = await _repository.GetAllAsync(effectivePagination, category, status, isElectric);
+
+            var mapped = vehicles.Select(vehicle => vehicle.ToResponse()).ToList();
+
+            return new PaginationResponse<VehicleResponse>(mapped, effectivePagination.Page, effectivePagination.PageSize, totalCount);
         }
         catch (VehicleException ex)
         {

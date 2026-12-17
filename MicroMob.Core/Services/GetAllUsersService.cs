@@ -1,4 +1,3 @@
-using System.Text;
 using MicroMob.Core.Domain.Enums;
 using MicroMob.Core.Interfaces;
 using MicroMob.Core.Models;
@@ -29,9 +28,9 @@ public class GetAllUsersService
             if (status.HasValue && !Enum.IsDefined(status.Value))
                 throw new UserException("O status informado no filtro é inválido.", nameof(status));
 
-            _logger.LogDebug("Fetching users with filters Role={UserRole}, Status={UserStatus}, page: {page}, page size: {pageSize}", role, status, pagination?.Page, pagination?.PageSize);
-
             var effectivePagination = pagination ?? new PaginationRequest();
+
+            _logger.LogDebug("Fetching users with filters Role={UserRole}, Status={UserStatus}, Page={Page}, PageSize={PageSize}", role, status, effectivePagination.Page, effectivePagination.PageSize);
 
             var (users, totalCount) = await _repository.GetAllAsync(effectivePagination, role, status);
             var mapped = users.Select(user => user.ToSummaryResponse()).ToList();

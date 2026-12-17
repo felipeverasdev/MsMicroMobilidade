@@ -1,4 +1,4 @@
-﻿namespace MicroMob.Core.Models;
+namespace MicroMob.Core.Models;
 
 public record PaginationRequest
 {
@@ -19,7 +19,7 @@ public record PaginationRequest
         PageSize = pageSize;
     }
 
-    public int Page
+        public int Page
     {
         get => _page;
         init => _page = value < DefaultPage ? DefaultPage : value;
