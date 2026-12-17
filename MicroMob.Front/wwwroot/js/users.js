@@ -34,8 +34,7 @@ function renderUsers() {
 
     const filteredUsers = loadedUsers.filter(user => {
         if (!query) return true;
-        return normalizeText(user.fullName).includes(query)
-            || normalizeText(user.email).includes(query);
+        return normalizeText(user.fullName).includes(query) || normalizeText(user.email).includes(query);
     });
 
     usersTbody.replaceChildren();
@@ -154,9 +153,7 @@ async function deleteUser(id, isSelf) {
         return;
     }
 
-    const confirmationMessage = isSelf
-        ? "Tem certeza que deseja excluir a sua própria conta?"
-        : "Tem certeza que deseja excluir este usuário?";
+    const confirmationMessage = isSelf ? "Tem certeza que deseja excluir a sua própria conta?" : "Tem certeza que deseja excluir este usuário?";
 
     if (!confirm(confirmationMessage)) {
         return;

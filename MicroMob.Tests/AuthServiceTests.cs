@@ -13,8 +13,7 @@ namespace MicroMob.Tests;
 
 public class AuthServiceTests
 {
-    private static Address SampleAddress()
-        => Address.Create("Av. Paulista", "1000", "Bela Vista", "São Paulo", "SP", "01310100");
+    private static Address SampleAddress() => Address.Create("Av. Paulista", "1000", "Bela Vista", "São Paulo", "SP", "01310100");
 
     private static User NewUser(UserRole role = UserRole.Operator)
         => new("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create("52998224725"), SampleAddress(), role, "$2a$11$hashed");
@@ -74,8 +73,7 @@ public class AuthServiceTests
         var tokenGenerator = Substitute.For<ITokenGenerator>();
         var service = new AuthService(repository, hasher, tokenGenerator, NullLogger<AuthService>.Instance);
 
-        await FluentActions.Invoking(() => service.LoginAsync(new LoginRequest(email, password)))
-            .Should().ThrowAsync<UnauthorizedException>();
+        await FluentActions.Invoking(() => service.LoginAsync(new LoginRequest(email, password))).Should().ThrowAsync<UnauthorizedException>();
     }
 
     [Fact]

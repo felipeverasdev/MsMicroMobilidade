@@ -73,8 +73,7 @@ function renderStations() {
 
     const filteredStations = loadedStations.filter(station => {
         const matchesStatus = !status || station.status === status;
-        const matchesQuery = !query
-            || normalizeText(station.name).includes(query)
+        const matchesQuery = !query || normalizeText(station.name).includes(query)
             || (isStaff && normalizeText(station.operatorName).includes(query));
 
         return matchesStatus && matchesQuery;
@@ -103,8 +102,7 @@ function renderStations() {
         operatorCell.hidden = !isStaff;
         row.querySelector('[data-field="status"]').textContent = STATION_STATUS[station.status] || station.status;
         row.querySelector('[data-field="capacity"]').textContent = `${station.availableSpacesCount} / ${station.registeredSpacesCount} / ${station.totalCapacity}`;
-        row.querySelector('[data-field="schedule"]').textContent = station.is24Hours
-            ? "24 horas"
+        row.querySelector('[data-field="schedule"]').textContent = station.is24Hours ? "24 horas"
             : `${station.openingTime} - ${station.closingTime}`;
 
         actionsCell.hidden = !isStaff;

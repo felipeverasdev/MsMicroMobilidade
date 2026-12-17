@@ -92,10 +92,8 @@ public class ServicesBehaviorTests
         userRepository.GetByIdWithStationsAsync(2).Returns(inactiveUser);
         var service = CreateStationService(repository, userRepository);
 
-        await FluentActions.Invoking(() => service.CreateAsync(StationRequest(userId: 99)))
-            .Should().ThrowAsync<NotFoundException>();
-        await FluentActions.Invoking(() => service.CreateAsync(StationRequest(userId: 2)))
-            .Should().ThrowAsync<UserException>();
+        await FluentActions.Invoking(() => service.CreateAsync(StationRequest(userId: 99))).Should().ThrowAsync<NotFoundException>();
+        await FluentActions.Invoking(() => service.CreateAsync(StationRequest(userId: 2))).Should().ThrowAsync<UserException>();
         await repository.DidNotReceive().AddAsync(Arg.Any<Station>());
     }
 
@@ -250,8 +248,7 @@ public class ServicesBehaviorTests
     public async Task StationService_GetAllAsync_UsesDefaultPaginationWhenNull()
     {
         var repository = Substitute.For<IStationRepository>();
-        repository.GetAllAsync(Arg.Any<PaginationRequest>())
-            .Returns(((IReadOnlyCollection<Station>)Array.Empty<Station>(), 0));
+        repository.GetAllAsync(Arg.Any<PaginationRequest>()).Returns(((IReadOnlyCollection<Station>)Array.Empty<Station>(), 0));
         var service = CreateStationService(repository);
 
         var result = await service.GetAllAsync();
@@ -591,8 +588,7 @@ public class ServicesBehaviorTests
     public async Task StationService_GetByIdAsync_PropagatesUnexpectedRepositoryExceptionWithoutWrapping()
     {
         var repository = Substitute.For<IStationRepository>();
-        repository.GetByIdWithSpacesAsync(9)
-            .Returns<Task<Station?>>(_ => throw new InvalidOperationException("Database unavailable"));
+        repository.GetByIdWithSpacesAsync(9).Returns<Task<Station?>>(_ => throw new InvalidOperationException("Database unavailable"));
         var service = CreateStationService(repository);
 
         var act = () => service.GetByIdAsync(9);
@@ -600,33 +596,21 @@ public class ServicesBehaviorTests
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Database unavailable");
     }
 
-    private static StationService CreateStationService(
-        IStationRepository stationRepository,
-        IUserRepository? userRepository = null)
+    private static StationService CreateStationService(IStationRepository stationRepository, IUserRepository? userRepository = null)
         => new(stationRepository, userRepository ?? Substitute.For<IUserRepository>(), NullLogger<StationService>.Instance);
 
-    private static SpaceService CreateSpaceService(
-        ISpaceRepository spaceRepository,
-        IStationRepository? stationRepository = null,
+    private static SpaceService CreateSpaceService(ISpaceRepository spaceRepository, IStationRepository? stationRepository = null,
         IVehicleRepository? vehicleRepository = null)
-        => new(
-            spaceRepository,
-            stationRepository ?? Substitute.For<IStationRepository>(),
-            vehicleRepository ?? Substitute.For<IVehicleRepository>(),
+        => new(spaceRepository, stationRepository ?? Substitute.For<IStationRepository>(), vehicleRepository ?? Substitute.For<IVehicleRepository>(),
             NullLogger<SpaceService>.Instance);
 
     private static AddressRequest AddressRequest() => new("Rua A", "1", "Centro", "Curitiba", "PR", "80000123", null);
 
-    private static CreateStationRequest StationRequest(
-        string name = "Central",
-        AddressRequest? address = null,
-        string? referencePoint = null,
+    private static CreateStationRequest StationRequest(string name = "Central", AddressRequest? address = null, string? referencePoint = null,
         long userId = 1) =>
         new(userId, name, address ?? AddressRequest(), 4, true, null, null, StationStatus.Active, referencePoint);
 
-    private static UpdateStationRequest UpdateStationRequest(
-        string name = "Changed",
-        AddressRequest? address = null,
+    private static UpdateStationRequest UpdateStationRequest(string name = "Changed", AddressRequest? address = null,
         string? referencePoint = null) =>
         new(name, address ?? AddressRequest(), 4, true, null, null, referencePoint);
 

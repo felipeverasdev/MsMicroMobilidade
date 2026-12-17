@@ -16,14 +16,7 @@ public class CoreBehaviorTests
     [Fact]
     public void Address_Create_NormalizesAddressFields()
     {
-        var address = Address.Create(
-            " Rua das Flores ",
-            " 12 ",
-            " Centro ",
-            " Curitiba ",
-            " pr ",
-            "80000-123",
-            " Bloco A ");
+        var address = Address.Create(" Rua das Flores ", " 12 ", " Centro ", " Curitiba ", " pr ", "80000-123", " Bloco A ");
 
         address.Street.Should().Be("Rua das Flores");
         address.Number.Should().Be("12");

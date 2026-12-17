@@ -15,11 +15,7 @@ public class AdminSeedSettings
 
 public static class AdminUserSeeder
 {
-    public static async Task SeedAsync(
-        AppDbContext context,
-        IPasswordHasher passwordHasher,
-        AdminSeedSettings settings,
-        ILogger logger)
+    public static async Task SeedAsync(AppDbContext context, IPasswordHasher passwordHasher, AdminSeedSettings settings, ILogger logger)
     {
         if (string.IsNullOrWhiteSpace(settings.Email) || string.IsNullOrWhiteSpace(settings.Password))
         {
@@ -30,11 +26,8 @@ public static class AdminUserSeeder
         var rootEmail = Email.Create(settings.Email);
         var hasChanges = false;
 
-        var demotedCount = await context.Users
-            .Where(u => u.Role == UserRole.Admin && u.Email != rootEmail)
-            .ExecuteUpdateAsync(setters => setters
-                .SetProperty(u => u.Role, UserRole.Operator)
-                .SetProperty(u => u.UpdatedAt, DateTime.UtcNow));
+        var demotedCount = await context.Users.Where(u => u.Role == UserRole.Admin && u.Email != rootEmail)
+            .ExecuteUpdateAsync(setters => setters .SetProperty(u => u.Role, UserRole.Operator) .SetProperty(u => u.UpdatedAt, DateTime.UtcNow));
 
         if (demotedCount > 0)
         {
@@ -44,12 +37,8 @@ public static class AdminUserSeeder
         var rootUser = await context.Users.FirstOrDefaultAsync(u => u.Email == rootEmail);
         if (rootUser is null)
         {
-            rootUser = new User(
-                "Root",
-                rootEmail,
-                Cpf.Create("12345678909"),
-                Address.Create("Sede Administrativa", "S/N", "Centro", "São Paulo", "SP", "01001000"),
-                UserRole.Admin,
+            rootUser = new User("Root", rootEmail, Cpf.Create("12345678909"),
+                Address.Create("Sede Administrativa", "S/N", "Centro", "São Paulo", "SP", "01001000"), UserRole.Admin,
                 passwordHasher.Hash(settings.Password));
 
             await context.Users.AddAsync(rootUser);

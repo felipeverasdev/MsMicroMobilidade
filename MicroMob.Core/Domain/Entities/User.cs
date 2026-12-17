@@ -27,13 +27,7 @@ public class User : BaseEntity
     {
     }
 
-    public User(
-        string fullName,
-        Email email,
-        Cpf cpf,
-        Address address,
-        UserRole role,
-        string passwordHash)
+    public User(string fullName, Email email, Cpf cpf, Address address, UserRole role, string passwordHash)
     {
         ValidateDetails(fullName, email, address, role);
 
@@ -156,8 +150,7 @@ public class User : BaseEntity
 
         var trimmedName = fullName.Trim();
         if (trimmedName.Length < MinFullNameLength || trimmedName.Length > MaxFullNameLength)
-            throw new UserException(
-                $"O nome completo do usuário deve conter entre {MinFullNameLength} e {MaxFullNameLength} caracteres.",
+            throw new UserException($"O nome completo do usuário deve conter entre {MinFullNameLength} e {MaxFullNameLength} caracteres.",
                 nameof(fullName));
 
         if (email is null)

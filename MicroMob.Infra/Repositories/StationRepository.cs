@@ -21,12 +21,10 @@ public class StationRepository : IStationRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task<bool> ExistsByNameAsync(string name, CancellationToken ct = default)
-        => await _context.Stations
+    public async Task<bool> ExistsByNameAsync(string name, CancellationToken ct = default) => await _context.Stations
             .AnyAsync(s => s.Name.ToLower() == name.ToLower(), ct);
 
-    public async Task<bool> ExistsByNameExcludingIdAsync(string name, long excludedId, CancellationToken ct = default)
-        => await _context.Stations
+    public async Task<bool> ExistsByNameExcludingIdAsync(string name, long excludedId, CancellationToken ct = default) => await _context.Stations
             .AnyAsync(s => s.Name.ToLower() == name.ToLower() && s.Id != excludedId, ct);
 
     public async Task<(IReadOnlyCollection<Station> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, CancellationToken ct = default)
@@ -35,24 +33,14 @@ public class StationRepository : IStationRepository
 
         var totalCount = await query.CountAsync(ct);
 
-        var items = await query
-            .Include(s => s.User)
-            .Include(s => s.Spaces)
-            .AsSplitQuery()
-            .OrderByDescending(s => s.CreatedAt)
-            .ThenByDescending(s => s.Id)
-            .Skip(pagination.Skip)
-            .Take(pagination.PageSize)
-            .ToListAsync(ct);
+        var items = await query.Include(s => s.User).Include(s => s.Spaces).AsSplitQuery()
+            .OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).Skip(pagination.Skip).Take(pagination.PageSize).ToListAsync(ct);
 
         return (items, totalCount);
     }
 
-    public async Task<Station?> GetByIdWithSpacesAsync(long id, CancellationToken ct = default)
-        => await _context.Stations
-            .Include(s => s.User)
-            .Include(s => s.Spaces)
-            .FirstOrDefaultAsync(s => s.Id == id, ct);
+    public async Task<Station?> GetByIdWithSpacesAsync(long id, CancellationToken ct = default) => await _context.Stations
+            .Include(s => s.User).Include(s => s.Spaces).FirstOrDefaultAsync(s => s.Id == id, ct);
 
     public async Task UpdateAsync(Station station)
     {

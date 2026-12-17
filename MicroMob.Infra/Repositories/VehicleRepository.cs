@@ -31,13 +31,8 @@ public class VehicleRepository : IVehicleRepository
     public async Task<bool> ExistsByCurrentUserIdAsync(long userId, CancellationToken ct = default)
         => await _context.Vehicles.AnyAsync(v => v.CurrentUserId == userId, ct);
 
-    public async Task<(IReadOnlyCollection<Vehicle> Items, int TotalCount)> GetAllAsync(
-        PaginationRequest pagination,
-        VehicleType? category = null,
-        VehicleStatus? status = null,
-        bool? isElectric = null,
-        long? customerViewerId = null,
-        CancellationToken ct = default)
+    public async Task<(IReadOnlyCollection<Vehicle> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, VehicleType? category = null,
+        VehicleStatus? status = null, bool? isElectric = null, long? customerViewerId = null, CancellationToken ct = default)
     {
         var query = _context.Vehicles.AsNoTracking();
 
@@ -55,26 +50,17 @@ public class VehicleRepository : IVehicleRepository
 
         var totalCount = await query.CountAsync(ct);
 
-        var items = await query
-            .Include(v => v.CurrentSpace)
-            .OrderByDescending(v => v.CreatedAt)
-            .ThenByDescending(v => v.Id)
-            .Skip(pagination.Skip)
-            .Take(pagination.PageSize)
-            .ToListAsync(ct);
+        var items = await query.Include(v => v.CurrentSpace).OrderByDescending(v => v.CreatedAt).ThenByDescending(v => v.Id)
+            .Skip(pagination.Skip).Take(pagination.PageSize).ToListAsync(ct);
 
         return (items, totalCount);
     }
 
-    public async Task<Vehicle?> GetByIdAsync(long id, CancellationToken ct = default)
-        => await _context.Vehicles
-            .Include(v => v.CurrentSpace)
-            .FirstOrDefaultAsync(v => v.Id == id, ct);
+    public async Task<Vehicle?> GetByIdAsync(long id, CancellationToken ct = default) => await _context.Vehicles
+            .Include(v => v.CurrentSpace).FirstOrDefaultAsync(v => v.Id == id, ct);
 
-    public async Task<Vehicle?> GetByCurrentUserIdAsync(long userId, CancellationToken ct = default)
-        => await _context.Vehicles
-            .Include(v => v.CurrentSpace)
-            .FirstOrDefaultAsync(v => v.CurrentUserId == userId, ct);
+    public async Task<Vehicle?> GetByCurrentUserIdAsync(long userId, CancellationToken ct = default) => await _context.Vehicles
+            .Include(v => v.CurrentSpace).FirstOrDefaultAsync(v => v.CurrentUserId == userId, ct);
 
     public async Task UpdateAsync(Vehicle vehicle)
     {

@@ -29,9 +29,7 @@ public class GlobalExceptionHandler : IExceptionHandler
         {
             Status = statusCode,
             Title = title,
-            Detail = statusCode == StatusCodes.Status500InternalServerError
-                ? "Ocorreu um erro inesperado, tente novamente."
-                : exception.Message,
+            Detail = statusCode == StatusCodes.Status500InternalServerError ? "Ocorreu um erro inesperado, tente novamente." : exception.Message,
             Instance = httpContext.Request.Path
         };
 
@@ -45,10 +43,7 @@ public class GlobalExceptionHandler : IExceptionHandler
         }
 
         httpContext.Response.StatusCode = statusCode;
-        await httpContext.Response.WriteAsJsonAsync(
-            problemDetails,
-            options: null,
-            contentType: "application/problem+json",
+        await httpContext.Response.WriteAsJsonAsync(problemDetails, options: null, contentType: "application/problem+json",
             cancellationToken: cancellationToken);
 
         return true;

@@ -33,15 +33,9 @@ public class UserServicesTests
         return hasher;
     }
 
-    private static UserService CreateService(
-        IUserRepository userRepository,
-        IVehicleRepository? vehicleRepository = null,
-        IPasswordHasher? passwordHasher = null,
-        ILogger<UserService>? logger = null)
-        => new(
-            userRepository,
-            vehicleRepository ?? Substitute.For<IVehicleRepository>(),
-            passwordHasher ?? CreateHasherMock(),
+    private static UserService CreateService(IUserRepository userRepository, IVehicleRepository? vehicleRepository = null,
+        IPasswordHasher? passwordHasher = null, ILogger<UserService>? logger = null)
+        => new(userRepository, vehicleRepository ?? Substitute.For<IVehicleRepository>(), passwordHasher ?? CreateHasherMock(),
             logger ?? NullLogger<UserService>.Instance);
 
     [Fact]
@@ -51,13 +45,8 @@ public class UserServicesTests
         var hasher = CreateHasherMock();
         var service = CreateService(repository, passwordHasher: hasher);
 
-        var response = await service.CreateAsync(new CreateUserRequest(
-            "  Maria Silva  ",
-            "  Maria.Silva@MicroMob.COM ",
-            ValidCpf1,
-            SampleAddressRequest(),
-            UserRole.Customer,
-            ValidPassword));
+        var response = await service.CreateAsync(new CreateUserRequest("  Maria Silva  ", "  Maria.Silva@MicroMob.COM ", ValidCpf1,
+            SampleAddressRequest(), UserRole.Customer, ValidPassword));
 
         response.FullName.Should().Be("Maria Silva");
         response.Email.Should().Be("maria.silva@micromob.com");
@@ -102,13 +91,8 @@ public class UserServicesTests
         var hasher = CreateHasherMock();
         var service = CreateService(repository, passwordHasher: hasher);
 
-        var act = () => service.CreateAsync(new CreateUserRequest(
-            "Maria Silva",
-            "maria@micromob.com",
-            ValidCpf1,
-            SampleAddressRequest(),
-            UserRole.Customer,
-            password!));
+        var act = () => service.CreateAsync(new CreateUserRequest("Maria Silva", "maria@micromob.com", ValidCpf1, SampleAddressRequest(),
+            UserRole.Customer, password!));
 
         (await act.Should().ThrowAsync<UserException>()).Which.ParamName.Should().Be("password");
         hasher.DidNotReceive().Hash(Arg.Any<string>());
@@ -122,13 +106,8 @@ public class UserServicesTests
         var hasher = CreateHasherMock();
         var service = CreateService(repository, passwordHasher: hasher);
 
-        var act = () => service.CreateAsync(new CreateUserRequest(
-            "Maria Silva",
-            "maria@micromob.com",
-            ValidCpf1,
-            SampleAddressRequest(),
-            UserRole.Admin,
-            ValidPassword), UserRole.Admin);
+        var act = () => service.CreateAsync(new CreateUserRequest("Maria Silva", "maria@micromob.com", ValidCpf1, SampleAddressRequest(), UserRole.Admin, ValidPassword),
+            UserRole.Admin);
 
         (await act.Should().ThrowAsync<UserException>()).Which.ParamName.Should().Be("role");
         hasher.DidNotReceive().Hash(Arg.Any<string>());
@@ -141,13 +120,8 @@ public class UserServicesTests
         var repository = Substitute.For<IUserRepository>();
         var service = CreateService(repository);
 
-        var response = await service.CreateAsync(new CreateUserRequest(
-            "Maria Silva",
-            "maria@micromob.com",
-            ValidCpf1Formatted,
-            SampleAddressRequest(),
-            UserRole.Customer,
-            ValidPassword));
+        var response = await service.CreateAsync(new CreateUserRequest("Maria Silva", "maria@micromob.com", ValidCpf1Formatted, SampleAddressRequest(),
+            UserRole.Customer, ValidPassword));
 
         response.Cpf.Should().Be("***.982.247-**");
         await repository.Received(1).AddAsync(Arg.Is<User>(u => u.Cpf.Value == ValidCpf1));
@@ -159,13 +133,8 @@ public class UserServicesTests
         var repository = Substitute.For<IUserRepository>();
         var service = CreateService(repository);
 
-        var act = () => service.CreateAsync(new CreateUserRequest(
-            "Maria Silva",
-            "maria@micromob.com",
-            "11111111111",
-            SampleAddressRequest(),
-            UserRole.Customer,
-            ValidPassword));
+        var act = () => service.CreateAsync(new CreateUserRequest("Maria Silva", "maria@micromob.com", "11111111111", SampleAddressRequest(),
+            UserRole.Customer, ValidPassword));
 
         (await act.Should().ThrowAsync<UserException>()).Which.ParamName.Should().Be("cpf");
         await repository.DidNotReceive().ExistsByEmailAsync(Arg.Any<Email>());
@@ -179,21 +148,11 @@ public class UserServicesTests
         var repository = Substitute.For<IUserRepository>();
         var service = CreateService(repository);
 
-        var actNull = () => service.CreateAsync(new CreateUserRequest(
-            "Maria Silva",
-            "maria@micromob.com",
-            ValidCpf1,
-            null!,
-            UserRole.Customer,
+        var actNull = () => service.CreateAsync(new CreateUserRequest("Maria Silva", "maria@micromob.com", ValidCpf1, null!, UserRole.Customer,
             ValidPassword));
 
-        var actInvalid = () => service.CreateAsync(new CreateUserRequest(
-            "Maria Silva",
-            "maria@micromob.com",
-            ValidCpf1,
-            new AddressRequest("Av. Paulista", "1000", "Bela Vista", "São Paulo", "XX", "01310100", null),
-            UserRole.Customer,
-            ValidPassword));
+        var actInvalid = () => service.CreateAsync(new CreateUserRequest("Maria Silva", "maria@micromob.com", ValidCpf1,
+            new AddressRequest("Av. Paulista", "1000", "Bela Vista", "São Paulo", "XX", "01310100", null), UserRole.Customer, ValidPassword));
 
         (await actNull.Should().ThrowAsync<UserException>()).Which.ParamName.Should().Be("Address");
         await actInvalid.Should().ThrowAsync<ArgumentException>();
@@ -207,13 +166,8 @@ public class UserServicesTests
         repository.ExistsByEmailAsync(Email.Create("maria@micromob.com")).Returns(true);
         var service = CreateService(repository);
 
-        var act = () => service.CreateAsync(new CreateUserRequest(
-            "Maria Silva",
-            "MARIA@micromob.com",
-            ValidCpf1,
-            SampleAddressRequest(),
-            UserRole.Customer,
-            ValidPassword));
+        var act = () => service.CreateAsync(new CreateUserRequest("Maria Silva", "MARIA@micromob.com", ValidCpf1, SampleAddressRequest(),
+            UserRole.Customer, ValidPassword));
 
         (await act.Should().ThrowAsync<ConflictException>()).Which.ParamName.Should().Be("Email");
         await repository.DidNotReceive().ExistsByCpfAsync(Arg.Any<Cpf>());
@@ -228,13 +182,8 @@ public class UserServicesTests
         repository.ExistsByCpfAsync(Cpf.Create(ValidCpf1)).Returns(true);
         var service = CreateService(repository);
 
-        var act = () => service.CreateAsync(new CreateUserRequest(
-            "Maria Silva",
-            "maria@micromob.com",
-            ValidCpf1,
-            SampleAddressRequest(),
-            UserRole.Customer,
-            ValidPassword));
+        var act = () => service.CreateAsync(new CreateUserRequest("Maria Silva", "maria@micromob.com", ValidCpf1, SampleAddressRequest(),
+            UserRole.Customer, ValidPassword));
 
         (await act.Should().ThrowAsync<ConflictException>()).Which.ParamName.Should().Be("Cpf");
         await repository.DidNotReceive().AddAsync(Arg.Any<User>());
@@ -247,12 +196,8 @@ public class UserServicesTests
         var logger = new CapturingLogger<UserService>();
         var service = CreateService(repository, logger: logger);
 
-        await service.CreateAsync(new CreateUserRequest(
-            "Maria Confidencial",
-            "maria.secreta@micromob.com",
-            ValidCpf1,
-            new AddressRequest("Rua Secreta", "999", "Bairro Privado", "São Paulo", "SP", "01310100", "Bloco Z"),
-            UserRole.Customer,
+        await service.CreateAsync(new CreateUserRequest("Maria Confidencial", "maria.secreta@micromob.com", ValidCpf1,
+            new AddressRequest("Rua Secreta", "999", "Bairro Privado", "São Paulo", "SP", "01310100", "Bloco Z"), UserRole.Customer,
             "SuperSecretPass99"));
 
         var allLogs = string.Join(Environment.NewLine, logger.Messages);
@@ -273,8 +218,7 @@ public class UserServicesTests
             new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Customer, ValidPasswordHash),
             new User("Carlos Lima", Email.Create("carlos@micromob.com"), Cpf.Create(ValidCpf2), SampleAddress(complement: null), UserRole.Operator, ValidPasswordHash)
         };
-        repository.GetAllAsync(pagination, UserRole.Customer, UserStatus.Active)
-            .Returns(((IReadOnlyCollection<User>)users, 5));
+        repository.GetAllAsync(pagination, UserRole.Customer, UserStatus.Active).Returns(((IReadOnlyCollection<User>)users, 5));
         var service = CreateService(repository);
 
         var response = await service.GetAllAsync(pagination, UserRole.Customer, UserStatus.Active);
@@ -298,8 +242,7 @@ public class UserServicesTests
     public async Task UserService_GetAllAsync_UsesDefaultPaginationWhenNull()
     {
         var repository = Substitute.For<IUserRepository>();
-        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null)
-            .Returns(((IReadOnlyCollection<User>)Array.Empty<User>(), 0));
+        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null).Returns(((IReadOnlyCollection<User>)Array.Empty<User>(), 0));
         var service = CreateService(repository);
 
         var response = await service.GetAllAsync();
@@ -311,10 +254,8 @@ public class UserServicesTests
         response.TotalPages.Should().Be(0);
         response.HasPrevious.Should().BeFalse();
         response.HasNext.Should().BeFalse();
-        await repository.Received(1).GetAllAsync(
-            Arg.Is<PaginationRequest>(p => p.Page == PaginationRequest.DefaultPage && p.PageSize == PaginationRequest.DefaultPageSize),
-            null,
-            null);
+        await repository.Received(1).GetAllAsync(Arg.Is<PaginationRequest>(p => p.Page == PaginationRequest.DefaultPage && p.PageSize == PaginationRequest.DefaultPageSize),
+            null, null);
     }
 
     [Theory]
@@ -370,8 +311,7 @@ public class UserServicesTests
         repository.GetByIdAsync(userId).Returns((User?)null);
         var service = CreateService(repository);
 
-        await FluentActions.Invoking(() => service.GetByIdAsync(userId))
-            .Should().ThrowAsync<NotFoundException>();
+        await FluentActions.Invoking(() => service.GetByIdAsync(userId)).Should().ThrowAsync<NotFoundException>();
     }
 
     [Fact]
@@ -385,11 +325,8 @@ public class UserServicesTests
         repository.ExistsByEmailExcludingIdAsync(newEmail, userId).Returns(false);
         var service = CreateService(repository);
 
-        var response = await service.UpdateAsync(userId, new UpdateUserRequest(
-            "Maria Souza",
-            "MARIA.SOUZA@micromob.com",
-            new AddressRequest("Rua Augusta", "500", "Consolação", "São Paulo", "SP", "01305000", null),
-            UserRole.Operator));
+        var response = await service.UpdateAsync(userId,
+            new UpdateUserRequest("Maria Souza", "MARIA.SOUZA@micromob.com", new AddressRequest("Rua Augusta", "500", "Consolação", "São Paulo", "SP", "01305000", null), UserRole.Operator));
 
         response.FullName.Should().Be("Maria Souza");
         response.Email.Should().Be("maria.souza@micromob.com");
@@ -484,12 +421,7 @@ public class UserServicesTests
 
         public bool IsEnabled(LogLevel logLevel) => true;
 
-        public void Log<TState>(
-            LogLevel logLevel,
-            EventId eventId,
-            TState state,
-            Exception? exception,
-            Func<TState, Exception?, string> formatter)
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
             Messages.Add(formatter(state, exception));
         }

@@ -15,10 +15,7 @@ public class SpaceService
     private readonly IVehicleRepository _vehicleRepository;
     private readonly ILogger<SpaceService> _logger;
 
-    public SpaceService(
-        ISpaceRepository spaceRepository,
-        IStationRepository stationRepository,
-        IVehicleRepository vehicleRepository,
+    public SpaceService(ISpaceRepository spaceRepository, IStationRepository stationRepository, IVehicleRepository vehicleRepository,
         ILogger<SpaceService> logger)
     {
         _spaceRepository = spaceRepository;
@@ -27,10 +24,7 @@ public class SpaceService
         _logger = logger;
     }
 
-    public async Task<SpaceResponse> CreateAsync(
-        CreateSpaceRequest request,
-        long requesterId = 0,
-        UserRole requesterRole = UserRole.Admin)
+    public async Task<SpaceResponse> CreateAsync(CreateSpaceRequest request, long requesterId = 0, UserRole requesterRole = UserRole.Admin)
     {
         try
         {
@@ -92,9 +86,7 @@ public class SpaceService
         }
     }
 
-    public async Task<PaginationResponse<SpaceResponse>> GetAllAsync(
-        PaginationRequest? pagination = null,
-        long? stationId = null,
+    public async Task<PaginationResponse<SpaceResponse>> GetAllAsync(PaginationRequest? pagination = null, long? stationId = null,
         CancellationToken ct = default)
     {
         try
@@ -147,11 +139,7 @@ public class SpaceService
         }
     }
 
-    public async Task<SpaceResponse> UpdateAsync(
-        long id,
-        UpdateSpaceRequest request,
-        long requesterId = 0,
-        UserRole requesterRole = UserRole.Admin)
+    public async Task<SpaceResponse> UpdateAsync(long id, UpdateSpaceRequest request, long requesterId = 0, UserRole requesterRole = UserRole.Admin)
     {
         try
         {
@@ -206,11 +194,7 @@ public class SpaceService
         }
     }
 
-    public async Task<SpaceResponse> OccupyAsync(
-        long id,
-        OccupySpaceRequest request,
-        long requesterId = 0,
-        UserRole requesterRole = UserRole.Admin)
+    public async Task<SpaceResponse> OccupyAsync(long id, OccupySpaceRequest request, long requesterId = 0, UserRole requesterRole = UserRole.Admin)
     {
         try
         {
@@ -270,10 +254,7 @@ public class SpaceService
         }
     }
 
-    public async Task<SpaceResponse> ReleaseAsync(
-        long id,
-        long requesterId = 0,
-        UserRole requesterRole = UserRole.Admin)
+    public async Task<SpaceResponse> ReleaseAsync(long id, long requesterId = 0, UserRole requesterRole = UserRole.Admin)
     {
         try
         {
@@ -334,10 +315,7 @@ public class SpaceService
         }
     }
 
-    public async Task DeleteAsync(
-        long id,
-        long requesterId = 0,
-        UserRole requesterRole = UserRole.Admin)
+    public async Task DeleteAsync(long id, long requesterId = 0, UserRole requesterRole = UserRole.Admin)
     {
         try
         {

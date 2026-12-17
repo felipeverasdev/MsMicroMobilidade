@@ -30,13 +30,7 @@ public sealed record Address
         ZipCode = zipCode;
     }
 
-    public static Address Create(
-        string street,
-        string number,
-        string neighborhood,
-        string city,
-        string state,
-        string zipCode,
+    public static Address Create(string street, string number, string neighborhood, string city, string state, string zipCode,
         string? complement = null)
     {
         if (string.IsNullOrWhiteSpace(street))
@@ -59,14 +53,8 @@ public sealed record Address
         if (cleanZipCode.Length != 8)
             throw new ArgumentException("O CEP deve conter exatamente 8 dígitos numéricos.", nameof(zipCode));
 
-        return new Address(
-            street.Trim(),
-            number.Trim(),
-            string.IsNullOrWhiteSpace(complement) ? null : complement.Trim(),
-            neighborhood.Trim(),
-            city.Trim(),
-            normalizedState,
-            cleanZipCode);
+        return new Address(street.Trim(), number.Trim(), string.IsNullOrWhiteSpace(complement) ? null : complement.Trim(), neighborhood.Trim(),
+            city.Trim(), normalizedState, cleanZipCode);
     }
 
     public string FormattedZipCode => $"{ZipCode[..5]}-{ZipCode[5..]}";

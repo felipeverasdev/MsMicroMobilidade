@@ -124,14 +124,12 @@ public class VehicleDomainTests
         var vehicle = new Vehicle(VehicleType.Bicycle, "Caloi 10", "BK-001", false);
         space.Occupy(vehicle);
 
-        FluentActions.Invoking(() => vehicle.Deactivate())
-            .Should().Throw<VehicleException>().WithMessage("*estacionado em uma vaga*");
+        FluentActions.Invoking(() => vehicle.Deactivate()).Should().Throw<VehicleException>().WithMessage("*estacionado em uma vaga*");
 
         space.Release();
         vehicle.ChangeStatus(VehicleStatus.InUse);
 
-        FluentActions.Invoking(() => vehicle.Deactivate())
-            .Should().Throw<VehicleException>().WithMessage("*em uso*");
+        FluentActions.Invoking(() => vehicle.Deactivate()).Should().Throw<VehicleException>().WithMessage("*em uso*");
 
         vehicle.ChangeStatus(VehicleStatus.Available);
         vehicle.Deactivate();

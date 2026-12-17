@@ -29,16 +29,8 @@ public class Station : BaseEntity
     {
     }
 
-    public Station(
-        long userId,
-        string name,
-        Address address,
-        int totalCapacity,
-        bool is24Hours,
-        TimeOnly? openingTime,
-        TimeOnly? closingTime,
-        StationStatus status,
-        string? referencePoint = null)
+    public Station(long userId, string name, Address address, int totalCapacity, bool is24Hours, TimeOnly? openingTime, TimeOnly? closingTime,
+        StationStatus status, string? referencePoint = null)
     {
         if (userId <= 0)
             throw new StationException("A estação deve estar vinculada a um usuário válido.", nameof(userId));
@@ -75,13 +67,7 @@ public class Station : BaseEntity
         MarkAsUpdated();
     }
 
-    public void UpdateDetails(
-        string name,
-        Address address,
-        int totalCapacity,
-        bool is24Hours,
-        TimeOnly? openingTime,
-        TimeOnly? closingTime,
+    public void UpdateDetails(string name, Address address, int totalCapacity, bool is24Hours, TimeOnly? openingTime, TimeOnly? closingTime,
         string? referencePoint = null)
     {
         if (!IsActive)
@@ -90,8 +76,7 @@ public class Station : BaseEntity
         ValidateDetails(name, address, totalCapacity, is24Hours, openingTime, closingTime);
 
         if (totalCapacity < RegisteredSpacesCount)
-            throw new StationException(
-                $"A capacidade total ({totalCapacity}) não pode ser menor que a quantidade de vagas já cadastradas ({RegisteredSpacesCount}).",
+            throw new StationException($"A capacidade total ({totalCapacity}) não pode ser menor que a quantidade de vagas já cadastradas ({RegisteredSpacesCount}).",
                 nameof(totalCapacity));
 
         Name = name.Trim();
@@ -130,13 +115,7 @@ public class Station : BaseEntity
         MarkAsInactive();
     }
 
-    private static void ValidateDetails(
-        string name,
-        Address address,
-        int totalCapacity,
-        bool is24Hours,
-        TimeOnly? openingTime,
-        TimeOnly? closingTime)
+    private static void ValidateDetails(string name, Address address, int totalCapacity, bool is24Hours, TimeOnly? openingTime, TimeOnly? closingTime)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new StationException("O nome da estação é obrigatório.", nameof(name));

@@ -36,9 +36,7 @@ public class SpaceController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(PaginationResponse<SpaceResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAllSpaces(
-        [FromQuery] PaginationRequest pagination,
-        [FromQuery] long? stationId = null,
+    public async Task<IActionResult> GetAllSpaces([FromQuery] PaginationRequest pagination, [FromQuery] long? stationId = null,
         CancellationToken ct = default)
     {
         var response = await _spaceService.GetAllAsync(pagination, stationId, ct);

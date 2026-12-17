@@ -114,9 +114,7 @@ function renderSpaces() {
     updateCustomerVehicleBanner();
 
     const filteredSpaces = loadedSpaces.filter(space => {
-        const matchesQuery = !query
-            || normalizeText(space.code).includes(query)
-            || normalizeText(space.stationName).includes(query);
+        const matchesQuery = !query || normalizeText(space.code).includes(query) || normalizeText(space.stationName).includes(query);
         const matchesType = !spaceTypeFilter || space.spaceType === spaceTypeFilter;
         const matchesOccupied = !occupiedFilter || String(space.isOccupied) === occupiedFilter;
 
@@ -139,13 +137,11 @@ function renderSpaces() {
         row.querySelector('[data-field="stationName"]').textContent = space.stationName;
         row.querySelector('[data-field="code"]').textContent = space.code;
         row.querySelector('[data-field="spaceType"]').textContent = SPACE_TYPES[space.spaceType] || space.spaceType;
-        row.querySelector('[data-field="allowedVehicleType"]').textContent = space.spaceType === "Shared"
-            ? "Todos"
+        row.querySelector('[data-field="allowedVehicleType"]').textContent = space.spaceType === "Shared" ? "Todos"
             : (VEHICLE_TYPES[space.allowedVehicleType] || space.allowedVehicleType);
         row.querySelector('[data-field="hasChargingPoint"]').textContent = space.hasChargingPoint ? "Sim" : "Não";
         row.querySelector('[data-field="status"]').textContent = space.isOccupied && space.parkedVehicle
-            ? `Ocupada (${space.parkedVehicle.model} - ${space.parkedVehicle.serialCode})`
-            : (space.isOccupied ? "Ocupada" : "Livre");
+            ? `Ocupada (${space.parkedVehicle.model} - ${space.parkedVehicle.serialCode})` : (space.isOccupied ? "Ocupada" : "Livre");
 
         const vehicleSelect = row.querySelector("[data-vehicle-select]");
         const occupyButton = row.querySelector('[data-action="occupy-space"]');
@@ -165,13 +161,8 @@ function renderSpaces() {
             deleteButton.remove();
 
             const stationActive = space.stationStatus === "Active";
-            const canPickup = space.isOccupied
-                && stationActive
-                && !myActiveVehicle
-                && space.parkedVehicle?.status === "Available";
-            const canReturn = !space.isOccupied
-                && stationActive
-                && Boolean(myActiveVehicle);
+            const canPickup = space.isOccupied && stationActive && !myActiveVehicle && space.parkedVehicle?.status === "Available";
+            const canReturn = !space.isOccupied && stationActive && Boolean(myActiveVehicle);
 
             occupyButton.textContent = "Devolver veículo";
             releaseButton.textContent = "Retirar veículo";
@@ -227,24 +218,16 @@ async function loadSpaces() {
 
         const pageData = spacesResponse.data;
         const spaces = Array.isArray(pageData?.items) ? pageData.items : [];
-        const activeStations = stations.filter(station =>
-            station.status === "Active" && (!isOperator || station.userId === currentUserId)
-        );
+        const activeStations = stations.filter(station => station.status === "Active" && (!isOperator || station.userId === currentUserId));
         const stationsMap = new Map(stations.map(station => [station.id, station]));
 
-        myActiveVehicle = isCustomer
-            ? vehicles.find(vehicle => vehicle.currentUserId === currentUserId) || null
-            : null;
+        myActiveVehicle = isCustomer ? vehicles.find(vehicle => vehicle.currentUserId === currentUserId) || null : null;
 
         unparkedVehicles = vehicles.filter(vehicle =>
             !vehicle.currentSpaceId && (auth?.role === "Admin" || (!vehicle.currentUserId && vehicle.status !== "InUse"))
         );
 
-        populateStationSelect(
-            spaceStationSelect,
-            activeStations,
-            activeStations.length > 0 ? "Selecione" : "Nenhuma estação ativa disponível"
-        );
+        populateStationSelect(spaceStationSelect, activeStations, activeStations.length > 0 ? "Selecione" : "Nenhuma estação ativa disponível");
         populateStationSelect(spacesFilterStation, stations, "Todas");
 
         loadedSpaces = spaces.map(space => {
@@ -339,15 +322,10 @@ async function occupySpace(id, code, row) {
     }
 
     const isCustomer = getAuth()?.role === "Customer";
-    const vehicleId = isCustomer
-        ? myActiveVehicle?.id
-        : Number(row.querySelector("[data-vehicle-select]")?.value);
+    const vehicleId = isCustomer ? myActiveVehicle?.id : Number(row.querySelector("[data-vehicle-select]")?.value);
 
     if (!vehicleId) {
-        showMessage(
-            isCustomer ? "Você não possui veículo em uso para devolver." : "Por favor, selecione um veículo.",
-            "danger"
-        );
+        showMessage(isCustomer ? "Você não possui veículo em uso para devolver." : "Por favor, selecione um veículo.", "danger");
         return;
     }
 

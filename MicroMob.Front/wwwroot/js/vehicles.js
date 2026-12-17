@@ -79,8 +79,7 @@ function renderVehicles() {
 
     const filteredVehicles = loadedVehicles.filter(vehicle => {
         if (!query) return true;
-        return normalizeText(vehicle.model).includes(query)
-            || normalizeText(vehicle.serialCode).includes(query);
+        return normalizeText(vehicle.model).includes(query) || normalizeText(vehicle.serialCode).includes(query);
     });
 
     vehiclesTbody.replaceChildren();
@@ -104,8 +103,7 @@ function renderVehicles() {
         row.querySelector('[data-field="serialCode"]').textContent = vehicle.serialCode;
         row.querySelector('[data-field="category"]').textContent = VEHICLE_TYPES[vehicle.category] || vehicle.category;
         row.querySelector('[data-field="electric"]').textContent = vehicle.isElectric
-            ? `Sim (${vehicle.batteryLevel}%)`
-            : "Não";
+            ? `Sim (${vehicle.batteryLevel}%)` : "Não";
         row.querySelector('[data-field="status"]').textContent = VEHICLE_STATUS[vehicle.status] || vehicle.status;
         row.querySelector('[data-field="currentSpace"]').textContent = vehicle.currentSpaceCode
             || (vehicle.currentUserId && vehicle.currentUserId === currentUserId ? "Em uso por você" : "—");

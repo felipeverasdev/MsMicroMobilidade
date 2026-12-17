@@ -14,11 +14,7 @@ public class AuthService
     private readonly ITokenGenerator _tokenGenerator;
     private readonly ILogger<AuthService> _logger;
 
-    public AuthService(
-        IUserRepository userRepository,
-        IPasswordHasher passwordHasher,
-        ITokenGenerator tokenGenerator,
-        ILogger<AuthService> logger)
+    public AuthService(IUserRepository userRepository, IPasswordHasher passwordHasher, ITokenGenerator tokenGenerator, ILogger<AuthService> logger)
     {
         _userRepository = userRepository;
         _passwordHasher = passwordHasher;

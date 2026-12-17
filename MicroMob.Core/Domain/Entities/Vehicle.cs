@@ -20,12 +20,7 @@ public class Vehicle : BaseEntity
     {
     }
 
-    public Vehicle(
-        VehicleType category,
-        string model,
-        string serialCode,
-        bool isElectric,
-        int? batteryLevel = null)
+    public Vehicle(VehicleType category, string model, string serialCode, bool isElectric, int? batteryLevel = null)
     {
         ValidateDetails(category, model, serialCode, isElectric, batteryLevel);
 
@@ -40,12 +35,7 @@ public class Vehicle : BaseEntity
         UpdatedAt = CreatedAt;
     }
 
-    public void UpdateDetails(
-        VehicleType category,
-        string model,
-        string serialCode,
-        bool isElectric,
-        int? batteryLevel = null)
+    public void UpdateDetails(VehicleType category, string model, string serialCode, bool isElectric, int? batteryLevel = null)
     {
         if (!IsActive)
             throw new VehicleException("Não é possível atualizar um veículo excluído.");
@@ -138,12 +128,7 @@ public class Vehicle : BaseEntity
         MarkAsUpdated();
     }
 
-    private static void ValidateDetails(
-        VehicleType category,
-        string model,
-        string serialCode,
-        bool isElectric,
-        int? batteryLevel)
+    private static void ValidateDetails(VehicleType category, string model, string serialCode, bool isElectric, int? batteryLevel)
     {
         if (!Enum.IsDefined(category))
             throw new VehicleException("A categoria do veículo informada é inválida.", nameof(category));

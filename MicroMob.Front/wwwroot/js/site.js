@@ -151,9 +151,7 @@ function updateAuthNav() {
 
     const userName = document.getElementById("nav-user-name");
     if (userName) {
-        userName.textContent = authenticated
-            ? `${auth.fullName} (${USER_ROLES[auth.role] || auth.role})`
-            : "";
+        userName.textContent = authenticated ? `${auth.fullName} (${USER_ROLES[auth.role] || auth.role})` : "";
     }
 }
 
@@ -216,9 +214,7 @@ function getErrorMessage(error) {
         return "Você não tem permissão para realizar esta operação.";
     }
 
-    return error?.response?.data?.title
-        || error?.message
-        || "Erro ao comunicar com a API.";
+    return error?.response?.data?.title || error?.message || "Erro ao comunicar com a API.";
 }
 
 function toApiTime(value) {
@@ -230,11 +226,7 @@ function toApiTime(value) {
 }
 
 function normalizeText(value) {
-    return String(value || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .trim();
+    return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
 
 function showFieldError(field, message, form) {

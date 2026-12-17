@@ -13,20 +13,14 @@ public class StationService
     private readonly IUserRepository _userRepository;
     private readonly ILogger<StationService> _logger;
 
-    public StationService(
-        IStationRepository stationRepository,
-        IUserRepository userRepository,
-        ILogger<StationService> logger)
+    public StationService(IStationRepository stationRepository, IUserRepository userRepository, ILogger<StationService> logger)
     {
         _stationRepository = stationRepository;
         _userRepository = userRepository;
         _logger = logger;
     }
 
-    public async Task<StationResponse> CreateAsync(
-        CreateStationRequest request,
-        long requesterId = 0,
-        UserRole requesterRole = UserRole.Admin)
+    public async Task<StationResponse> CreateAsync(CreateStationRequest request, long requesterId = 0, UserRole requesterRole = UserRole.Admin)
     {
         try
         {
@@ -168,10 +162,7 @@ public class StationService
         }
     }
 
-    public async Task<StationResponse> UpdateAsync(
-        long id,
-        UpdateStationRequest request,
-        long requesterId = 0,
+    public async Task<StationResponse> UpdateAsync(long id, UpdateStationRequest request, long requesterId = 0,
         UserRole requesterRole = UserRole.Admin)
     {
         try
@@ -196,14 +187,8 @@ public class StationService
             if (request.Address is null)
                 throw new StationException("O endereço da estação é obrigatório.", nameof(request.Address));
 
-            station.UpdateDetails(
-                request.Name ?? string.Empty,
-                request.Address.ToDomain(),
-                request.TotalCapacity,
-                request.Is24Hours,
-                request.OpeningTime,
-                request.ClosingTime,
-                request.ReferencePoint);
+            station.UpdateDetails(request.Name ?? string.Empty, request.Address.ToDomain(), request.TotalCapacity, request.Is24Hours,
+                request.OpeningTime, request.ClosingTime, request.ReferencePoint);
 
             await _stationRepository.UpdateAsync(station);
 
@@ -242,10 +227,7 @@ public class StationService
         }
     }
 
-    public async Task<StationResponse> ChangeStatusAsync(
-        long id,
-        UpdateStationStatusRequest request,
-        long requesterId = 0,
+    public async Task<StationResponse> ChangeStatusAsync(long id, UpdateStationStatusRequest request, long requesterId = 0,
         UserRole requesterRole = UserRole.Admin)
     {
         try
@@ -291,10 +273,7 @@ public class StationService
         }
     }
 
-    public async Task DeleteAsync(
-        long id,
-        long requesterId = 0,
-        UserRole requesterRole = UserRole.Admin)
+    public async Task DeleteAsync(long id, long requesterId = 0, UserRole requesterRole = UserRole.Admin)
     {
         try
         {

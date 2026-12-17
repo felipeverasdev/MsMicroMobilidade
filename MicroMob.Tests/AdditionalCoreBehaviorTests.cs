@@ -12,15 +12,7 @@ public class AdditionalCoreBehaviorTests
     [Fact]
     public void Station_Constructor_AcceptsConfiguredOperatingHours()
     {
-        var station = new Station(
-            1,
-            "Central",
-            ValidAddress(),
-            2,
-            is24Hours: false,
-            new TimeOnly(8, 0),
-            new TimeOnly(18, 0),
-            StationStatus.Active);
+        var station = new Station(1, "Central", ValidAddress(), 2, is24Hours: false, new TimeOnly(8, 0), new TimeOnly(18, 0), StationStatus.Active);
 
         station.Is24Hours.Should().BeFalse();
         station.OpeningTime.Should().Be(new TimeOnly(8, 0));

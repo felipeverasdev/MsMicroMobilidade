@@ -15,31 +15,13 @@ public static class UserMappings
         var cpf = Cpf.Create(request.Cpf);
         var address = request.Address.ToDomain();
 
-        return new User(
-            request.FullName,
-            email,
-            cpf,
-            address,
-            request.Role,
-            passwordHash);
+        return new User(request.FullName, email, cpf, address, request.Role, passwordHash);
     }
 
     public static UserResponse ToResponse(this User user)
-        => new UserResponse(
-            user.Id,
-            user.FullName,
-            user.Email.Value,
-            user.Cpf.Masked,
-            user.Address.ToResponse(),
-            user.Role,
-            user.Status,
-            user.CreatedAt,
-            user.UpdatedAt);
+        => new UserResponse(user.Id, user.FullName, user.Email.Value, user.Cpf.Masked, user.Address.ToResponse(), user.Role, user.Status,
+            user.CreatedAt, user.UpdatedAt);
 
     public static UserSummaryResponse ToSummaryResponse(this User user)
-        => new UserSummaryResponse(
-            user.Id,
-            user.FullName,
-            user.Email.Value,
-            user.Role);
+        => new UserSummaryResponse(user.Id, user.FullName, user.Email.Value, user.Role);
 }

@@ -39,11 +39,8 @@ public class UserController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> GetAllUsers(
-        [FromQuery] PaginationRequest pagination,
-        [FromQuery] UserRole? role = null,
-        [FromQuery] UserStatus? status = null,
-        CancellationToken ct = default)
+    public async Task<IActionResult> GetAllUsers([FromQuery] PaginationRequest pagination, [FromQuery] UserRole? role = null,
+        [FromQuery] UserStatus? status = null, CancellationToken ct = default)
     {
         var response = await _userService.GetAllAsync(pagination, role, status, ct);
         return Ok(response);

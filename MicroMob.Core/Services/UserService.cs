@@ -16,10 +16,7 @@ public class UserService
     private readonly IPasswordHasher _passwordHasher;
     private readonly ILogger<UserService> _logger;
 
-    public UserService(
-        IUserRepository userRepository,
-        IVehicleRepository vehicleRepository,
-        IPasswordHasher passwordHasher,
+    public UserService(IUserRepository userRepository, IVehicleRepository vehicleRepository, IPasswordHasher passwordHasher,
         ILogger<UserService> logger)
     {
         _userRepository = userRepository;
@@ -44,9 +41,7 @@ public class UserService
                 throw new UserException("Não é permitido cadastrar novos usuários com o perfil de administrador.", "role");
 
             if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < User.MinPasswordLength)
-                throw new UserException(
-                    $"A senha deve conter pelo menos {User.MinPasswordLength} caracteres.",
-                    "password");
+                throw new UserException($"A senha deve conter pelo menos {User.MinPasswordLength} caracteres.", "password");
 
             _logger.LogDebug("Attempting to create user with role {UserRole}", effectiveRole);
 
@@ -92,11 +87,8 @@ public class UserService
         }
     }
 
-    public async Task<PaginationResponse<UserSummaryResponse>> GetAllAsync(
-        PaginationRequest? pagination = null,
-        UserRole? role = null,
-        UserStatus? status = null,
-        CancellationToken ct = default)
+    public async Task<PaginationResponse<UserSummaryResponse>> GetAllAsync(PaginationRequest? pagination = null, UserRole? role = null,
+        UserStatus? status = null, CancellationToken ct = default)
     {
         try
         {
@@ -188,11 +180,7 @@ public class UserService
         }
     }
 
-    public async Task<UserResponse> UpdateAsync(
-        long id,
-        UpdateUserRequest request,
-        long requesterId = 0,
-        UserRole requesterRole = UserRole.Admin)
+    public async Task<UserResponse> UpdateAsync(long id, UpdateUserRequest request, long requesterId = 0, UserRole requesterRole = UserRole.Admin)
     {
         try
         {
@@ -262,10 +250,7 @@ public class UserService
         }
     }
 
-    public async Task<UserResponse> ChangeStatusAsync(
-        long id,
-        UpdateUserStatusRequest request,
-        UserRole requesterRole = UserRole.Admin)
+    public async Task<UserResponse> ChangeStatusAsync(long id, UpdateUserStatusRequest request, UserRole requesterRole = UserRole.Admin)
     {
         try
         {

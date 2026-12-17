@@ -19,13 +19,8 @@ public class DomainBehaviorTests
     [InlineData(" ", "city")]
     public void Address_Create_RejectsRequiredBlankFields(string value, string parameterName)
     {
-        var act = () => Address.Create(
-            parameterName == "street" ? value : "Rua A",
-            parameterName == "number" ? value : "1",
-            parameterName == "neighborhood" ? value : "Centro",
-            parameterName == "city" ? value : "Curitiba",
-            "PR",
-            "80000123");
+        var act = () => Address.Create(parameterName == "street" ? value : "Rua A", parameterName == "number" ? value : "1",
+            parameterName == "neighborhood" ? value : "Centro", parameterName == "city" ? value : "Curitiba", "PR", "80000123");
 
         act.Should().Throw<ArgumentException>().WithParameterName(parameterName);
     }
@@ -554,21 +549,13 @@ public class DomainBehaviorTests
 
     private static Address ValidAddress() => Address.Create("Rua A", "1", "Centro", "Curitiba", "PR", "80000123");
 
-    private static Station NewStation(
-        int capacity = 2,
-        bool is24Hours = true,
-        TimeOnly? openingTime = null,
-        TimeOnly? closingTime = null,
-        StationStatus status = StationStatus.Active,
-        string? referencePoint = null) =>
+    private static Station NewStation(int capacity = 2, bool is24Hours = true, TimeOnly? openingTime = null, TimeOnly? closingTime = null,
+        StationStatus status = StationStatus.Active, string? referencePoint = null) =>
         new(1, " Estação Central ", ValidAddress(), capacity, is24Hours, openingTime, closingTime, status, referencePoint);
 
     private static Space NewSpace(string code = "A-01") => new(1, code, SpaceType.Shared, null, false);
 
-    private static Vehicle NewVehicle(
-        VehicleType category = VehicleType.Scooter,
-        string serialCode = "SCT-001",
-        bool isElectric = false,
+    private static Vehicle NewVehicle(VehicleType category = VehicleType.Scooter, string serialCode = "SCT-001", bool isElectric = false,
         int? batteryLevel = null) =>
         new(category, "Urban Model", serialCode, isElectric, batteryLevel);
 }

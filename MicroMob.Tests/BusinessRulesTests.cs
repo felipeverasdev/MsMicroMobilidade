@@ -24,8 +24,7 @@ public class BusinessRulesTests
         hasher.Hash(Arg.Any<string>()).Returns(ValidPasswordHash);
         var service = CreateUserService(repository, hasher: hasher);
 
-        var response = await service.CreateAsync(
-            new CreateUserRequest("João Cliente", "joao@micromob.com", ValidCpf1, SampleAddressRequest(), UserRole.Operator, "Senha123"),
+        var response = await service.CreateAsync(new CreateUserRequest("João Cliente", "joao@micromob.com", ValidCpf1, SampleAddressRequest(), UserRole.Operator, "Senha123"),
             requesterRole: null);
 
         response.Role.Should().Be(UserRole.Customer);
@@ -45,10 +44,8 @@ public class BusinessRulesTests
         var created = await service.CreateAsync(request, requesterRole: UserRole.Admin);
         created.Role.Should().Be(UserRole.Operator);
 
-        await FluentActions.Invoking(() => service.CreateAsync(request, requesterRole: UserRole.Operator))
-            .Should().ThrowAsync<ForbiddenException>();
-        await FluentActions.Invoking(() => service.CreateAsync(request, requesterRole: UserRole.Customer))
-            .Should().ThrowAsync<ForbiddenException>();
+        await FluentActions.Invoking(() => service.CreateAsync(request, requesterRole: UserRole.Operator)).Should().ThrowAsync<ForbiddenException>();
+        await FluentActions.Invoking(() => service.CreateAsync(request, requesterRole: UserRole.Customer)).Should().ThrowAsync<ForbiddenException>();
     }
 
     [Fact]
@@ -59,16 +56,12 @@ public class BusinessRulesTests
         repository.GetByIdAsync(10).Returns(operatorUser);
         var service = CreateUserService(repository);
 
-        var updateOther = () => service.UpdateAsync(
-            20,
-            new UpdateUserRequest("Outro", "outro@micromob.com", SampleAddressRequest(), UserRole.Customer),
-            requesterId: 10,
+        var updateOther = () => service.UpdateAsync(20,
+            new UpdateUserRequest("Outro", "outro@micromob.com", SampleAddressRequest(), UserRole.Customer), requesterId: 10,
             requesterRole: UserRole.Operator);
 
-        var promoteSelf = () => service.UpdateAsync(
-            10,
-            new UpdateUserRequest("Operador", "maria@micromob.com", SampleAddressRequest(), UserRole.Customer),
-            requesterId: 10,
+        var promoteSelf = () => service.UpdateAsync(10,
+            new UpdateUserRequest("Operador", "maria@micromob.com", SampleAddressRequest(), UserRole.Customer), requesterId: 10,
             requesterRole: UserRole.Operator);
 
         await updateOther.Should().ThrowAsync<ForbiddenException>();
@@ -156,18 +149,11 @@ public class BusinessRulesTests
 
         var service = new SpaceService(spaceRepository, stationRepository, vehicleRepository, NullLogger<SpaceService>.Instance);
 
-        await FluentActions.Invoking(() => service.CreateAsync(
-                new CreateSpaceRequest(1, "B-01", SpaceType.Shared, null, false),
-                requesterId: 20,
-                requesterRole: UserRole.Operator))
-            .Should().ThrowAsync<ForbiddenException>();
+        await FluentActions.Invoking(() => service.CreateAsync(new CreateSpaceRequest(1, "B-01", SpaceType.Shared, null, false), requesterId: 20,
+            requesterRole: UserRole.Operator)).Should().ThrowAsync<ForbiddenException>();
 
-        await FluentActions.Invoking(() => service.UpdateAsync(
-                5,
-                new UpdateSpaceRequest("A-02", SpaceType.Shared, null, false),
-                requesterId: 20,
-                requesterRole: UserRole.Operator))
-            .Should().ThrowAsync<ForbiddenException>();
+        await FluentActions.Invoking(() => service.UpdateAsync(5, new UpdateSpaceRequest("A-02", SpaceType.Shared, null, false), requesterId: 20,
+            requesterRole: UserRole.Operator)).Should().ThrowAsync<ForbiddenException>();
 
         await FluentActions.Invoking(() => service.DeleteAsync(5, requesterId: 20, requesterRole: UserRole.Operator))
             .Should().ThrowAsync<ForbiddenException>();
@@ -262,14 +248,9 @@ public class BusinessRulesTests
             .Should().ThrowAsync<SpaceException>().WithMessage("*em uso por um cliente*");
     }
 
-    private static UserService CreateUserService(
-        IUserRepository userRepository,
-        IVehicleRepository? vehicleRepository = null,
+    private static UserService CreateUserService(IUserRepository userRepository, IVehicleRepository? vehicleRepository = null,
         IPasswordHasher? hasher = null)
-        => new(
-            userRepository,
-            vehicleRepository ?? Substitute.For<IVehicleRepository>(),
-            hasher ?? Substitute.For<IPasswordHasher>(),
+        => new(userRepository, vehicleRepository ?? Substitute.For<IVehicleRepository>(), hasher ?? Substitute.For<IPasswordHasher>(),
             NullLogger<UserService>.Instance);
 
     private static Address SampleAddress() =>

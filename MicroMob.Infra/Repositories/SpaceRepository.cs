@@ -21,17 +21,12 @@ public class SpaceRepository : ISpaceRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task<bool> ExistsByCodeAsync(string code, CancellationToken ct = default)
-        => await _context.Spaces
-            .AnyAsync(s => s.Code == code, ct);
+    public async Task<bool> ExistsByCodeAsync(string code, CancellationToken ct = default) => await _context.Spaces.AnyAsync(s => s.Code == code, ct);
 
-    public async Task<bool> ExistsByCodeExcludingIdAsync(string code, long excludedId, CancellationToken ct = default)
-        => await _context.Spaces
+    public async Task<bool> ExistsByCodeExcludingIdAsync(string code, long excludedId, CancellationToken ct = default) => await _context.Spaces
             .AnyAsync(s => s.Code == code && s.Id != excludedId, ct);
 
-    public async Task<(IReadOnlyCollection<Space> Items, int TotalCount)> GetAllAsync(
-        PaginationRequest pagination,
-        long? stationId = null,
+    public async Task<(IReadOnlyCollection<Space> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, long? stationId = null,
         CancellationToken ct = default)
     {
         var query = _context.Spaces.AsNoTracking();
@@ -41,22 +36,14 @@ public class SpaceRepository : ISpaceRepository
 
         var totalCount = await query.CountAsync(ct);
 
-        var items = await query
-            .Include(s => s.ParkedVehicle)
-            .OrderByDescending(s => s.CreatedAt)
-            .ThenByDescending(s => s.Id)
-            .Skip(pagination.Skip)
-            .Take(pagination.PageSize)
-            .ToListAsync(ct);
+        var items = await query.Include(s => s.ParkedVehicle).OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
+            .Skip(pagination.Skip).Take(pagination.PageSize).ToListAsync(ct);
 
         return (items, totalCount);
     }
 
-    public async Task<Space?> GetByIdAsync(long id, CancellationToken ct = default)
-        => await _context.Spaces
-            .Include(s => s.Station)
-            .Include(s => s.ParkedVehicle)
-            .FirstOrDefaultAsync(s => s.Id == id, ct);
+    public async Task<Space?> GetByIdAsync(long id, CancellationToken ct = default) => await _context.Spaces
+            .Include(s => s.Station).Include(s => s.ParkedVehicle).FirstOrDefaultAsync(s => s.Id == id, ct);
 
     public async Task UpdateAsync(Space space)
     {

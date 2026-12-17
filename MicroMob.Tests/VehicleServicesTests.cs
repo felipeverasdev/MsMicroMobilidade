@@ -48,8 +48,7 @@ public class VehicleServicesTests
         var repository = Substitute.For<IVehicleRepository>();
         var pagination = new PaginationRequest(1, 5);
         var vehicles = new[] { new Vehicle(VehicleType.Scooter, "Xiaomi", "SCT-001", true, 90) };
-        repository.GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true)
-            .Returns(((IReadOnlyCollection<Vehicle>)vehicles, 1));
+        repository.GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true).Returns(((IReadOnlyCollection<Vehicle>)vehicles, 1));
         var service = new VehicleService(repository, NullLogger<VehicleService>.Instance);
 
         var result = await service.GetAllAsync(pagination, VehicleType.Scooter, VehicleStatus.Available, true);
@@ -69,8 +68,7 @@ public class VehicleServicesTests
     public async Task VehicleService_GetAllAsync_UsesDefaultPaginationWhenNull()
     {
         var repository = Substitute.For<IVehicleRepository>();
-        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, null)
-            .Returns(((IReadOnlyCollection<Vehicle>)Array.Empty<Vehicle>(), 0));
+        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, null).Returns(((IReadOnlyCollection<Vehicle>)Array.Empty<Vehicle>(), 0));
         var service = new VehicleService(repository, NullLogger<VehicleService>.Instance);
 
         var result = await service.GetAllAsync();
@@ -89,8 +87,7 @@ public class VehicleServicesTests
         repository.GetByIdAsync(10).Returns((Vehicle?)null);
         var service = new VehicleService(repository, NullLogger<VehicleService>.Instance);
 
-        await FluentActions.Invoking(() => service.GetByIdAsync(10))
-            .Should().ThrowAsync<NotFoundException>();
+        await FluentActions.Invoking(() => service.GetByIdAsync(10)).Should().ThrowAsync<NotFoundException>();
     }
 
     [Fact]
@@ -148,8 +145,7 @@ public class VehicleServicesTests
         vehicleRepository.GetByIdAsync(99).Returns((Vehicle?)null);
         var service = new SpaceService(spaceRepository, stationRepository, vehicleRepository, NullLogger<SpaceService>.Instance);
 
-        await FluentActions.Invoking(() => service.OccupyAsync(1, new OccupySpaceRequest(99)))
-            .Should().ThrowAsync<NotFoundException>();
+        await FluentActions.Invoking(() => service.OccupyAsync(1, new OccupySpaceRequest(99))).Should().ThrowAsync<NotFoundException>();
         await spaceRepository.DidNotReceive().UpdateAsync(Arg.Any<Space>());
     }
 }

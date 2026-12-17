@@ -10,8 +10,7 @@ async function loadDashboard() {
         const [stations, spaces, thirdResult] = await Promise.all([
             fetchAllItems("/api/v1/stations"),
             fetchAllItems("/api/v1/spaces"),
-            isCustomer
-                ? fetchAllItems("/api/v1/vehicles")
+            isCustomer ? fetchAllItems("/api/v1/vehicles")
                 : api.get("/api/v1/users", { params: { page: 1, pageSize: 1 } })
         ]);
 
@@ -32,13 +31,9 @@ async function loadDashboard() {
         if (isCustomer) {
             const vehicles = Array.isArray(thirdResult) ? thirdResult : [];
             const myVehicle = vehicles.find(v => v.currentUserId === currentUserId);
-            metrics.myVehicle = myVehicle
-                ? `${myVehicle.model} (${myVehicle.serialCode})`
-                : "Nenhum";
+            metrics.myVehicle = myVehicle ? `${myVehicle.model} (${myVehicle.serialCode})` : "Nenhum";
         } else {
-            metrics.users = typeof thirdResult?.data?.totalCount === "number"
-                ? thirdResult.data.totalCount
-                : 0;
+            metrics.users = typeof thirdResult?.data?.totalCount === "number" ? thirdResult.data.totalCount : 0;
         }
 
         for (const [name, value] of Object.entries(metrics)) {

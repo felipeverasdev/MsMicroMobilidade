@@ -38,12 +38,8 @@ public class JwtTokenGenerator : ITokenGenerator
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
 
-        var token = new JwtSecurityToken(
-            issuer: _settings.Issuer,
-            audience: _settings.Audience,
-            claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(_settings.ExpirationMinutes),
-            signingCredentials: credentials);
+        var token = new JwtSecurityToken(issuer: _settings.Issuer, audience: _settings.Audience, claims: claims,
+            expires: DateTime.UtcNow.AddMinutes(_settings.ExpirationMinutes), signingCredentials: credentials);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
     }

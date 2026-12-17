@@ -21,12 +21,7 @@ public class Space : BaseEntity
     {
     }
 
-    public Space(
-        long stationId,
-        string code,
-        SpaceType spaceType,
-        VehicleType? allowedVehicleType,
-        bool hasChargingPoint)
+    public Space(long stationId, string code, SpaceType spaceType, VehicleType? allowedVehicleType, bool hasChargingPoint)
     {
         if (stationId <= 0)
             throw new SpaceException("A vaga deve estar vinculada a uma estação válida.", nameof(stationId));
@@ -115,11 +110,7 @@ public class Space : BaseEntity
         MarkAsUpdated();
     }
 
-    public void UpdateDetails(
-        string code,
-        SpaceType spaceType,
-        VehicleType? allowedVehicleType,
-        bool hasChargingPoint)
+    public void UpdateDetails(string code, SpaceType spaceType, VehicleType? allowedVehicleType, bool hasChargingPoint)
     {
         if (!IsActive)
             throw new SpaceException("Não é possível alterar uma vaga excluída.");
@@ -147,10 +138,7 @@ public class Space : BaseEntity
         MarkAsInactive();
     }
 
-    private static void ValidateDetails(
-        string code,
-        SpaceType spaceType,
-        VehicleType? allowedVehicleType)
+    private static void ValidateDetails(string code, SpaceType spaceType, VehicleType? allowedVehicleType)
     {
         if (string.IsNullOrWhiteSpace(code))
             throw new SpaceException("O código da vaga é obrigatório.", nameof(code));

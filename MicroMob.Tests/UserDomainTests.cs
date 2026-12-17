@@ -115,10 +115,7 @@ public class UserDomainTests
     [InlineData("529982247-25", "52998224725", "529.982.247-25", "***.982.247-**")]
     [InlineData("12345678901", "12345678901", "123.456.789-01", "***.456.789-**")]
     [InlineData("123.456.789-01", "12345678901", "123.456.789-01", "***.456.789-**")]
-    public void Cpf_Create_AcceptsPureOrFormattedDigitsAndExposesFormattedAndMasked(
-        string input,
-        string expectedValue,
-        string expectedFormatted,
+    public void Cpf_Create_AcceptsPureOrFormattedDigitsAndExposesFormattedAndMasked(string input, string expectedValue, string expectedFormatted,
         string expectedMasked)
     {
         var cpf = Cpf.Create(input);
@@ -304,9 +301,7 @@ public class UserDomainTests
         var admin = new User("Admin User", Email.Create("admin@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Admin, ValidPasswordHash);
         var station = new Station(1, "Estação Admin", SampleAddress(), 10, true, null, null, StationStatus.Active);
 
-        FluentActions.Invoking(() => admin.AddStation(station))
-            .Should().Throw<UserException>()
-            .WithMessage("*administrador principal*");
+        FluentActions.Invoking(() => admin.AddStation(station)).Should().Throw<UserException>().WithMessage("*administrador principal*");
 
         var inactive = new User("Maria Silva", Email.Create("maria@micromob.com"), Cpf.Create(ValidCpf1), SampleAddress(), UserRole.Operator, ValidPasswordHash);
         inactive.ChangeStatus(UserStatus.Inactive);

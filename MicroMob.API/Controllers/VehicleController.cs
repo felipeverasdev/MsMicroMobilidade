@@ -37,12 +37,8 @@ public class VehicleController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(PaginationResponse<VehicleResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> GetAllVehicles(
-        [FromQuery] PaginationRequest pagination,
-        [FromQuery] VehicleType? category = null,
-        [FromQuery] VehicleStatus? status = null,
-        [FromQuery] bool? isElectric = null,
-        CancellationToken ct = default)
+    public async Task<IActionResult> GetAllVehicles([FromQuery] PaginationRequest pagination, [FromQuery] VehicleType? category = null,
+        [FromQuery] VehicleStatus? status = null, [FromQuery] bool? isElectric = null, CancellationToken ct = default)
     {
         var (requesterId, requesterRole) = User.GetRequiredUserContext();
         long? customerViewerId = requesterRole == UserRole.Customer ? requesterId : null;
@@ -52,8 +48,7 @@ public class VehicleController : ControllerBase
         if (requesterRole == UserRole.Customer)
         {
             var sanitized = response.Items
-                .Select(v => v with { CurrentUserId = v.CurrentUserId == requesterId ? v.CurrentUserId : null })
-                .ToList();
+                .Select(v => v with { CurrentUserId = v.CurrentUserId == requesterId ? v.CurrentUserId : null }).ToList();
 
             return Ok(new PaginationResponse<VehicleResponse>(sanitized, response.Page, response.PageSize, response.TotalCount));
         }

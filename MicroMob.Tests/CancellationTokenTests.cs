@@ -61,8 +61,7 @@ public class CancellationTokenTests
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<IStationRepository>();
         var pagination = new PaginationRequest(1, 10);
-        repository.GetAllAsync(pagination, cts.Token)
-            .Returns(((IReadOnlyCollection<Station>)Array.Empty<Station>(), 0));
+        repository.GetAllAsync(pagination, cts.Token).Returns(((IReadOnlyCollection<Station>)Array.Empty<Station>(), 0));
         var service = CreateStationService(repository);
 
         await service.GetAllAsync(pagination, cts.Token);
@@ -89,8 +88,7 @@ public class CancellationTokenTests
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<ISpaceRepository>();
         var pagination = new PaginationRequest(1, 10);
-        repository.GetAllAsync(pagination, 3, cts.Token)
-            .Returns(((IReadOnlyCollection<Space>)Array.Empty<Space>(), 0));
+        repository.GetAllAsync(pagination, 3, cts.Token).Returns(((IReadOnlyCollection<Space>)Array.Empty<Space>(), 0));
         var service = CreateSpaceService(repository);
 
         await service.GetAllAsync(pagination, 3, cts.Token);
@@ -148,10 +146,8 @@ public class CancellationTokenTests
         var logger = new RecordingLogger<UserService>();
         repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, cts.Token)
             .Returns<Task<(IReadOnlyCollection<User>, int)>>(_ => throw new OperationCanceledException(cts.Token));
-        repository.GetByIdAsync(1, cts.Token)
-            .Returns<Task<User?>>(_ => throw new OperationCanceledException(cts.Token));
-        repository.GetByEmailAsync(Arg.Any<Email>(), cts.Token)
-            .Returns<Task<User?>>(_ => throw new OperationCanceledException(cts.Token));
+        repository.GetByIdAsync(1, cts.Token).Returns<Task<User?>>(_ => throw new OperationCanceledException(cts.Token));
+        repository.GetByEmailAsync(Arg.Any<Email>(), cts.Token).Returns<Task<User?>>(_ => throw new OperationCanceledException(cts.Token));
         var service = CreateUserService(repository, logger);
 
         await FluentActions.Invoking(() => service.GetAllAsync(ct: cts.Token)).Should().ThrowAsync<OperationCanceledException>();
@@ -169,8 +165,7 @@ public class CancellationTokenTests
         var logger = new RecordingLogger<StationService>();
         repository.GetAllAsync(Arg.Any<PaginationRequest>(), cts.Token)
             .Returns<Task<(IReadOnlyCollection<Station>, int)>>(_ => throw new OperationCanceledException(cts.Token));
-        repository.GetByIdWithSpacesAsync(1, cts.Token)
-            .Returns<Task<Station?>>(_ => throw new OperationCanceledException(cts.Token));
+        repository.GetByIdWithSpacesAsync(1, cts.Token).Returns<Task<Station?>>(_ => throw new OperationCanceledException(cts.Token));
         var service = CreateStationService(repository, logger);
 
         await FluentActions.Invoking(() => service.GetAllAsync(ct: cts.Token)).Should().ThrowAsync<OperationCanceledException>();
@@ -187,8 +182,7 @@ public class CancellationTokenTests
         var logger = new RecordingLogger<SpaceService>();
         repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, cts.Token)
             .Returns<Task<(IReadOnlyCollection<Space>, int)>>(_ => throw new OperationCanceledException(cts.Token));
-        repository.GetByIdAsync(1, cts.Token)
-            .Returns<Task<Space?>>(_ => throw new OperationCanceledException(cts.Token));
+        repository.GetByIdAsync(1, cts.Token).Returns<Task<Space?>>(_ => throw new OperationCanceledException(cts.Token));
         var service = CreateSpaceService(repository, logger);
 
         await FluentActions.Invoking(() => service.GetAllAsync(ct: cts.Token)).Should().ThrowAsync<OperationCanceledException>();
@@ -205,8 +199,7 @@ public class CancellationTokenTests
         var logger = new RecordingLogger<VehicleService>();
         repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, null, null, cts.Token)
             .Returns<Task<(IReadOnlyCollection<Vehicle>, int)>>(_ => throw new OperationCanceledException(cts.Token));
-        repository.GetByIdAsync(1, cts.Token)
-            .Returns<Task<Vehicle?>>(_ => throw new OperationCanceledException(cts.Token));
+        repository.GetByIdAsync(1, cts.Token).Returns<Task<Vehicle?>>(_ => throw new OperationCanceledException(cts.Token));
         var service = new VehicleService(repository, logger);
 
         await FluentActions.Invoking(() => service.GetAllAsync(ct: cts.Token)).Should().ThrowAsync<OperationCanceledException>();
@@ -246,12 +239,7 @@ public class CancellationTokenTests
 
         public bool IsEnabled(LogLevel logLevel) => true;
 
-        public void Log<TState>(
-            LogLevel logLevel,
-            EventId eventId,
-            TState state,
-            Exception? exception,
-            Func<TState, Exception?, string> formatter)
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
             Levels.Add(logLevel);
         }

@@ -11,9 +11,7 @@ public static class ClaimsPrincipalExtensions
         var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.FindFirstValue("sub");
         var rawRole = user.FindFirstValue(ClaimTypes.Role);
 
-        if (!long.TryParse(rawUserId, out var userId) ||
-            userId <= 0 ||
-            !Enum.TryParse<UserRole>(rawRole, out var role))
+        if (!long.TryParse(rawUserId, out var userId) || userId <= 0 || !Enum.TryParse<UserRole>(rawRole, out var role))
         {
             throw new UnauthorizedException("Token de autenticação inválido.");
         }

@@ -32,12 +32,7 @@ public class VehicleService
             if (!string.IsNullOrWhiteSpace(normalizedSerialCode) && await _vehicleRepository.ExistsBySerialCodeAsync(normalizedSerialCode))
                 throw new ConflictException($"Já existe um veículo cadastrado com o código de série '{normalizedSerialCode}'.", nameof(request.SerialCode));
 
-            var vehicle = new Vehicle(
-                request.Category,
-                request.Model,
-                normalizedSerialCode,
-                request.IsElectric,
-                request.BatteryLevel);
+            var vehicle = new Vehicle(request.Category, request.Model, normalizedSerialCode, request.IsElectric, request.BatteryLevel);
 
             await _vehicleRepository.AddAsync(vehicle);
 
@@ -61,13 +56,8 @@ public class VehicleService
         }
     }
 
-    public async Task<PaginationResponse<VehicleResponse>> GetAllAsync(
-        PaginationRequest? pagination = null,
-        VehicleType? category = null,
-        VehicleStatus? status = null,
-        bool? isElectric = null,
-        long? customerViewerId = null,
-        CancellationToken ct = default)
+    public async Task<PaginationResponse<VehicleResponse>> GetAllAsync(PaginationRequest? pagination = null, VehicleType? category = null,
+        VehicleStatus? status = null, bool? isElectric = null, long? customerViewerId = null, CancellationToken ct = default)
     {
         try
         {
@@ -148,12 +138,7 @@ public class VehicleService
             if (!string.IsNullOrWhiteSpace(normalizedSerialCode) && await _vehicleRepository.ExistsBySerialCodeExcludingIdAsync(normalizedSerialCode, id))
                 throw new ConflictException($"Já existe outro veículo cadastrado com o código de série '{normalizedSerialCode}'.", nameof(request.SerialCode));
 
-            vehicle.UpdateDetails(
-                request.Category,
-                request.Model,
-                normalizedSerialCode,
-                request.IsElectric,
-                request.BatteryLevel);
+            vehicle.UpdateDetails(request.Category, request.Model, normalizedSerialCode, request.IsElectric, request.BatteryLevel);
 
             await _vehicleRepository.UpdateAsync(vehicle);
 

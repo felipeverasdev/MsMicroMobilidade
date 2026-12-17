@@ -20,11 +20,7 @@ public class PaginationTests
     [InlineData(-5, -2, 1, 10, 0)]
     [InlineData(3, 20, 3, 20, 40)]
     [InlineData(2, 500, 2, 100, 100)]
-    public void PaginationRequest_SanitizesInvalidValuesAndComputesSkip(
-        int page,
-        int pageSize,
-        int expectedPage,
-        int expectedPageSize,
+    public void PaginationRequest_SanitizesInvalidValuesAndComputesSkip(int page, int pageSize, int expectedPage, int expectedPageSize,
         int expectedSkip)
     {
         var request = new PaginationRequest(page, pageSize);
@@ -63,13 +59,8 @@ public class PaginationTests
     [InlineData(3, 10, 25, 3, true, false)]
     [InlineData(1, 10, 20, 2, false, true)]
     [InlineData(2, 10, 20, 2, true, false)]
-    public void PaginationResponse_ComputesTotalPagesAndNavigationFlags(
-        int page,
-        int pageSize,
-        int totalCount,
-        int expectedTotalPages,
-        bool expectedHasPrevious,
-        bool expectedHasNext)
+    public void PaginationResponse_ComputesTotalPagesAndNavigationFlags(int page, int pageSize, int totalCount, int expectedTotalPages,
+        bool expectedHasPrevious, bool expectedHasNext)
     {
         var response = new PaginationResponse<string>(["a"], page, pageSize, totalCount);
 
