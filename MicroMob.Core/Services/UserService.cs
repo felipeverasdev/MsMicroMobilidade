@@ -89,10 +89,13 @@ public class UserService
     }
 
     public async Task<PaginationResponse<UserSummaryResponse>> GetAllAsync(PaginationRequest? pagination = null, UserRole? role = null,
-        UserStatus? status = null, string? search = null, CancellationToken ct = default)
+        UserStatus? status = null, string? search = null, UserRole requesterRole = UserRole.Admin, CancellationToken ct = default)
     {
         try
         {
+            if (status.HasValue && requesterRole != UserRole.Admin)
+                throw new ForbiddenException("Apenas o administrador pode filtrar usuários por status.");
+
             if (role.HasValue && !Enum.IsDefined(role.Value))
                 throw new UserException("A função informada no filtro é inválida.", nameof(role));
 
@@ -112,6 +115,11 @@ public class UserService
         {
             throw;
         }
+        catch (ForbiddenException)
+        {
+            _logger.LogWarning("Unauthorized attempt to filter users by status by role {RequesterRole}", requesterRole);
+            throw;
+        }
         catch (UserException ex)
         {
             _logger.LogWarning("Invalid filter while fetching users on field {Field}", ex.ParamName);
@@ -125,10 +133,13 @@ public class UserService
     }
 
     public async Task<byte[]> ExportCsvAsync(PaginationRequest? pagination = null, bool exportAll = false, UserRole? role = null,
-        UserStatus? status = null, string? search = null, CancellationToken ct = default)
+        UserStatus? status = null, string? search = null, UserRole requesterRole = UserRole.Admin, CancellationToken ct = default)
     {
         try
         {
+            if (status.HasValue && requesterRole != UserRole.Admin)
+                throw new ForbiddenException("Apenas o administrador pode filtrar usuários por status.");
+
             if (role.HasValue && !Enum.IsDefined(role.Value))
                 throw new UserException("A função informada no filtro é inválida.", nameof(role));
 
@@ -151,6 +162,11 @@ public class UserService
         }
         catch (OperationCanceledException)
         {
+            throw;
+        }
+        catch (ForbiddenException)
+        {
+            _logger.LogWarning("Unauthorized attempt to export users CSV filtered by status by role {RequesterRole}", requesterRole);
             throw;
         }
         catch (UserException ex)

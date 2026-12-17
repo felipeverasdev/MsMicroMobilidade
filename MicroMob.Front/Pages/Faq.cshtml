@@ -11,12 +11,12 @@
     <div class="d-flex flex-column gap-3">
         <details class="border rounded p-3">
             <summary class="fw-semibold">O que é o sistema MicroMob?</summary>
-            <p class="mt-2 mb-0">O MicroMob é uma plataforma para gerenciamento de estações de micromobilidade urbana, permitindo acompanhar vagas de estacionamento e a frota de bicicletas e patinetes (convencionais e elétricos).</p>
+            <p class="mt-2 mb-0">O MicroMob é uma plataforma para gerenciamento de estações de micromobilidade urbana, permitindo acompanhar vagas de estacionamento, disponibilidade em tempo real e a frota de bicicletas e patinetes (convencionais e elétricos).</p>
         </details>
 
         <details class="border rounded p-3">
             <summary class="fw-semibold">Como faço para criar uma conta e acessar o sistema?</summary>
-            <p class="mt-2 mb-0">Clique em <a asp-page="/Register">Cadastrar</a>, preencha seus dados pessoais, endereço e defina uma senha com pelo menos 6 caracteres. Após o cadastro, você já entra automaticamente no sistema e poderá acessar novamente pela página <a asp-page="/Login">Entrar</a> usando seu e-mail e senha.</p>
+            <p class="mt-2 mb-0">Clique em <a asp-page="/Register">Cadastrar</a>, preencha seus dados pessoais, endereço e defina uma senha com pelo menos 6 caracteres. Após o cadastro, você já entra automaticamente no sistema com perfil de Cliente e poderá acessar novamente pela página <a asp-page="/Login">Entrar</a> usando seu e-mail e senha.</p>
         </details>
 
         <details class="border rounded p-3">
@@ -25,10 +25,15 @@
                 <dt>Cliente</dt>
                 <dd>Perfil atribuído automaticamente no cadastro público. Visualiza dados públicos de estações, vagas e veículos estacionados, podendo retirar um veículo por vez (liberando a vaga) e devolvê-lo em qualquer vaga livre compatível da mesma ou de outra estação.</dd>
                 <dt>Operador</dt>
-                <dd>Cadastrado pelo Administrador. Visualiza todo o sistema, pode cadastrar, editar e excluir veículos, e gerencia apenas as suas próprias estações e vagas.</dd>
+                <dd>Cadastrado pelo Administrador. Visualiza todo o sistema, pode exportar relatórios em CSV, cadastrar, editar e excluir veículos, e gerencia apenas as suas próprias estações e vagas.</dd>
                 <dt>Administrador (Root)</dt>
-                <dd class="mb-0">Conta administrativa principal com visão e gerenciamento completo do sistema, responsável por cadastrar operadores e gerenciar usuários, sem nunca ser vinculada diretamente a estações ou veículos.</dd>
+                <dd class="mb-0">Conta administrativa principal com visão e gerenciamento completo do sistema, responsável por cadastrar operadores, filtrar usuários por status e gerenciar contas, sem nunca ser vinculada diretamente a estações ou veículos.</dd>
             </dl>
+        </details>
+
+        <details class="border rounded p-3">
+            <summary class="fw-semibold">Quantos veículos posso utilizar ao mesmo tempo e onde posso devolver?</summary>
+            <p class="mt-2 mb-0">Cada Cliente pode retirar e utilizar apenas <strong>um veículo por vez</strong>. A devolução pode ser feita na mesma vaga de origem, em outra vaga livre da mesma estação ou em qualquer outra estação ativa que possua uma vaga livre compatível com a categoria e a necessidade de recarga do veículo.</p>
         </details>
 
         <details class="border rounded p-3">
@@ -39,6 +44,26 @@
         <details class="border rounded p-3">
             <summary class="fw-semibold">Veículos elétricos podem estacionar em qualquer vaga?</summary>
             <p class="mt-2 mb-0">Não. Veículos marcados como <strong>Elétrico / Requer Recarga</strong> só podem ocupar vagas configuradas com ponto de recarga elétrica instalado.</p>
+        </details>
+
+        <details class="border rounded p-3">
+            <summary class="fw-semibold">Como funcionam a busca, os filtros e a paginação?</summary>
+            <p class="mt-2 mb-0">As pesquisas e filtros são processados diretamente no servidor sobre toda a base cadastrada, não apenas na página exibida. Você pode combinar busca textual com filtros (como estações com vagas livres ou ocupadas, categoria, situação do veículo e tipo de vaga) e alternar entre 10, 25 ou 50 registros por página.</p>
+        </details>
+
+        <details class="border rounded p-3">
+            <summary class="fw-semibold">Como funciona a exportação de dados em CSV?</summary>
+            <p class="mt-2 mb-0">Disponível para Operadores e Administrador, o botão <strong>Exportar CSV</strong> permite baixar apenas os itens da página atual ou todos os registros correspondentes aos filtros aplicados. O arquivo usa codificação UTF-8 com BOM e separador ponto e vírgula (<code>;</code>) para abrir corretamente no Excel sem problemas de acentuação.</p>
+        </details>
+
+        <details class="border rounded p-3">
+            <summary class="fw-semibold">Por que alguns filtros ou botões não aparecem para o meu perfil?</summary>
+            <p class="mt-2 mb-0">A interface se adapta automaticamente às permissões de cada perfil. Por exemplo, a exportação em CSV e os formulários de cadastro são exibidos apenas para Operadores e Administrador, enquanto o cadastro de novos usuários e o filtro de status na tela de Usuários são exclusivos do Administrador.</p>
+        </details>
+
+        <details class="border rounded p-3">
+            <summary class="fw-semibold">O que significam os ícones exibidos nas tabelas e botões?</summary>
+            <p class="mt-2 mb-0">Os ícones resumem visualmente status, categorias, funções e ações para economizar espaço na tela. Basta passar o cursor sobre qualquer ícone ou botão para ler o significado exato; todos também possuem descrição completa para leitores de tela.</p>
         </details>
 
         <details class="border rounded p-3">

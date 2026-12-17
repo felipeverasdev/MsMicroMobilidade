@@ -41,10 +41,11 @@ public class StationController : ControllerBase
     [ProducesResponseType(typeof(PaginationResponse<StationResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetAllStations([FromQuery] PaginationRequest pagination, [FromQuery] StationStatus? status = null,
-        [FromQuery] string? search = null, CancellationToken ct = default)
+        [FromQuery] string? search = null, [FromQuery] bool? hasAvailableSpaces = null, [FromQuery] bool? hasOccupiedSpaces = null,
+        CancellationToken ct = default)
     {
         var (_, requesterRole) = User.GetRequiredUserContext();
-        var response = await _stationService.GetAllAsync(pagination, status, search, ct);
+        var response = await _stationService.GetAllAsync(pagination, status, search, hasAvailableSpaces, hasOccupiedSpaces, ct);
 
         if (requesterRole == UserRole.Customer)
         {
@@ -62,9 +63,10 @@ public class StationController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> ExportCsv([FromQuery] PaginationRequest pagination, [FromQuery] bool exportAll = false,
-        [FromQuery] StationStatus? status = null, [FromQuery] string? search = null, CancellationToken ct = default)
+        [FromQuery] StationStatus? status = null, [FromQuery] string? search = null, [FromQuery] bool? hasAvailableSpaces = null,
+        [FromQuery] bool? hasOccupiedSpaces = null, CancellationToken ct = default)
     {
-        var bytes = await _stationService.ExportCsvAsync(pagination, exportAll, status, search, ct);
+        var bytes = await _stationService.ExportCsvAsync(pagination, exportAll, status, search, hasAvailableSpaces, hasOccupiedSpaces, ct);
         return File(bytes, "text/csv; charset=utf-8", "estacoes.csv");
     }
 

@@ -23,7 +23,7 @@ public class CancellationTokenTests
             .Returns(((IReadOnlyCollection<User>)Array.Empty<User>(), 0));
         var service = CreateUserService(repository);
 
-        await service.GetAllAsync(pagination, UserRole.Customer, UserStatus.Active, null, cts.Token);
+        await service.GetAllAsync(pagination, UserRole.Customer, UserStatus.Active, null, UserRole.Admin, cts.Token);
 
         await repository.Received(1).GetAllAsync(pagination, UserRole.Customer, UserStatus.Active, null, cts.Token);
     }
@@ -61,12 +61,12 @@ public class CancellationTokenTests
         using var cts = new CancellationTokenSource();
         var repository = Substitute.For<IStationRepository>();
         var pagination = new PaginationRequest(1, 10);
-        repository.GetAllAsync(pagination, null, null, cts.Token).Returns(((IReadOnlyCollection<Station>)Array.Empty<Station>(), 0));
+        repository.GetAllAsync(pagination, null, null, null, null, cts.Token).Returns(((IReadOnlyCollection<Station>)Array.Empty<Station>(), 0));
         var service = CreateStationService(repository);
 
         await service.GetAllAsync(pagination, ct: cts.Token);
 
-        await repository.Received(1).GetAllAsync(pagination, null, null, cts.Token);
+        await repository.Received(1).GetAllAsync(pagination, null, null, null, null, cts.Token);
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public class CancellationTokenTests
         cts.Cancel();
         var repository = Substitute.For<IStationRepository>();
         var logger = new RecordingLogger<StationService>();
-        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, cts.Token)
+        repository.GetAllAsync(Arg.Any<PaginationRequest>(), null, null, null, null, cts.Token)
             .Returns<Task<(IReadOnlyCollection<Station>, int)>>(_ => throw new OperationCanceledException(cts.Token));
         repository.GetByIdWithSpacesAsync(1, cts.Token).Returns<Task<Station?>>(_ => throw new OperationCanceledException(cts.Token));
         var service = CreateStationService(repository, logger);

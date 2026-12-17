@@ -29,7 +29,7 @@ function getUserFilterParams() {
     const search = String(usersSearchQuery?.value || "").trim();
     if (search) params.search = search;
     if (usersFilterRole?.value) params.role = usersFilterRole.value;
-    if (usersFilterStatus?.value) params.status = usersFilterStatus.value;
+    if (getAuth()?.role === "Admin" && usersFilterStatus?.value) params.status = usersFilterStatus.value;
     return params;
 }
 

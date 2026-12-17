@@ -12,7 +12,7 @@
         <h2 id="stations-heading" class="h4 mb-0">Gerenciamento de estações</h2>
         <div class="d-flex gap-1">
             <div class="btn-group" data-staff-only hidden>
-                <button type="button" class="btn btn-sm btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Exportar estações em CSV" title="Exportar CSV">
+                <button type="button" class="btn btn-sm btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Exportar CSV" title="Exportar CSV">
                     <i class="bi bi-filetype-csv" aria-hidden="true"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
@@ -123,11 +123,11 @@
 
     <search aria-label="Buscar estações" class="mb-3">
         <form id="stations-search-form" class="row g-2 align-items-end">
-            <div class="col-md-7">
+            <div class="col-md-5">
                 <label for="stations-search-query" class="form-label form-label-sm mb-1">Buscar</label>
                 <input type="search" id="stations-search-query" name="query" class="form-control form-control-sm" placeholder="Nome da estação ou operador(a)..." />
             </div>
-            <div class="col-sm-8 col-md-3">
+            <div class="col-sm-6 col-md-2">
                 <label for="stations-filter-status" class="form-label form-label-sm mb-1">Status</label>
                 <select id="stations-filter-status" name="status" class="form-select form-select-sm">
                     <option value="">Todos</option>
@@ -136,7 +136,16 @@
                     <option value="Inactive">Desativada</option>
                 </select>
             </div>
-            <div class="col-sm-4 col-md-2">
+            <div class="col-sm-6 col-md-3">
+                <label for="stations-filter-occupancy" class="form-label form-label-sm mb-1">Vagas</label>
+                <select id="stations-filter-occupancy" name="occupancy" class="form-select form-select-sm">
+                    <option value="">Todas</option>
+                    <option value="available">Com vagas livres</option>
+                    <option value="occupied">Com vagas ocupadas</option>
+                    <option value="full">Sem vagas livres</option>
+                </select>
+            </div>
+            <div class="col-md-2">
                 <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-action="clear-station-search" aria-label="Limpar filtros de estações" title="Limpar filtros">
                     <i class="bi bi-eraser" aria-hidden="true"></i>
                 </button>

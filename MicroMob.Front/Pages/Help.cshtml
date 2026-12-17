@@ -6,7 +6,7 @@
 
 <section aria-labelledby="help-heading">
     <h1 id="help-heading" class="h3 mb-2">Central de Ajuda</h1>
-    <p class="text-muted mb-4">Guia prático para começar e utilizar os recursos do MicroMob.</p>
+    <p class="text-muted mb-4">Guia prático para começar e aproveitar todos os recursos do MicroMob.</p>
 
     <nav aria-label="Tópicos de ajuda" class="border rounded p-3 mb-4 bg-light">
         <h2 class="h6 mb-2">Tópicos disponíveis</h2>
@@ -16,9 +16,11 @@
             <li data-auth-only hidden><a href="#help-dashboard">Acompanhando métricas no Dashboard</a></li>
             <li data-auth-only hidden><a href="#help-stations">Cadastrando e gerenciando Estações</a></li>
             <li data-auth-only hidden><a href="#help-vehicles">Cadastrando e gerenciando Veículos</a></li>
-            <li data-auth-only hidden><a href="#help-spaces">Gerenciando Vagas, Ocupação e Liberação</a></li>
+            <li data-auth-only hidden><a href="#help-spaces">Gerenciando Vagas, Retirada e Devolução</a></li>
             <li data-auth-only hidden><a href="#help-users">Gerenciamento de Usuários e Conta</a></li>
-            <li data-auth-only hidden><a href="#help-search">Como usar a busca e os filtros</a></li>
+            <li data-auth-only hidden><a href="#help-search">Busca, filtros e paginação</a></li>
+            <li data-auth-only hidden><a href="#help-export">Exportação de relatórios em CSV</a></li>
+            <li data-auth-only hidden><a href="#help-accessibility">Ícones e acessibilidade</a></li>
         </ul>
     </nav>
 
@@ -34,42 +36,67 @@
 
     <article id="help-overview" class="mb-4">
         <h2 class="h5">2. Como funciona a micromobilidade no MicroMob</h2>
-        <p>O sistema organiza a operação em torno de estações físicas equipadas com vagas para bicicletas e patinetes. Vagas com ponto de recarga elétrica permitem estacionar veículos elétricos, mantendo a frota organizada e pronta para uso.</p>
+        <p>O sistema organiza a operação em torno de estações físicas equipadas com vagas para bicicletas e patinetes (convencionais ou elétricos). Cada vaga pode ser <strong>Normal</strong> (dedicada a uma única categoria de veículo) ou <strong>Compartilhada</strong> (aceita tanto bicicletas quanto patinetes). Vagas equipadas com ponto de recarga elétrica permitem estacionar veículos elétricos com segurança.</p>
         <p class="text-muted" data-guest-only>Faça <a asp-page="/Login">login</a> para visualizar os tópicos detalhados de operação interna do sistema.</p>
     </article>
 
     <article id="help-dashboard" class="mb-4" data-auth-only hidden>
         <h2 class="h5">3. Acompanhando métricas no Dashboard</h2>
-        <p>A página <a asp-page="/Index">Dashboard</a> exibe um resumo em tempo real da operação: total de usuários cadastrados, estações ativas, vagas ocupadas e vagas disponíveis em estações ativas. Use o botão <strong>Atualizar métricas</strong> sempre que quiser recarregar os indicadores.</p>
+        <p>A página <a asp-page="/Index">Dashboard</a> exibe indicadores atualizados da operação organizados em blocos:</p>
+        <ul>
+            <li><strong>Minha utilização (Clientes):</strong> mostra se você possui um veículo em uso no momento, com modelo e número de série.</li>
+            <li><strong>Estações e Vagas:</strong> apresenta estações ativas, em manutenção, estações com vagas livres, total de vagas, vagas disponíveis, vagas ocupadas, vagas compartilhadas e a <strong>taxa de ocupação</strong> percentual.</li>
+            <li><strong>Frota de Veículos:</strong> exibe o total de veículos, disponíveis, elétricos, bicicletas e patinetes (e, para Operadores e Administrador, também os veículos em uso e em manutenção).</li>
+            <li><strong>Usuários (Operadores e Administrador):</strong> mostra o total de usuários cadastrados, operadores e clientes (e, para o Administrador, também a contagem de usuários inativos).</li>
+        </ul>
+        <p>Use o botão de atualização no canto superior direito sempre que desejar recarregar os indicadores.</p>
     </article>
 
     <article id="help-stations" class="mb-4" data-auth-only hidden>
-        <h2 class="h5">4. Estações</h2>
-        <p>Clientes podem consultar os dados públicos de todas as estações (nome, status, capacidade e horários). Operadores e o Administrador podem cadastrar estações; operadores gerenciam apenas as próprias estações, enquanto o Administrador gerencia todas e sempre vincula cada estação a um operador responsável.</p>
+        <h2 class="h5">4. Cadastrando e gerenciando Estações</h2>
+        <p>Clientes podem consultar os dados públicos de todas as estações (nome, status, vagas livres/cadastradas/capacidade e horários). Operadores e o Administrador podem cadastrar novas estações, definindo capacidade total, endereço completo e funcionamento 24 horas ou com horário de abertura e fechamento.</p>
+        <p>Na barra de filtros da tela <a asp-page="/Stations">Estações</a>, é possível buscar por nome ou operador, filtrar por status (Ativa, Em manutenção ou Desativada) e filtrar pela disponibilidade de vagas (<strong>Com vagas livres</strong>, <strong>Com vagas ocupadas</strong> ou <strong>Sem vagas livres</strong>). Operadores gerenciam apenas as suas próprias estações, enquanto o Administrador gerencia todas e sempre vincula cada estação a um operador responsável.</p>
     </article>
 
     <article id="help-vehicles" class="mb-4" data-auth-only hidden>
-        <h2 class="h5">5. Veículos</h2>
-        <p>Clientes visualizam os veículos estacionados nas estações e o veículo que estiver em seu uso. Operadores e o Administrador podem cadastrar, editar e excluir veículos da frota.</p>
+        <h2 class="h5">5. Cadastrando e gerenciando Veículos</h2>
+        <p>Clientes visualizam os veículos estacionados nas estações e o veículo que estiver em seu uso. Operadores e o Administrador podem cadastrar, editar e excluir veículos na página <a asp-page="/Vehicles">Veículos</a>.</p>
+        <p>Ao marcar um veículo como <strong>Elétrico / Requer Recarga</strong>, informe a carga atual da bateria (de 0% a 100%). Utilize os filtros de busca por modelo/número de série, <strong>Categoria</strong>, <strong>Situação</strong> (Disponível, Reservado, Em uso ou Em manutenção) e <strong>Elétrico</strong> para localizar veículos rapidamente.</p>
     </article>
 
     <article id="help-spaces" class="mb-4" data-auth-only hidden>
-        <h2 class="h5">6. Vagas, Retirada e Devolução</h2>
+        <h2 class="h5">6. Gerenciando Vagas, Retirada e Devolução</h2>
         <ol>
-            <li><strong>Clientes:</strong> podem retirar um veículo por vez clicando em <strong>Retirar veículo</strong> em uma vaga ocupada. Para devolver, basta clicar em <strong>Devolver veículo</strong> em qualquer vaga livre compatível (na mesma vaga, em outra vaga da mesma estação ou em outra estação).</li>
-            <li><strong>Operadores:</strong> visualizam todas as vagas, mas podem cadastrar, editar, ocupar, liberar e excluir apenas vagas das suas próprias estações.</li>
+            <li><strong>Clientes:</strong> podem retirar <strong>um veículo por vez</strong> clicando no botão de retirada em uma vaga ocupada. Para devolver, basta acionar a devolução em qualquer vaga livre compatível (na mesma vaga, em outra vaga da mesma estação ou em outra estação ativa). Veículos elétricos exigem vagas com ponto de recarga.</li>
+            <li><strong>Operadores:</strong> visualizam todas as vagas do sistema, mas podem cadastrar, ocupar, liberar e excluir apenas vagas pertencentes às suas próprias estações.</li>
             <li><strong>Administrador:</strong> possui visão e gerenciamento completo sobre todas as estações e vagas.</li>
         </ol>
     </article>
 
     <article id="help-users" class="mb-4" data-auth-only hidden>
         <h2 class="h5">7. Gerenciamento de Usuários e Conta</h2>
-        <p>Apenas o <strong>Administrador (root)</strong> pode cadastrar novos usuários (como operadores) e excluir contas de terceiros. Operadores podem visualizar usuários e excluir apenas a própria conta. Clientes visualizam apenas a própria conta e podem excluí-la, desde que não possuam veículo em uso. A conta do administrador principal não pode ser excluída nem vinculada a estações ou veículos.</p>
+        <p>Apenas o <strong>Administrador (root)</strong> pode cadastrar novos usuários (como operadores), filtrar usuários por <strong>Status</strong> (Ativo/Inativo) e excluir contas de terceiros. Operadores podem visualizar usuários, filtrar por nome, e-mail ou função e excluir apenas a própria conta. Clientes visualizam apenas a própria conta em <strong>Minha Conta</strong> e podem excluí-la, desde que não possuam veículo em uso. A conta do administrador principal não pode ser excluída nem vinculada a estações ou veículos.</p>
     </article>
 
     <article id="help-search" class="mb-4" data-auth-only hidden>
-        <h2 class="h5">8. Como usar a busca e os filtros</h2>
-        <p>Todas as telas de listagem contam com uma barra de busca que ignora maiúsculas e acentos, além de filtros específicos (como função, status, estação, categoria e situação). Clique em <strong>Limpar</strong> para restaurar a visualização completa.</p>
+        <h2 class="h5">8. Busca, filtros e paginação</h2>
+        <p>Todas as telas de listagem executam busca e filtragem diretamente no servidor, permitindo pesquisar em toda a base de dados com rapidez mesmo em grandes volumes de registros. Os filtros podem ser combinados livremente e limpos a qualquer momento pelo botão de limpar filtros.</p>
+        <p>Logo acima da tabela, escolha quantos registros deseja visualizar por página (<strong>10</strong>, <strong>25</strong> ou <strong>50</strong>) e utilize os controles de paginação no rodapé da tabela para navegar entre páginas.</p>
+    </article>
+
+    <article id="help-export" class="mb-4" data-auth-only hidden>
+        <h2 class="h5">9. Exportação de relatórios em CSV</h2>
+        <p>Usuários com perfil <strong>Operador</strong> ou <strong>Administrador</strong> podem exportar dados em CSV nas telas de Usuários, Estações, Vagas e Veículos clicando no botão <strong>Exportar CSV</strong> no topo da listagem:</p>
+        <ul>
+            <li><strong>Exportar página atual:</strong> gera um arquivo contendo apenas os registros exibidos na página atual (respeitando o limite por página e os filtros ativos).</li>
+            <li><strong>Exportar tudo:</strong> gera um arquivo completo com todos os registros que correspondem aos filtros ativos (ou toda a base, se nenhum filtro estiver preenchido).</li>
+        </ul>
+        <p>Os arquivos são gerados em UTF-8 com BOM e separador ponto e vírgula (<code>;</code>), garantindo acentuação correta e abertura automática em colunas no Microsoft Excel.</p>
+    </article>
+
+    <article id="help-accessibility" class="mb-4" data-auth-only hidden>
+        <h2 class="h5">10. Ícones e acessibilidade</h2>
+        <p>Para manter as tabelas mais limpas e fáceis de ler, ações e indicadores (como função, status, categoria, recarga e bateria) utilizam ícones intuitivos. Passe o mouse sobre qualquer ícone ou botão para visualizar sua descrição completa em tooltip. Todos os elementos contam com rótulos acessíveis para leitores de tela e navegação por teclado.</p>
     </article>
 
     <p class="small text-muted">Ainda ficou com alguma dúvida? Consulte também a página de <a asp-page="/Faq">Dúvidas Frequentes</a>.</p>

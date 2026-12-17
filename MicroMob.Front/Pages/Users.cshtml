@@ -12,7 +12,7 @@
         <h2 id="users-heading" class="h4 mb-0">Gerenciamento de Usuários</h2>
         <div class="d-flex gap-1">
             <div class="btn-group" data-staff-only hidden>
-                <button type="button" class="btn btn-sm btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Exportar usuários em CSV" title="Exportar CSV">
+                <button type="button" class="btn btn-sm btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Exportar CSV" title="Exportar CSV">
                     <i class="bi bi-filetype-csv" aria-hidden="true"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
@@ -131,7 +131,7 @@
                     <option value="Admin">Administrador</option>
                 </select>
             </div>
-            <div class="col-sm-6 col-md-2">
+            <div class="col-sm-6 col-md-2" data-admin-only hidden>
                 <label for="users-filter-status" class="form-label form-label-sm mb-1">Status</label>
                 <select id="users-filter-status" name="status" class="form-select form-select-sm">
                     <option value="">Todos</option>

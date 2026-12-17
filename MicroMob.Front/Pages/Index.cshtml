@@ -4,57 +4,201 @@
     ViewData["Title"] = "Dashboard";
 }
 
-<section aria-labelledby="dashboard-heading">
-    <div class="d-flex justify-content-between align-items-center mb-3">
+<section id="dashboard-metrics" aria-labelledby="dashboard-heading" aria-live="polite">
+    <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h1 id="dashboard-heading">Dashboard</h1>
-            <p class="mb-0">Visão geral da operação de micromobilidade.</p>
+            <p class="mb-0 text-muted">Visão geral da operação de micromobilidade.</p>
         </div>
         <button type="button" class="btn btn-outline-secondary" data-action="reload-dashboard" aria-label="Atualizar métricas" title="Atualizar métricas">
             <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
         </button>
     </div>
 
-    <div id="dashboard-metrics" class="row g-3" aria-live="polite">
-        <div class="col-sm-6 col-xl-3" data-staff-only hidden>
-            <article class="card h-100">
-                <div class="card-body">
-                    <h2 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-people text-primary" aria-hidden="true"></i>Usuários cadastrados</h2>
-                    <p class="display-6 mb-0" data-metric="users">—</p>
-                </div>
-            </article>
+    <div class="mb-4" data-customer-only hidden>
+        <h2 class="h5 mb-3">Minha utilização</h2>
+        <div class="row g-3">
+            <div class="col-md-6 col-xl-4">
+                <article class="card h-100 border-primary">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-scooter text-primary" aria-hidden="true"></i>Meu veículo em uso</h3>
+                        <p class="h5 mb-0 mt-2" data-metric="myVehicle">—</p>
+                    </div>
+                </article>
+            </div>
         </div>
-        <div class="col-sm-6 col-xl-3" data-customer-only hidden>
-            <article class="card h-100">
-                <div class="card-body">
-                    <h2 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-scooter text-primary" aria-hidden="true"></i>Meu veículo em uso</h2>
-                    <p class="h5 mb-0 mt-2" data-metric="myVehicle">—</p>
-                </div>
-            </article>
+    </div>
+
+    <div class="mb-4">
+        <h2 class="h5 mb-3">Estações e Vagas</h2>
+        <div class="row g-3">
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-ev-station text-success" aria-hidden="true"></i>Estações ativas</h3>
+                        <p class="display-6 mb-0" data-metric="stationsActive">—</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-wrench-adjustable text-warning" aria-hidden="true"></i>Estações em manutenção</h3>
+                        <p class="display-6 mb-0" data-metric="stationsMaintenance">—</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-pin-map-fill text-info" aria-hidden="true"></i>Estações com vagas livres</h3>
+                        <p class="display-6 mb-0" data-metric="stationsWithAvailableSpaces">—</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-pie-chart-fill text-primary" aria-hidden="true"></i>Taxa de ocupação</h3>
+                        <p class="display-6 mb-2" data-metric="occupancyRate">—</p>
+                        <div class="progress" style="height: 6px;" role="progressbar" aria-label="Taxa de ocupação das vagas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="dashboard-occupancy-progress">
+                            <div class="progress-bar" id="dashboard-occupancy-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-grid-3x3-gap text-secondary" aria-hidden="true"></i>Total de vagas</h3>
+                        <p class="display-6 mb-0" data-metric="totalSpaces">—</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>Vagas disponíveis</h3>
+                        <p class="display-6 mb-0" data-metric="availableSpaces">—</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-lock-fill text-danger" aria-hidden="true"></i>Vagas ocupadas</h3>
+                        <p class="display-6 mb-0" data-metric="occupiedSpaces">—</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-arrows-angle-expand text-info" aria-hidden="true"></i>Vagas compartilhadas</h3>
+                        <p class="display-6 mb-0" data-metric="sharedSpaces">—</p>
+                    </div>
+                </article>
+            </div>
         </div>
-        <div class="col-sm-6 col-xl-3">
-            <article class="card h-100">
-                <div class="card-body">
-                    <h2 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-ev-station text-success" aria-hidden="true"></i>Estações ativas</h2>
-                    <p class="display-6 mb-0" data-metric="stations">—</p>
-                </div>
-            </article>
+    </div>
+
+    <div class="mb-4">
+        <h2 class="h5 mb-3">Frota de Veículos</h2>
+        <div class="row g-3">
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-collection text-primary" aria-hidden="true"></i>Total de veículos</h3>
+                        <p class="display-6 mb-0" data-metric="vehiclesTotal">—</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-check-circle text-success" aria-hidden="true"></i>Veículos disponíveis</h3>
+                        <p class="display-6 mb-0" data-metric="vehiclesAvailable">—</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3" data-staff-only hidden>
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-play-circle-fill text-primary" aria-hidden="true"></i>Veículos em uso</h3>
+                        <p class="display-6 mb-0" data-metric="vehiclesInUse">—</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3" data-staff-only hidden>
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-tools text-danger" aria-hidden="true"></i>Veículos em manutenção</h3>
+                        <p class="display-6 mb-0" data-metric="vehiclesMaintenance">—</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-lightning-charge-fill text-warning" aria-hidden="true"></i>Veículos elétricos</h3>
+                        <p class="display-6 mb-0" data-metric="vehiclesElectric">—</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-bicycle text-info" aria-hidden="true"></i>Bicicletas</h3>
+                        <p class="display-6 mb-0" data-metric="vehiclesBicycles">—</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-scooter text-secondary" aria-hidden="true"></i>Patinetes</h3>
+                        <p class="display-6 mb-0" data-metric="vehiclesScooters">—</p>
+                    </div>
+                </article>
+            </div>
         </div>
-        <div class="col-sm-6 col-xl-3">
-            <article class="card h-100">
-                <div class="card-body">
-                    <h2 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-lock-fill text-danger" aria-hidden="true"></i>Vagas ocupadas</h2>
-                    <p class="display-6 mb-0" data-metric="occupiedSpaces">—</p>
-                </div>
-            </article>
-        </div>
-        <div class="col-sm-6 col-xl-3">
-            <article class="card h-100">
-                <div class="card-body">
-                    <h2 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>Vagas disponíveis</h2>
-                    <p class="display-6 mb-0" data-metric="availableSpaces">—</p>
-                </div>
-            </article>
+    </div>
+
+    <div class="mb-4" data-staff-only hidden>
+        <h2 class="h5 mb-3">Usuários</h2>
+        <div class="row g-3">
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-people text-primary" aria-hidden="true"></i>Usuários cadastrados</h3>
+                        <p class="display-6 mb-0" data-metric="usersTotal">—</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-person-badge text-info" aria-hidden="true"></i>Operadores</h3>
+                        <p class="display-6 mb-0" data-metric="usersOperators">—</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-person text-success" aria-hidden="true"></i>Clientes</h3>
+                        <p class="display-6 mb-0" data-metric="usersCustomers">—</p>
+                    </div>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3" data-admin-only hidden>
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 card-title d-flex align-items-center gap-2"><i class="bi bi-person-dash text-danger" aria-hidden="true"></i>Usuários inativos</h3>
+                        <p class="display-6 mb-0" data-metric="usersInactive">—</p>
+                    </div>
+                </article>
+            </div>
         </div>
     </div>
 </section>

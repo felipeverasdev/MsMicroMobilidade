@@ -11,6 +11,7 @@ const stationCitySelect = document.getElementById("station-city");
 const stationsSearchForm = document.getElementById("stations-search-form");
 const stationsSearchQuery = document.getElementById("stations-search-query");
 const stationsFilterStatus = document.getElementById("stations-filter-status");
+const stationsFilterOccupancy = document.getElementById("stations-filter-occupancy");
 const stationsTableWrapper = document.getElementById("stations-table-wrapper");
 const stationsTbody = document.getElementById("stations-tbody");
 const stationsEmpty = document.getElementById("stations-empty");
@@ -67,6 +68,12 @@ function getStationFilterParams() {
     const search = String(stationsSearchQuery?.value || "").trim();
     if (search) params.search = search;
     if (stationsFilterStatus?.value) params.status = stationsFilterStatus.value;
+
+    const occupancy = stationsFilterOccupancy?.value;
+    if (occupancy === "available") params.hasAvailableSpaces = true;
+    else if (occupancy === "occupied") params.hasOccupiedSpaces = true;
+    else if (occupancy === "full") params.hasAvailableSpaces = false;
+
     return params;
 }
 
@@ -306,6 +313,10 @@ const debouncedLoadStations = debounce(() => {
 stationsSearchForm.addEventListener("submit", event => event.preventDefault());
 stationsSearchQuery.addEventListener("input", debouncedLoadStations);
 stationsFilterStatus.addEventListener("change", () => {
+    stationsPaginator.reset();
+    loadStations();
+});
+stationsFilterOccupancy.addEventListener("change", () => {
     stationsPaginator.reset();
     loadStations();
 });

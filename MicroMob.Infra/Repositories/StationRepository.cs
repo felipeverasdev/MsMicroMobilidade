@@ -29,27 +29,38 @@ public class StationRepository : IStationRepository
             .AnyAsync(s => s.Name.ToLower() == name.ToLower() && s.Id != excludedId, ct);
 
     public async Task<(IReadOnlyCollection<Station> Items, int TotalCount)> GetAllAsync(PaginationRequest pagination, StationStatus? status = null,
-        string? search = null, CancellationToken ct = default)
+        string? search = null, bool? hasAvailableSpaces = null, bool? hasOccupiedSpaces = null, CancellationToken ct = default)
     {
-        var query = BuildFilteredQuery(status, search);
+        var query = BuildFilteredQuery(status, search, hasAvailableSpaces, hasOccupiedSpaces);
         var totalCount = await query.CountAsync(ct);
         var items = await query.Include(s => s.User).Include(s => s.Spaces).AsSplitQuery()
             .OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).Skip(pagination.Skip).Take(pagination.PageSize).ToListAsync(ct);
         return (items, totalCount);
     }
 
-    public async Task<IReadOnlyCollection<Station>> GetAllForExportAsync(StationStatus? status = null, string? search = null, CancellationToken ct = default)
+    public async Task<IReadOnlyCollection<Station>> GetAllForExportAsync(StationStatus? status = null, string? search = null,
+        bool? hasAvailableSpaces = null, bool? hasOccupiedSpaces = null, CancellationToken ct = default)
     {
-        return await BuildFilteredQuery(status, search).Include(s => s.User).Include(s => s.Spaces).AsSplitQuery()
+        return await BuildFilteredQuery(status, search, hasAvailableSpaces, hasOccupiedSpaces).Include(s => s.User).Include(s => s.Spaces).AsSplitQuery()
             .OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).ToListAsync(ct);
     }
 
-    private IQueryable<Station> BuildFilteredQuery(StationStatus? status, string? search)
+    private IQueryable<Station> BuildFilteredQuery(StationStatus? status, string? search, bool? hasAvailableSpaces, bool? hasOccupiedSpaces)
     {
         var query = _context.Stations.AsNoTracking();
 
         if (status.HasValue)
             query = query.Where(s => s.Status == status.Value);
+
+        if (hasAvailableSpaces.HasValue)
+            query = hasAvailableSpaces.Value
+                ? query.Where(s => s.Spaces.Any(sp => sp.IsActive && !sp.IsOccupied))
+                : query.Where(s => !s.Spaces.Any(sp => sp.IsActive && !sp.IsOccupied));
+
+        if (hasOccupiedSpaces.HasValue)
+            query = hasOccupiedSpaces.Value
+                ? query.Where(s => s.Spaces.Any(sp => sp.IsActive && sp.IsOccupied))
+                : query.Where(s => !s.Spaces.Any(sp => sp.IsActive && sp.IsOccupied));
 
         if (!string.IsNullOrWhiteSpace(search))
         {

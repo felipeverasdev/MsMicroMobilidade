@@ -47,8 +47,8 @@ public class CsvExportTests
             .Returns(new[] { user });
         var service = new UserService(repository, Substitute.For<IVehicleRepository>(), Substitute.For<IPasswordHasher>(), NullLogger<UserService>.Instance);
 
-        var pageCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: false, UserRole.Operator, UserStatus.Active, "maria", cts.Token));
-        var fullCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: true, UserRole.Operator, UserStatus.Active, "maria", cts.Token));
+        var pageCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: false, UserRole.Operator, UserStatus.Active, "maria", UserRole.Admin, cts.Token));
+        var fullCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: true, UserRole.Operator, UserStatus.Active, "maria", UserRole.Admin, cts.Token));
 
         pageCsv.Should().Contain("Nome;E-mail;CPF;Função;Status;Cidade;UF");
         pageCsv.Should().Contain("Maria Silva;maria@micromob.com;***.982.247-**;Operator;Active;Curitiba;PR");
@@ -70,6 +70,18 @@ public class CsvExportTests
     }
 
     [Fact]
+    public async Task UserService_StatusFilter_IsRestrictedToAdmin()
+    {
+        var repository = Substitute.For<IUserRepository>();
+        var service = new UserService(repository, Substitute.For<IVehicleRepository>(), Substitute.For<IPasswordHasher>(), NullLogger<UserService>.Instance);
+
+        await FluentActions.Invoking(() => service.GetAllAsync(status: UserStatus.Active, requesterRole: UserRole.Operator))
+            .Should().ThrowAsync<ForbiddenException>();
+        await FluentActions.Invoking(() => service.ExportCsvAsync(status: UserStatus.Inactive, requesterRole: UserRole.Operator))
+            .Should().ThrowAsync<ForbiddenException>();
+    }
+
+    [Fact]
     public async Task StationService_ExportCsvAsync_SupportsCurrentPageAndFullExportWithFilters()
     {
         using var cts = new CancellationTokenSource();
@@ -79,20 +91,36 @@ public class CsvExportTests
         var pagination = new PaginationRequest(1, 25);
 
         var repository = Substitute.For<IStationRepository>();
-        repository.GetAllAsync(pagination, StationStatus.Active, "Central", cts.Token)
+        repository.GetAllAsync(pagination, StationStatus.Active, "Central", true, false, cts.Token)
             .Returns(((IReadOnlyCollection<Station>)new[] { station }, 1));
-        repository.GetAllForExportAsync(StationStatus.Active, "Central", cts.Token)
+        repository.GetAllForExportAsync(StationStatus.Active, "Central", true, false, cts.Token)
             .Returns(new[] { station });
         var service = new StationService(repository, Substitute.For<IUserRepository>(), NullLogger<StationService>.Instance);
 
-        var pageCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: false, StationStatus.Active, "Central", cts.Token));
-        var fullCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: true, StationStatus.Active, "Central", cts.Token));
+        var pageCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: false, StationStatus.Active, "Central", true, false, cts.Token));
+        var fullCsv = DecodeCsv(await service.ExportCsvAsync(pagination, exportAll: true, StationStatus.Active, "Central", true, false, cts.Token));
 
         pageCsv.Should().Contain("Nome;Operador;Status;");
         pageCsv.Should().Contain("Estação Central;Carlos Operador;Active;");
         fullCsv.Should().Be(pageCsv);
-        await repository.Received(1).GetAllAsync(pagination, StationStatus.Active, "Central", cts.Token);
-        await repository.Received(1).GetAllForExportAsync(StationStatus.Active, "Central", cts.Token);
+        await repository.Received(1).GetAllAsync(pagination, StationStatus.Active, "Central", true, false, cts.Token);
+        await repository.Received(1).GetAllForExportAsync(StationStatus.Active, "Central", true, false, cts.Token);
+    }
+
+    [Fact]
+    public async Task StationService_GetAllAsync_ForwardsSpaceAvailabilityFiltersToRepository()
+    {
+        using var cts = new CancellationTokenSource();
+        var pagination = new PaginationRequest(1, 10);
+        var repository = Substitute.For<IStationRepository>();
+        repository.GetAllAsync(pagination, StationStatus.Active, null, true, true, cts.Token)
+            .Returns(((IReadOnlyCollection<Station>)Array.Empty<Station>(), 0));
+        var service = new StationService(repository, Substitute.For<IUserRepository>(), NullLogger<StationService>.Instance);
+
+        var result = await service.GetAllAsync(pagination, StationStatus.Active, null, hasAvailableSpaces: true, hasOccupiedSpaces: true, ct: cts.Token);
+
+        result.Items.Should().BeEmpty();
+        await repository.Received(1).GetAllAsync(pagination, StationStatus.Active, null, true, true, cts.Token);
     }
 
     [Fact]

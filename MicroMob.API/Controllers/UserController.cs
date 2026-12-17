@@ -42,7 +42,8 @@ public class UserController : ControllerBase
     public async Task<IActionResult> GetAllUsers([FromQuery] PaginationRequest pagination, [FromQuery] UserRole? role = null,
         [FromQuery] UserStatus? status = null, [FromQuery] string? search = null, CancellationToken ct = default)
     {
-        var response = await _userService.GetAllAsync(pagination, role, status, search, ct);
+        var (_, requesterRole) = User.GetRequiredUserContext();
+        var response = await _userService.GetAllAsync(pagination, role, status, search, requesterRole, ct);
         return Ok(response);
     }
 
@@ -55,7 +56,8 @@ public class UserController : ControllerBase
     public async Task<IActionResult> ExportCsv([FromQuery] PaginationRequest pagination, [FromQuery] bool exportAll = false,
         [FromQuery] UserRole? role = null, [FromQuery] UserStatus? status = null, [FromQuery] string? search = null, CancellationToken ct = default)
     {
-        var bytes = await _userService.ExportCsvAsync(pagination, exportAll, role, status, search, ct);
+        var (_, requesterRole) = User.GetRequiredUserContext();
+        var bytes = await _userService.ExportCsvAsync(pagination, exportAll, role, status, search, requesterRole, ct);
         return File(bytes, "text/csv; charset=utf-8", "usuarios.csv");
     }
 

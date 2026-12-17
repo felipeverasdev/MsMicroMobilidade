@@ -112,7 +112,7 @@ public class StationService
     }
 
     public async Task<PaginationResponse<StationResponse>> GetAllAsync(PaginationRequest? pagination = null, StationStatus? status = null,
-        string? search = null, CancellationToken ct = default)
+        string? search = null, bool? hasAvailableSpaces = null, bool? hasOccupiedSpaces = null, CancellationToken ct = default)
     {
         try
         {
@@ -123,7 +123,7 @@ public class StationService
 
             _logger.LogDebug("Fetching all stations, Page={Page}, PageSize={PageSize}, Status={Status}", effectivePagination.Page, effectivePagination.PageSize, status);
 
-            var (stations, totalCount) = await _stationRepository.GetAllAsync(effectivePagination, status, search, ct);
+            var (stations, totalCount) = await _stationRepository.GetAllAsync(effectivePagination, status, search, hasAvailableSpaces, hasOccupiedSpaces, ct);
             var mapped = stations.Select(station => station.ToResponse()).ToList();
 
             return new PaginationResponse<StationResponse>(mapped, effectivePagination.Page, effectivePagination.PageSize, totalCount);
@@ -145,7 +145,7 @@ public class StationService
     }
 
     public async Task<byte[]> ExportCsvAsync(PaginationRequest? pagination = null, bool exportAll = false, StationStatus? status = null,
-        string? search = null, CancellationToken ct = default)
+        string? search = null, bool? hasAvailableSpaces = null, bool? hasOccupiedSpaces = null, CancellationToken ct = default)
     {
         try
         {
@@ -155,8 +155,8 @@ public class StationService
             _logger.LogDebug("Exporting stations CSV with ExportAll={ExportAll}, Status={Status}", exportAll, status);
 
             var stations = exportAll
-                ? await _stationRepository.GetAllForExportAsync(status, search, ct)
-                : (await _stationRepository.GetAllAsync(pagination ?? new PaginationRequest(), status, search, ct)).Items;
+                ? await _stationRepository.GetAllForExportAsync(status, search, hasAvailableSpaces, hasOccupiedSpaces, ct)
+                : (await _stationRepository.GetAllAsync(pagination ?? new PaginationRequest(), status, search, hasAvailableSpaces, hasOccupiedSpaces, ct)).Items;
 
             var builder = new StringBuilder();
             builder.AppendLine(CsvHelper.BuildLine("Nome", "Operador", "Status", "Vagas Livres", "Vagas Cadastradas", "Capacidade Total", "Horário", "Endereço"));
