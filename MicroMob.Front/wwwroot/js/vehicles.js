@@ -17,6 +17,7 @@ const vehiclesTableWrapper = document.getElementById("vehicles-table-wrapper");
 const vehiclesTbody = document.getElementById("vehicles-tbody");
 const vehiclesEmpty = document.getElementById("vehicles-empty");
 const vehicleRowTemplate = document.getElementById("vehicle-row-template");
+const reloadVehiclesButton = document.getElementById("btn-atualizar");
 
 let loadedVehicles = [];
 
@@ -148,6 +149,10 @@ async function loadVehicles() {
         ...getVehicleFilterParams()
     };
 
+    vehiclesEmpty.hidden = true;
+    setLoading(vehiclesTableWrapper, true, "Buscando veículos...");
+    setLoading(reloadVehiclesButton, true, "Atualizando veículos...", false);
+
     try {
         const { data } = await api.get("/api/v1/vehicles", { params });
         loadedVehicles = Array.isArray(data?.items) ? data.items : [];
@@ -158,6 +163,9 @@ async function loadVehicles() {
         vehiclesPaginator.clear();
         renderVehicles();
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(vehiclesTableWrapper, false);
+        setLoading(reloadVehiclesButton, false, "", false);
     }
 }
 
@@ -214,24 +222,32 @@ async function saveVehicle(event) {
         return;
     }
 
+    let saved = false;
+    setLoading(vehicleSubmitButton, true, editId ? "Atualizando veículo..." : "Salvando veículo...");
+
     try {
         if (editId) {
             await api.put(`/api/v1/vehicles/${editId}`, payload);
-            resetVehicleFormMode();
             showMessage("Veículo atualizado com sucesso.");
         } else {
             await api.post("/api/v1/vehicles", payload);
-            resetVehicleFormMode();
             showMessage("Veículo salvo com sucesso.");
         }
 
-        await loadVehicles();
+        saved = true;
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(vehicleSubmitButton, false);
+    }
+
+    if (saved) {
+        resetVehicleFormMode();
+        await loadVehicles();
     }
 }
 
-async function deleteVehicle(id, label) {
+async function deleteVehicle(id, label, triggerButton) {
     if (!id) {
         return;
     }
@@ -242,6 +258,8 @@ async function deleteVehicle(id, label) {
         return;
     }
 
+    setLoading(triggerButton, true, "Excluindo veículo...");
+
     try {
         await api.delete(`/api/v1/vehicles/${id}`);
         vehiclesPaginator.adjustAfterDelete(loadedVehicles.length);
@@ -249,6 +267,8 @@ async function deleteVehicle(id, label) {
         await loadVehicles();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(triggerButton, false);
     }
 }
 
@@ -284,15 +304,15 @@ vehiclesSection.addEventListener("click", (event) => {
     if (button.dataset.action === "reload-vehicles") {
         loadVehicles();
     } else if (button.dataset.action === "export-vehicles-page") {
-        downloadCsv("/api/v1/vehicles/export", { ...vehiclesPaginator.getParams(), ...getVehicleFilterParams(), exportAll: false }, "veiculos-pagina.csv");
+        downloadCsv("/api/v1/vehicles/export", { ...vehiclesPaginator.getParams(), ...getVehicleFilterParams(), exportAll: false }, "veiculos-pagina.csv", getCsvToggleButton(button));
     } else if (button.dataset.action === "export-vehicles-all") {
-        downloadCsv("/api/v1/vehicles/export", { ...getVehicleFilterParams(), exportAll: true }, "veiculos.csv");
+        downloadCsv("/api/v1/vehicles/export", { ...getVehicleFilterParams(), exportAll: true }, "veiculos.csv", getCsvToggleButton(button));
     } else if (button.dataset.action === "edit-vehicle") {
         startEditVehicle(button.dataset.id);
     } else if (button.dataset.action === "cancel-edit-vehicle") {
         resetVehicleFormMode();
     } else if (button.dataset.action === "delete-vehicle") {
-        deleteVehicle(button.dataset.id, button.dataset.label);
+        deleteVehicle(button.dataset.id, button.dataset.label, button);
     } else if (button.dataset.action === "clear-vehicle-search") {
         vehiclesSearchForm.reset();
         vehiclesPaginator.reset();

@@ -16,11 +16,11 @@
                     <i class="bi bi-filetype-csv" aria-hidden="true"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
-                    <li><button type="button" class="dropdown-item" data-action="export-users-page">Exportar página atual</button></li>
-                    <li><button type="button" class="dropdown-item" data-action="export-users-all">Exportar tudo</button></li>
+                    <li><button type="button" id="btn-exportar-page" class="dropdown-item" data-action="export-users-page">Exportar página atual</button></li>
+                    <li><button type="button" id="btn-exportar-tudo" class="dropdown-item" data-action="export-users-all">Exportar tudo</button></li>
                 </ul>
             </div>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-action="reload-users" aria-label="Atualizar lista de usuários" title="Atualizar lista">
+            <button type="button" id="btn-atualizar" class="btn btn-sm btn-outline-secondary" data-action="reload-users" aria-label="Atualizar lista de usuários" title="Atualizar lista">
                 <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
             </button>
         </div>
@@ -112,7 +112,7 @@
                 </div>
             </fieldset>
 
-            <button type="submit" class="btn btn-success btn-sm">Salvar usuário</button>
+            <button type="submit" id="btn-salvar" class="btn btn-success btn-sm">Salvar usuário</button>
         </form>
     </details>
 
@@ -148,7 +148,7 @@
     </search>
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2" data-staff-only hidden>
-        <p class="users-pagination-info small text-muted mb-0"></p>
+        <p class="users-pagination-info small text-muted mb-0" aria-live="polite"></p>
 
         <div class="d-flex align-items-center gap-2 small text-muted">
             <label for="users-page-size" class="mb-0">Mostrar</label>

@@ -14,3 +14,9 @@ output.alert {
     text-align: center;
     white-space: nowrap;
 }
+
+.is-loading {
+    opacity: 0.55;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+}

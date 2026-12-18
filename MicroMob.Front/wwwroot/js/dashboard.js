@@ -1,5 +1,6 @@
 const dashboardMetrics = document.getElementById("dashboard-metrics");
-const reloadDashboardButton = document.querySelector('[data-action="reload-dashboard"]');
+const dashboardContent = document.getElementById("dashboard-content");
+const reloadDashboardButton = document.getElementById("btn-atualizar");
 const occupancyProgress = document.getElementById("dashboard-occupancy-progress");
 const occupancyBar = document.getElementById("dashboard-occupancy-bar");
 
@@ -17,6 +18,9 @@ async function loadDashboard() {
     const isAdmin = auth?.role === "Admin";
     const isCustomer = auth?.role === "Customer";
     const currentUserId = getCurrentUserId();
+
+    setLoading(dashboardContent, true, "Carregando métricas...");
+    setLoading(reloadDashboardButton, true, "Atualizando métricas...", false);
 
     try {
         const baseRequests = Promise.all([
@@ -109,6 +113,9 @@ async function loadDashboard() {
         }
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(dashboardContent, false);
+        setLoading(reloadDashboardButton, false, "", false);
     }
 }
 

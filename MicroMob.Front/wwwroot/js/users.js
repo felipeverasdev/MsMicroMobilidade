@@ -13,6 +13,8 @@ const usersEmpty = document.getElementById("users-empty");
 const userRowTemplate = document.getElementById("user-row-template");
 const userStateSelect = document.getElementById("user-state");
 const userCitySelect = document.getElementById("user-city");
+const reloadUsersButton = document.getElementById("btn-atualizar");
+const saveUserButton = document.getElementById("btn-salvar");
 
 let loadedUsers = [];
 
@@ -92,6 +94,10 @@ async function loadUsers() {
             return;
         }
 
+        usersEmpty.hidden = true;
+        setLoading(usersTableWrapper, true, "Carregando seus dados...");
+        setLoading(reloadUsersButton, true, "Atualizando seus dados...", false);
+
         try {
             const { data } = await api.get(`/api/v1/users/${userId}`);
             loadedUsers = data ? [data] : [];
@@ -102,6 +108,9 @@ async function loadUsers() {
             usersPaginator.clear();
             renderUsers();
             showMessage(getErrorMessage(error), "danger");
+        } finally {
+            setLoading(usersTableWrapper, false);
+            setLoading(reloadUsersButton, false, "", false);
         }
 
         return;
@@ -111,6 +120,10 @@ async function loadUsers() {
         ...usersPaginator.getParams(),
         ...getUserFilterParams()
     };
+
+    usersEmpty.hidden = true;
+    setLoading(usersTableWrapper, true, "Buscando usuários...");
+    setLoading(reloadUsersButton, true, "Atualizando usuários...", false);
 
     try {
         const { data } = await api.get("/api/v1/users", { params });
@@ -122,6 +135,9 @@ async function loadUsers() {
         usersPaginator.clear();
         renderUsers();
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(usersTableWrapper, false);
+        setLoading(reloadUsersButton, false, "", false);
     }
 }
 
@@ -136,6 +152,8 @@ async function createUser(event) {
         return;
     }
 
+    setLoading(saveUserButton, true, "Salvando usuário...");
+
     try {
         await api.post("/api/v1/users", payload);
 
@@ -145,10 +163,12 @@ async function createUser(event) {
         await loadUsers();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(saveUserButton, false);
     }
 }
 
-async function deleteUser(id, isSelf) {
+async function deleteUser(id, isSelf, triggerButton) {
     if (!id) {
         return;
     }
@@ -158,6 +178,8 @@ async function deleteUser(id, isSelf) {
     if (!confirm(confirmationMessage)) {
         return;
     }
+
+    setLoading(triggerButton, true, isSelf ? "Excluindo sua conta..." : "Excluindo usuário...");
 
     try {
         await api.delete(`/api/v1/users/${id}`);
@@ -173,6 +195,8 @@ async function deleteUser(id, isSelf) {
         await loadUsers();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(triggerButton, false);
     }
 }
 
@@ -205,11 +229,11 @@ if (usersSection) {
         if (button.dataset.action === "reload-users") {
             loadUsers();
         } else if (button.dataset.action === "export-users-page") {
-            downloadCsv("/api/v1/users/export", { ...usersPaginator.getParams(), ...getUserFilterParams(), exportAll: false }, "usuarios-pagina.csv");
+            downloadCsv("/api/v1/users/export", { ...usersPaginator.getParams(), ...getUserFilterParams(), exportAll: false }, "usuarios-pagina.csv", getCsvToggleButton(button));
         } else if (button.dataset.action === "export-users-all") {
-            downloadCsv("/api/v1/users/export", { ...getUserFilterParams(), exportAll: true }, "usuarios.csv");
+            downloadCsv("/api/v1/users/export", { ...getUserFilterParams(), exportAll: true }, "usuarios.csv", getCsvToggleButton(button));
         } else if (button.dataset.action === "delete-user") {
-            deleteUser(button.dataset.id, button.dataset.self === "true");
+            deleteUser(button.dataset.id, button.dataset.self === "true", button);
         } else if (button.dataset.action === "clear-user-search") {
             usersSearchForm.reset();
             usersPaginator.reset();

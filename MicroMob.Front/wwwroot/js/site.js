@@ -113,7 +113,7 @@ function setIconButton(button, iconClass, label) {
     button.replaceChildren(createIconNode(iconClass));
 }
 
-function debounce(fn, delay = 300) {
+function debounce(fn, delay = 1000) {
     let timerId;
     return (...args) => {
         clearTimeout(timerId);
@@ -121,7 +121,9 @@ function debounce(fn, delay = 300) {
     };
 }
 
-async function downloadCsv(url, params, filename) {
+async function downloadCsv(url, params, filename, triggerButton = null) {
+    setLoading(triggerButton, true, "Exportando CSV...");
+
     try {
         const response = await api.get(url, { params, responseType: "blob" });
         const blobUrl = URL.createObjectURL(response.data);
@@ -132,7 +134,7 @@ async function downloadCsv(url, params, filename) {
         link.click();
         link.remove();
         URL.revokeObjectURL(blobUrl);
-        showMessage("Exportação CSV concluída.");
+        showMessage("Exportação concluída.");
     } catch (error) {
         if (error?.response?.data instanceof Blob) {
             try {
@@ -145,6 +147,8 @@ async function downloadCsv(url, params, filename) {
             }
         }
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(triggerButton, false);
     }
 }
 
@@ -484,6 +488,9 @@ async function initLocationSelects(stateSelect, citySelect) {
     }
 
     resetCitySelect(citySelect);
+    stateSelect.disabled = true;
+    stateSelect.setAttribute("aria-busy", "true");
+    announceStatus("Carregando estados...");
 
     try {
         const { data: states } = await axios.get(IBGE_STATES_URL);
@@ -502,6 +509,10 @@ async function initLocationSelects(stateSelect, citySelect) {
         }
     } catch {
         showMessage("Não foi possível carregar a lista de estados.", "warning");
+    } finally {
+        stateSelect.disabled = false;
+        stateSelect.removeAttribute("aria-busy");
+        announceStatus("");
     }
 
     stateSelect.addEventListener("change", async () => {
@@ -518,6 +529,8 @@ async function initLocationSelects(stateSelect, citySelect) {
         loadingOption.textContent = "Carregando cidades...";
         citySelect.appendChild(loadingOption);
         citySelect.disabled = true;
+        citySelect.setAttribute("aria-busy", "true");
+        announceStatus("Carregando cidades...");
 
         try {
             const { data: cities } = await axios.get(`https://servicodados.ibge.gov.br/api/v1/localidades/estados/${uf}/municipios?orderBy=nome`);
@@ -539,6 +552,9 @@ async function initLocationSelects(stateSelect, citySelect) {
         } catch {
             resetCitySelect(citySelect);
             showMessage("Não foi possível carregar as cidades do estado selecionado.", "warning");
+        } finally {
+            citySelect.removeAttribute("aria-busy");
+            announceStatus("");
         }
     });
 }
@@ -561,6 +577,127 @@ function initPopovers() {
     document.querySelectorAll('[data-bs-toggle="popover"]').forEach(element => {
         new bootstrap.Popover(element);
     });
+}
+
+const loadingStateMap = new WeakMap();
+
+function announceStatus(message, customAnnouncer = undefined) {
+    const target = customAnnouncer === undefined
+        ? document.getElementById("loading-announcer")
+        : customAnnouncer;
+
+    if (!target) {
+        return;
+    }
+
+    target.textContent = "";
+    if (message) {
+        requestAnimationFrame(() => {
+            target.textContent = message;
+        });
+    }
+}
+
+function getCsvToggleButton(button) {
+    return button?.closest(".btn-group")?.querySelector(".dropdown-toggle") || button;
+}
+
+function setLoading(element, isLoading, message = "Carregando...", announcer = undefined) {
+    if (!element) return;
+
+    const isButton = element.tagName === "BUTTON" || element.tagName === "INPUT";
+
+    if (isLoading) {
+        if (isButton) {
+            if (!loadingStateMap.has(element)) {
+                const hasVisibleText = Boolean(element.textContent.trim());
+                loadingStateMap.set(element, {
+                    nodes: Array.from(element.childNodes),
+                    ariaLabel: element.getAttribute("aria-label"),
+                    title: element.getAttribute("title"),
+                    iconOnly: !hasVisibleText
+                });
+            }
+
+            const state = loadingStateMap.get(element);
+            element.disabled = true;
+            element.setAttribute("aria-busy", "true");
+            element.setAttribute("aria-label", message);
+            element.title = message;
+
+            const spinner = document.createElement("span");
+            spinner.className = state.iconOnly ? "spinner-border spinner-border-sm" : "spinner-border spinner-border-sm me-1";
+            spinner.setAttribute("aria-hidden", "true");
+
+            const textNode = document.createElement("span");
+            if (state.iconOnly) {
+                textNode.className = "visually-hidden";
+            }
+            textNode.textContent = message;
+
+            element.replaceChildren(spinner, textNode);
+        } else {
+            let state = loadingStateMap.get(element);
+            if (!state) {
+                const indicator = document.createElement("div");
+                indicator.className = "loading-status d-flex align-items-center gap-2 text-muted small py-2";
+                indicator.setAttribute("role", "status");
+
+                const spinner = document.createElement("span");
+                spinner.className = "spinner-border spinner-border-sm";
+                spinner.setAttribute("aria-hidden", "true");
+
+                const textNode = document.createElement("span");
+                indicator.append(spinner, textNode);
+
+                element.insertAdjacentElement("beforebegin", indicator);
+                state = { indicator, textNode };
+                loadingStateMap.set(element, state);
+            }
+
+            state.textNode.textContent = message;
+            element.classList.add("is-loading");
+            element.setAttribute("aria-busy", "true");
+        }
+
+        if (announcer !== false) {
+            announceStatus(message, announcer);
+        }
+    } else {
+        const state = loadingStateMap.get(element);
+
+        if (isButton) {
+            element.disabled = false;
+            element.removeAttribute("aria-busy");
+
+            if (state) {
+                element.replaceChildren(...state.nodes);
+                if (state.ariaLabel !== null) {
+                    element.setAttribute("aria-label", state.ariaLabel);
+                } else {
+                    element.removeAttribute("aria-label");
+                }
+                if (state.title !== null) {
+                    element.title = state.title;
+                } else {
+                    element.removeAttribute("title");
+                }
+                loadingStateMap.delete(element);
+            }
+        } else {
+            element.classList.remove("is-loading");
+            element.removeAttribute("aria-busy");
+
+            if (state) {
+                state.indicator.remove();
+                loadingStateMap.delete(element);
+            }
+        }
+
+        if (announcer !== false) {
+            announceStatus("", announcer);
+        }
+    }
 }
 
 updateAuthNav();

@@ -14,6 +14,8 @@ const spacesTbody = document.getElementById("spaces-tbody");
 const spacesEmpty = document.getElementById("spaces-empty");
 const spaceRowTemplate = document.getElementById("space-row-template");
 const customerActiveVehicleBanner = document.getElementById("customer-active-vehicle-banner");
+const reloadSpacesButton = document.getElementById("btn-atualizar");
+const saveSpaceButton = document.getElementById("btn-salvar");
 
 let loadedSpaces = [];
 let unparkedVehicles = [];
@@ -232,6 +234,10 @@ async function loadSpaces() {
         ...getSpaceFilterParams()
     };
 
+    spacesEmpty.hidden = true;
+    setLoading(spacesTableWrapper, true, "Buscando vagas...");
+    setLoading(reloadSpacesButton, true, "Atualizando vagas...", false);
+
     try {
         const [spacesResponse, stations, vehicles] = await Promise.all([
             api.get("/api/v1/spaces", { params }),
@@ -272,6 +278,9 @@ async function loadSpaces() {
         spacesPaginator.clear();
         renderSpaces();
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(spacesTableWrapper, false);
+        setLoading(reloadSpacesButton, false, "", false);
     }
 }
 
@@ -327,6 +336,8 @@ async function createSpace(event) {
         return;
     }
 
+    setLoading(saveSpaceButton, true, "Salvando vaga...");
+
     try {
         await api.post("/api/v1/spaces", payload);
         spaceForm.reset();
@@ -335,10 +346,12 @@ async function createSpace(event) {
         await loadSpaces();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(saveSpaceButton, false);
     }
 }
 
-async function occupySpace(id, code, row) {
+async function occupySpace(id, code, row, triggerButton) {
     if (!id || !Number.isInteger(Number(id)) || !row) {
         showMessage("Vaga selecionada inválida.", "danger");
         return;
@@ -352,16 +365,20 @@ async function occupySpace(id, code, row) {
         return;
     }
 
+    setLoading(triggerButton, true, isCustomer ? "Devolvendo veículo..." : "Ocupando vaga...");
+
     try {
         await api.patch(`/api/v1/spaces/${id}/occupy`, { vehicleId });
         showMessage(isCustomer ? "Veículo devolvido com sucesso." : "Vaga ocupada com sucesso.");
         await loadSpaces();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(triggerButton, false);
     }
 }
 
-async function releaseSpace(id, code) {
+async function releaseSpace(id, code, triggerButton) {
     if (!id || !Number.isInteger(Number(id))) {
         showMessage("Vaga selecionada inválida.", "danger");
         return;
@@ -377,16 +394,20 @@ async function releaseSpace(id, code) {
         return;
     }
 
+    setLoading(triggerButton, true, isCustomer ? "Retirando veículo..." : "Liberando vaga...");
+
     try {
         await api.patch(`/api/v1/spaces/${id}/release`);
         showMessage(isCustomer ? "Veículo retirado com sucesso." : "Vaga liberada com sucesso.");
         await loadSpaces();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(triggerButton, false);
     }
 }
 
-async function deleteSpace(id, code) {
+async function deleteSpace(id, code, triggerButton) {
     if (!id || !Number.isInteger(Number(id))) {
         showMessage("Vaga selecionada inválida.", "danger");
         return;
@@ -398,6 +419,8 @@ async function deleteSpace(id, code) {
         return;
     }
 
+    setLoading(triggerButton, true, "Excluindo vaga...");
+
     try {
         await api.delete(`/api/v1/spaces/${id}`);
         spacesPaginator.adjustAfterDelete(loadedSpaces.length);
@@ -405,6 +428,8 @@ async function deleteSpace(id, code) {
         await loadSpaces();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(triggerButton, false);
     }
 }
 
@@ -442,15 +467,15 @@ spacesSection.addEventListener("click", (event) => {
     if (action === "reload-spaces") {
         loadSpaces();
     } else if (action === "export-spaces-page") {
-        downloadCsv("/api/v1/spaces/export", { ...spacesPaginator.getParams(), ...getSpaceFilterParams(), exportAll: false }, "vagas-pagina.csv");
+        downloadCsv("/api/v1/spaces/export", { ...spacesPaginator.getParams(), ...getSpaceFilterParams(), exportAll: false }, "vagas-pagina.csv", getCsvToggleButton(button));
     } else if (action === "export-spaces-all") {
-        downloadCsv("/api/v1/spaces/export", { ...getSpaceFilterParams(), exportAll: true }, "vagas.csv");
+        downloadCsv("/api/v1/spaces/export", { ...getSpaceFilterParams(), exportAll: true }, "vagas.csv", getCsvToggleButton(button));
     } else if (action === "occupy-space") {
-        occupySpace(id, code, button.closest("tr"));
+        occupySpace(id, code, button.closest("tr"), button);
     } else if (action === "release-space") {
-        releaseSpace(id, code);
+        releaseSpace(id, code, button);
     } else if (action === "delete-space") {
-        deleteSpace(id, code);
+        deleteSpace(id, code, button);
     } else if (action === "clear-space-search") {
         spacesSearchForm.reset();
         spacesPaginator.reset();

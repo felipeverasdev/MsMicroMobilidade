@@ -16,6 +16,8 @@ const stationsTableWrapper = document.getElementById("stations-table-wrapper");
 const stationsTbody = document.getElementById("stations-tbody");
 const stationsEmpty = document.getElementById("stations-empty");
 const stationRowTemplate = document.getElementById("station-row-template");
+const reloadStationsButton = document.getElementById("btn-atualizar");
+const saveStationButton = document.getElementById("btn-salvar");
 
 let loadedStations = [];
 
@@ -138,6 +140,10 @@ async function loadStations() {
     const auth = getAuth();
     const isAdmin = auth?.role === "Admin";
 
+    stationsEmpty.hidden = true;
+    setLoading(stationsTableWrapper, true, "Buscando estações...");
+    setLoading(reloadStationsButton, true, "Atualizando estações...", false);
+
     try {
         const requests = [
             api.get("/api/v1/stations", { params: { ...stationsPaginator.getParams(), ...getStationFilterParams() } })
@@ -168,6 +174,9 @@ async function loadStations() {
         stationsPaginator.clear();
         renderStations();
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(stationsTableWrapper, false);
+        setLoading(reloadStationsButton, false, "", false);
     }
 }
 
@@ -269,6 +278,8 @@ async function createStation(event) {
         return;
     }
 
+    setLoading(saveStationButton, true, "Salvando estação...");
+
     try {
         await api.post("/api/v1/stations", payload);
         stationForm.reset();
@@ -278,10 +289,12 @@ async function createStation(event) {
         await loadStations();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(saveStationButton, false);
     }
 }
 
-async function deleteStation(id, name) {
+async function deleteStation(id, name, triggerButton) {
     if (!id) {
         return;
     }
@@ -292,6 +305,8 @@ async function deleteStation(id, name) {
         return;
     }
 
+    setLoading(triggerButton, true, "Excluindo estação...");
+
     try {
         await api.delete(`/api/v1/stations/${id}`);
         stationsPaginator.adjustAfterDelete(loadedStations.length);
@@ -299,6 +314,8 @@ async function deleteStation(id, name) {
         await loadStations();
     } catch (error) {
         showMessage(getErrorMessage(error), "danger");
+    } finally {
+        setLoading(triggerButton, false);
     }
 }
 
@@ -330,11 +347,11 @@ stationsSection.addEventListener("click", (event) => {
     if (button.dataset.action === "reload-stations") {
         loadStations();
     } else if (button.dataset.action === "export-stations-page") {
-        downloadCsv("/api/v1/stations/export", { ...stationsPaginator.getParams(), ...getStationFilterParams(), exportAll: false }, "estacoes-pagina.csv");
+        downloadCsv("/api/v1/stations/export", { ...stationsPaginator.getParams(), ...getStationFilterParams(), exportAll: false }, "estacoes-pagina.csv", getCsvToggleButton(button));
     } else if (button.dataset.action === "export-stations-all") {
-        downloadCsv("/api/v1/stations/export", { ...getStationFilterParams(), exportAll: true }, "estacoes.csv");
+        downloadCsv("/api/v1/stations/export", { ...getStationFilterParams(), exportAll: true }, "estacoes.csv", getCsvToggleButton(button));
     } else if (button.dataset.action === "delete-station") {
-        deleteStation(button.dataset.id, button.dataset.name);
+        deleteStation(button.dataset.id, button.dataset.name, button);
     } else if (button.dataset.action === "clear-station-search") {
         stationsSearchForm.reset();
         stationsPaginator.reset();
