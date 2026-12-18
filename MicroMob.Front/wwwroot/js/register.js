@@ -14,7 +14,7 @@ async function handleRegister(event) {
         return;
     }
 
-    setLoading(btn, true, "Cadastrando...");
+    setLoading(btn, true);
 
     try {
         await api.post("/api/v1/users", payload);

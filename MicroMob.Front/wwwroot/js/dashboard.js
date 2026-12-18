@@ -20,7 +20,7 @@ async function loadDashboard() {
     const currentUserId = getCurrentUserId();
 
     setLoading(dashboardContent, true, "Carregando métricas...");
-    setLoading(reloadDashboardButton, true, "Atualizando métricas...", false);
+    setLoading(reloadDashboardButton, true, "Carregando...", false);
 
     try {
         const baseRequests = Promise.all([

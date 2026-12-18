@@ -95,8 +95,8 @@ async function loadUsers() {
         }
 
         usersEmpty.hidden = true;
-        setLoading(usersTableWrapper, true, "Carregando seus dados...");
-        setLoading(reloadUsersButton, true, "Atualizando seus dados...", false);
+        setLoading(usersTableWrapper, true, "Obtendo seus dados...");
+        setLoading(reloadUsersButton, true, "Carregando...", false);
 
         try {
             const { data } = await api.get(`/api/v1/users/${userId}`);
@@ -122,8 +122,8 @@ async function loadUsers() {
     };
 
     usersEmpty.hidden = true;
-    setLoading(usersTableWrapper, true, "Buscando usuários...");
-    setLoading(reloadUsersButton, true, "Atualizando usuários...", false);
+    setLoading(usersTableWrapper, true, "Buscando informações...");
+    setLoading(reloadUsersButton, true, "Carregando...", false);
 
     try {
         const { data } = await api.get("/api/v1/users", { params });
@@ -179,7 +179,7 @@ async function deleteUser(id, isSelf, triggerButton) {
         return;
     }
 
-    setLoading(triggerButton, true, isSelf ? "Excluindo sua conta..." : "Excluindo usuário...");
+    setLoading(triggerButton, true);
 
     try {
         await api.delete(`/api/v1/users/${id}`);

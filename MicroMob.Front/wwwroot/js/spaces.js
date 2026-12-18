@@ -235,8 +235,8 @@ async function loadSpaces() {
     };
 
     spacesEmpty.hidden = true;
-    setLoading(spacesTableWrapper, true, "Buscando vagas...");
-    setLoading(reloadSpacesButton, true, "Atualizando vagas...", false);
+    setLoading(spacesTableWrapper, true, "Buscando informações...");
+    setLoading(reloadSpacesButton, true, "Carregando...", false);
 
     try {
         const [spacesResponse, stations, vehicles] = await Promise.all([
@@ -365,7 +365,7 @@ async function occupySpace(id, code, row, triggerButton) {
         return;
     }
 
-    setLoading(triggerButton, true, isCustomer ? "Devolvendo veículo..." : "Ocupando vaga...");
+    setLoading(triggerButton, true);
 
     try {
         await api.patch(`/api/v1/spaces/${id}/occupy`, { vehicleId });
@@ -394,7 +394,7 @@ async function releaseSpace(id, code, triggerButton) {
         return;
     }
 
-    setLoading(triggerButton, true, isCustomer ? "Retirando veículo..." : "Liberando vaga...");
+    setLoading(triggerButton, true);
 
     try {
         await api.patch(`/api/v1/spaces/${id}/release`);
@@ -419,7 +419,7 @@ async function deleteSpace(id, code, triggerButton) {
         return;
     }
 
-    setLoading(triggerButton, true, "Excluindo vaga...");
+    setLoading(triggerButton, true);
 
     try {
         await api.delete(`/api/v1/spaces/${id}`);

@@ -141,8 +141,8 @@ async function loadStations() {
     const isAdmin = auth?.role === "Admin";
 
     stationsEmpty.hidden = true;
-    setLoading(stationsTableWrapper, true, "Buscando estações...");
-    setLoading(reloadStationsButton, true, "Atualizando estações...", false);
+    setLoading(stationsTableWrapper, true, "Buscando informações...");
+    setLoading(reloadStationsButton, true, "Carregando...", false);
 
     try {
         const requests = [
@@ -305,7 +305,7 @@ async function deleteStation(id, name, triggerButton) {
         return;
     }
 
-    setLoading(triggerButton, true, "Excluindo estação...");
+    setLoading(triggerButton, true);
 
     try {
         await api.delete(`/api/v1/stations/${id}`);

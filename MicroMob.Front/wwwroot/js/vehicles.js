@@ -150,8 +150,8 @@ async function loadVehicles() {
     };
 
     vehiclesEmpty.hidden = true;
-    setLoading(vehiclesTableWrapper, true, "Buscando veículos...");
-    setLoading(reloadVehiclesButton, true, "Atualizando veículos...", false);
+    setLoading(vehiclesTableWrapper, true, "Buscando informações...");
+    setLoading(reloadVehiclesButton, true, "Carregando...", false);
 
     try {
         const { data } = await api.get("/api/v1/vehicles", { params });
@@ -223,7 +223,7 @@ async function saveVehicle(event) {
     }
 
     let saved = false;
-    setLoading(vehicleSubmitButton, true, editId ? "Atualizando veículo..." : "Salvando veículo...");
+    setLoading(vehicleSubmitButton, true, "Salvando veículo...");
 
     try {
         if (editId) {
@@ -258,7 +258,7 @@ async function deleteVehicle(id, label, triggerButton) {
         return;
     }
 
-    setLoading(triggerButton, true, "Excluindo veículo...");
+    setLoading(triggerButton, true);
 
     try {
         await api.delete(`/api/v1/vehicles/${id}`);

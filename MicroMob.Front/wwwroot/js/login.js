@@ -10,7 +10,7 @@ async function handleLogin(event) {
         password: String(form.get("password") || "")
     };
 
-    setLoading(btn, true, "Entrando...");
+    setLoading(btn, true);
 
     try {
         const { data } = await api.post("/api/v1/auth/login", payload);
